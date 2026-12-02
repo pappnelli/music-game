@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { AlertTriangle, Home, RotateCw } from "lucide-react";
 import { useEffect } from "react";
+import { useT } from "@/lib/i18n/client";
+import { reportError } from "@/lib/monitoring/report";
 
 interface ErrorBoundaryProps {
   error: Error & { digest?: string };
@@ -12,10 +14,12 @@ interface ErrorBoundaryProps {
 }
 
 export default function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
+  const tx = useT();
   const navigate = useAppNavigate();
 
   useEffect(() => {
     console.error(error);
+    void reportError(error, { runtime: "browser", path: location.pathname });
   }, [error]);
 
   return (
@@ -27,21 +31,21 @@ export default function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
       </span>
 
       <div className="relative z-10 flex max-w-sm flex-col gap-2">
-        <h1 className="text-2xl font-black tracking-tight text-foreground">Something went wrong</h1>
+        <h1 className="text-2xl font-black tracking-tight text-foreground">{tx("Hiba történt")}</h1>
         <p className="text-sm font-medium text-muted-foreground">
-          An unexpected error interrupted the game. Try again, or head back to the home screen.
+          {tx("Váratlan hiba szakította meg a játékot. Próbáld újra, vagy térj vissza a főoldalra.")}
         </p>
       </div>
 
       <div className="relative z-10 flex flex-wrap items-center justify-center gap-3">
         <Button type="button" size="lg" variant="outline" onClick={() => reset()} className="transition-transform hover:scale-[1.02]">
           <RotateCw className="size-4" />
-          Try Again
+          {tx("Újrapróbálás")}
         </Button>
 
         <Button type="button" size="lg" onClick={() => navigate("/")} className="transition-transform hover:scale-[1.02]">
           <Home className="size-4" />
-          Back to Home
+          {tx("Vissza a főoldalra")}
         </Button>
       </div>
     </div>

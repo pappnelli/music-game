@@ -1,7 +1,11 @@
 "use client";
 
 import { abortGame, moveCard, moveToken, placeCard, placeToken } from "@/lib/store/gameSlice";
-import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/lib/store/hooks";
+import { teamResults } from "@/lib/gameResults";
+import { newId } from "@/lib/newId";
+import { recordResult } from "@/lib/resultRecorder";
+import { builtInDeck } from "@/lib/warmupDeck";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import {
@@ -16,10 +20,13 @@ import {
   useSensors,
 } from "@dnd-kit/core";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import GameplayTimeline from "./components/GameplayTimeline";
 
+import { describePosition } from "@/lib/timelinePosition";
+import { useWakeLock } from "@/lib/device";
+import FullscreenButton from "@/components/pwa/FullscreenButton";
 import AppBackground from "@/components/AppBackground";
 import { Button } from "@/components/ui/button";
 import Disc from "@/components/Disc";
@@ -28,8 +35,13 @@ import { LogOut, Settings } from "lucide-react";
 import ActionsPanel from "./components/controldashboard/ActionsPanel";
 import RoundSolutionMedia from "./components/controldashboard/RoundSolutionMedia";
 import TeamsStatus from "./components/controldashboard/TeamsStatus";
+import AbortGameDialog from "./components/AbortGameDialog";
 import GameSettingsDialog from "./components/GameSettingsDialog";
-import Token, { TokenGhost } from "./components/Token";
+import ShortcutsDialog from "./components/ShortcutsDialog";
+import { useGameShortcuts } from "./components/useGameShortcuts";
+import HelpDialog from "@/components/help/HelpDialog";
+import { TokenGhost } from "./components/Token";
+import { useT } from "@/lib/i18n/client";
 
 /** A team's steal token "armed" for click-to-place, as an alternative to dragging it.
  * `fromPosition` is set when picking an already-placed token back up to move it. */
@@ -46,13 +58,16 @@ export interface SelectedCard {
 }
 
 export default function GameClient() {
+  const tx = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const navigate = useAppNavigate();
   const dispatch = useAppDispatch();
 
-  const { teams, status, currentTeamId, musicMode, tokens, cardPosition, showSolution, currentSong } = useAppSelector((s) => s.game);
+  const { teams, status, currentTeamId, musicMode, tokens, cardPosition, showSolution, currentSong, launch } = useAppSelector((s) => s.game);
   const isPlaybackActive = searchParams.get("playback") === "active";
+  // A party runs on a shared TV/laptop: keep the screen from dimming between rounds.
+  useWakeLock(status === "playing");
 
   // Default PointerSensor has no activation threshold, so a plain click was being read as a
   // zero-distance drag (briefly "picks up" the token, finds nothing to drop on, snaps back) and
@@ -64,9 +79,24 @@ export default function GameClient() {
     useSensor(KeyboardSensor),
   );
 
+  // A party that finishes on this screen goes into the signed-in host's history, once.
+  const store = useAppStore();
+  const previousStatus = useRef(status);
+  useEffect(() => {
+    const finishedNow = previousStatus.current === "playing" && status === "finished";
+    previousStatus.current = status;
+    if (!finishedNow) return;
+    const game = store.getState().game;
+    void recordResult({
+      kind: "party", id: game.launch?.id ?? game.resultId ?? newId(),
+      deck: game.launch?.deck ?? builtInDeck(game.deckIds),
+      teams: teamResults(game),
+    });
+  }, [status, store]);
+
   useEffect(() => {
     if (status === "finished") {
-      navigate("/end", "Tallying the results…");
+      navigate("/end", tx("Eredmények összesítése…"));
     } else if (status === "idle") {
       navigate("/setup");
     } else if (status === "aborted") {
@@ -76,11 +106,16 @@ export default function GameClient() {
       // Guarded by isPlaybackActive so this can't re-fire into a navigate loop.
       router.push("/game?playback=active");
     }
-  }, [status, router, navigate, musicMode, isPlaybackActive]);
+  }, [status, router, navigate, musicMode, isPlaybackActive, tx]);
 
   const [active, setActive] = useState<Active | null>(null);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isAbortOpen, setIsAbortOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const openShortcuts = useCallback(() => setIsShortcutsOpen(true), []);
+  // Paused during a drag, so a key press cannot change the board under the dragged piece.
+  useGameShortcuts({ paused: status !== "playing" || active !== null, onHelp: openShortcuts });
 
   // Click-to-place alternative to dragging a steal token: arm it, then click a slot to drop it
   // there. Cancelled by clicking anywhere that isn't a token or a slot (see the effect below).
@@ -201,6 +236,8 @@ export default function GameClient() {
       } else {
         dispatch(moveCard({ newPosition: index }));
       }
+    } else if (!showSolution && cardPosition === null && !tokens.some(t => t.position === index)) {
+      dispatch(placeCard({ position: index }));
     }
   }
 
@@ -256,6 +293,8 @@ export default function GameClient() {
     }
   }
 
+  const activeCards = [...(teams.find(team => team.id === currentTeamId)?.cards ?? [])].sort((a, b) => a.year - b.year);
+
   const handleAbortGame = () => {
     dispatch(abortGame());
     navigate("/");
@@ -279,33 +318,36 @@ export default function GameClient() {
         <div className="relative flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
           <AppBackground />
 
-          <header className="flex items-center justify-between gap-3 border-b-2 border-border px-4 py-2.5 sm:px-6">
+          <header className="flex items-center justify-between gap-3 border-b-2 border-border pt-[calc(0.625rem+env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
             <div className="flex items-center gap-2">
               <Disc size={22} spin shadow="0 1px 0 0 color-mix(in oklch, var(--primary), black 30%)" />
               <h1 className="text-base font-black tracking-tight text-foreground sm:text-lg">Music Game</h1>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="ghost" size="icon" onClick={() => setIsSettingsOpen(true)} aria-label="Game settings">
+            <div className="flex items-center gap-1 sm:gap-2">
+              <HelpDialog mode="party" />
+              {!launch && <Button type="button" variant="ghost" size="icon" onClick={() => setIsSettingsOpen(true)} aria-label={tx("Játékbeállítások")}>
                 <Settings className="size-5" />
-              </Button>
+              </Button>}
 
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                onClick={handleAbortGame}
-                aria-label="End session"
+                onClick={() => setIsAbortOpen(true)}
+                aria-label={tx("Játék befejezése")}
+                aria-haspopup="dialog"
                 className="hover:bg-destructive/10 hover:text-destructive"
               >
                 <LogOut className="size-5" />
               </Button>
 
+              <FullscreenButton />
               <ThemeToggle />
             </div>
           </header>
 
-          <main className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 sm:p-4 lg:overflow-hidden">
+          <main className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:p-4 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:pl-[max(1rem,env(safe-area-inset-left))] lg:overflow-hidden">
             <div className="h-36 shrink-0 overflow-hidden rounded-2xl border-2 border-primary/25 bg-card/60 shadow-[0_4px_0_0_var(--border)] sm:h-40">
               <div
                 ref={timelineRef}
@@ -325,6 +367,8 @@ export default function GameClient() {
                 />
               </div>
             </div>
+
+            {!showSolution && cardPosition !== null && <p className="text-xs font-bold" role="status">{tx("A dal helye · {0}", { "0": describePosition(cardPosition, activeCards, tx) })}</p>}
 
             <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:items-stretch lg:overflow-hidden">
               <div className="min-h-0 min-w-0 flex-1 lg:h-auto lg:mb-1.5">
@@ -364,12 +408,20 @@ export default function GameClient() {
           </main>
         </div>
 
+        {/* Same TokenGhost used by the click-to-place preview below -- one component, so a real
+            drag and its two-click alternative are guaranteed to render identically instead of
+            drifting apart. (Not the actual draggable Token: a second one here would register a
+            second dnd-kit draggable source under the same id as the one already being dragged.) */}
         <DragOverlay dropAnimation={null}>
           {active && (
             <div className="pointer-events-none scale-110 rotate-3 opacity-90 drop-shadow-2xl transition-transform">
-              {active.data.current?.type === "guessing-card" && <Token team={teams.find((t) => t.id === currentTeamId)} />}
+              {active.data.current?.type === "guessing-card" && (
+                <TokenGhost team={teams.find((t) => t.id === currentTeamId)} type="guessing-card" />
+              )}
 
-              {active.data.current?.type === "token" && <Token team={teams.find((t) => t.id === active.data.current?.teamId)} />}
+              {active.data.current?.type === "token" && (
+                <TokenGhost team={teams.find((t) => t.id === active.data.current?.teamId)} type="token" />
+              )}
             </div>
           )}
         </DragOverlay>
@@ -389,6 +441,8 @@ export default function GameClient() {
       )}
 
       <GameSettingsDialog open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <ShortcutsDialog open={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+      <AbortGameDialog open={isAbortOpen} onClose={() => setIsAbortOpen(false)} onConfirm={handleAbortGame} />
     </>
   );
 }

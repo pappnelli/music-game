@@ -6,6 +6,7 @@ import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { cn } from "@/lib/utils";
 import { ChevronDown, Flag, Tags } from "lucide-react";
 import { useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 interface GenreSelectorProps {
   genres: string[];
@@ -24,6 +25,7 @@ const chipClass = (isChecked: boolean, accent: "primary" | "accent" = "primary")
   );
 
 export default function GenreSelector({ genres, selected, onChange }: GenreSelectorProps) {
+  const tx = useT();
   const ref = useRef<HTMLDivElement>(null);
   const fadeStyle = useEdgeFadeStyle(ref, "y");
   const [isHunOpen, setIsHunOpen] = useState(false);
@@ -62,11 +64,11 @@ export default function GenreSelector({ genres, selected, onChange }: GenreSelec
     <div className="flex flex-col gap-2">
       <Label className="gap-1.5">
         <Tags className="size-4 text-primary" />
-        Music genres
+        {tx("Műfajok")}
       </Label>
 
       {totalGenres === 0 ? (
-        <p className="text-sm text-muted-foreground">Loading genres from the catalog…</p>
+        <p className="text-sm text-muted-foreground">{tx("Műfajok betöltése…")}</p>
       ) : (
         <div ref={ref} style={fadeStyle} className="flex flex-col gap-2 py-0.5">
           <div className="flex flex-wrap gap-2">
@@ -88,14 +90,14 @@ export default function GenreSelector({ genres, selected, onChange }: GenreSelec
                   className={cn(chipClass(allHunSelected || someHunSelected), "flex items-center gap-1")}
                 >
                   <Flag className="size-3" />
-                  Hungarian
+                  {tx("Magyar")}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsHunOpen((v) => !v)}
                   aria-expanded={isHunOpen}
-                  aria-label={isHunOpen ? "Hide Hungarian genres" : "Show Hungarian genres separately"}
+                  aria-label={isHunOpen ? tx("Magyar műfajok elrejtése") : tx("Magyar műfajok külön megjelenítése")}
                   className="flex size-7 shrink-0 items-center justify-center rounded-full border-2 border-border bg-muted/40 text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground active:scale-95"
                 >
                   <ChevronDown className={cn("size-3.5 transition-transform duration-200", isHunOpen && "rotate-180")} />
@@ -137,7 +139,7 @@ export default function GenreSelector({ genres, selected, onChange }: GenreSelec
       )}
 
       <p className="text-xs font-medium text-muted-foreground">
-        {selected.length === 0 ? "No genre selected — all songs are excluded." : `${selected.length} of ${totalGenres} genres selected.`}
+        {selected.length === 0 ? tx("Válassz legalább egy műfajt a dalokhoz.") : tx("{0} / {1} műfaj kiválasztva.", { "0": selected.length, "1": totalGenres })}
       </p>
     </div>
   );

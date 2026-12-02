@@ -8,12 +8,14 @@ import { resetGame } from "@/lib/store/gameSlice";
 import { Team } from "@/lib/store/gameSlice";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { Home, PartyPopper, Sparkles, Trophy } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 interface WinnerViewProps {
   winners: Team[];
 }
 
 export default function WinnerView({ winners }: WinnerViewProps) {
+  const tx = useT();
   const navigate = useAppNavigate();
   const dispatch = useAppDispatch();
 
@@ -42,7 +44,7 @@ export default function WinnerView({ winners }: WinnerViewProps) {
       </span>
 
       <h1 className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-2xl font-black tracking-tight text-foreground sm:text-3xl">
-        {!isTie && <span className="text-muted-foreground">Team</span>}
+        {!isTie && <span className="text-muted-foreground">A</span>}
 
         {winners.map((team, index) => (
           <span key={team.id} className="inline-flex items-center gap-2">
@@ -54,12 +56,12 @@ export default function WinnerView({ winners }: WinnerViewProps) {
           </span>
         ))}
 
-        <span className="flex items-center gap-1.5 text-muted-foreground">{isTie ? "tied for the win!" : "won!"}</span>
+        <span className="flex items-center gap-1.5 text-muted-foreground">{isTie ? "holtversenyben nyert!" : "csapat nyert!"}</span>
       </h1>
 
       <Button type="button" size="lg" onClick={handleBackToHome} className="transition-transform hover:scale-[1.02]">
         <Home className="size-4" />
-        Back to Home
+        {tx("Vissza a főoldalra")}
       </Button>
     </div>
   );

@@ -14,11 +14,11 @@ import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useVirtualRows } from "@/lib/useVirtualRows";
 import { cn } from "@/lib/utils";
-import { Disc3, ExternalLink, ListMusic, LogOut, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Disc3, ExternalLink, ListMusic, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import DeleteSongDialog from "./components/DeleteSongDialog";
 import SongFormDialog from "./components/SongFormDialog";
+import { useT } from "@/lib/i18n/client";
 
 // Every row must render at exactly this height for the virtualizer's scroll math to hold --
 // keep genre/title/artist/album cells single-line (truncate, no wrapping) if you touch them.
@@ -33,7 +33,7 @@ function splitGenres(genres: string[]) {
 }
 
 export default function BackstageClient() {
-  const router = useRouter();
+  const tx = useT();
 
   const [songs, setSongs] = useState<SongRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -95,12 +95,6 @@ export default function BackstageClient() {
     setDeleteTarget(null);
   }
 
-  async function handleLogout() {
-    await fetch("/api/backstage/auth", { method: "DELETE" });
-    router.push("/backstage/login");
-    router.refresh();
-  }
-
   const tableRef = useRef<HTMLDivElement>(null);
   const tableFadeStyle = useEdgeFadeStyle(tableRef, "y");
 
@@ -132,24 +126,20 @@ export default function BackstageClient() {
         <div className="flex items-center gap-2.5">
           <Disc size={26} spin shadow="0 2px 0 0 color-mix(in oklch, var(--primary), black 30%)" />
           <div>
-            <h1 className="text-lg font-black tracking-tight text-foreground sm:text-xl">Backstage</h1>
-            <p className="hidden text-xs font-semibold text-muted-foreground sm:block">Song catalog editor</p>
+            <h1 className="text-lg font-black tracking-tight text-foreground sm:text-xl">{tx("Admin")}</h1>
+            <p className="hidden text-xs font-semibold text-muted-foreground sm:block">{tx("Daltárszerkesztő")}</p>
           </div>
           {songs && (
-            <Badge variant="outline" className="ml-1">
-              {songs.length} songs
-            </Badge>
+            <Badge variant="outline" className="ml-1">{tx("{0} dal", { "0": songs.length })}</Badge>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={handleLogout}>
-            <LogOut className="size-4" />
-            Log out
-          </Button>
+          <Button variant="ghost" size="sm" asChild><a href="/profil">{tx("Vissza a profilhoz")}</a></Button>
           <ThemeToggle />
         </div>
       </header>
+      <div className="relative px-4 py-3 sm:px-6"><Button asChild variant="outline"><a href="/backstage/reports">{tx("Játékosjelzések")}</a></Button></div>
 
       <main className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -158,19 +148,19 @@ export default function BackstageClient() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by title, artist or album…"
+              placeholder={tx("Keresés cím, előadó vagy album alapján…")}
               className="pl-9"
-              aria-label="Search songs"
+              aria-label={tx("Dalok keresése")}
             />
           </div>
 
           <Select value={genreFilter} onValueChange={setGenreFilter}>
             <SelectTrigger className="w-full sm:w-48">
               <ListMusic className="size-4 text-primary" />
-              <SelectValue placeholder="All genres" />
+              <SelectValue placeholder={tx("Minden műfaj")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All genres</SelectItem>
+              <SelectItem value="all">{tx("Minden műfaj")}</SelectItem>
               {allGenres.map((genre) => (
                 <SelectItem key={genre} value={genre}>
                   {genre}
@@ -181,7 +171,7 @@ export default function BackstageClient() {
 
           <Button onClick={() => setFormTarget("new")} className="sm:w-auto">
             <Plus className="size-4" />
-            Add song
+            {tx("Dal hozzáadása")}
           </Button>
         </div>
 
@@ -189,7 +179,7 @@ export default function BackstageClient() {
           {isLoading ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
               <Disc3 className="size-10 animate-[spin_1.4s_linear_infinite] text-primary" />
-              <p className="text-sm font-bold tracking-wide text-muted-foreground uppercase">Loading the song catalog…</p>
+              <p className="text-sm font-bold tracking-wide text-muted-foreground uppercase">{tx("Daltár betöltése…")}</p>
             </div>
           ) : loadError ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
@@ -197,7 +187,7 @@ export default function BackstageClient() {
             </div>
           ) : filteredSongs.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-              <p className="text-sm font-bold text-muted-foreground">No songs match your search.</p>
+              <p className="text-sm font-bold text-muted-foreground">{tx("Nincs a keresésnek megfelelő dal.")}</p>
             </div>
           ) : isMobile ? (
             <div ref={tableRef} style={tableFadeStyle} className="flex-1 overflow-y-auto">
@@ -226,19 +216,19 @@ export default function BackstageClient() {
                             href={`https://open.spotify.com/track/${song.spotifyId}`}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label="Open in Spotify"
+                            aria-label={tx("Megnyitás a Spotify-ban")}
                             className="flex size-7 items-center justify-center text-accent"
                           >
                             <ExternalLink className="size-3.5" />
                           </a>
                         )}
-                        <Button variant="ghost" size="icon-sm" aria-label="Edit song" onClick={() => setFormTarget(song)}>
+                        <Button variant="ghost" size="icon-sm" aria-label={tx("Dal szerkesztése")} onClick={() => setFormTarget(song)}>
                           <Pencil className="size-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          aria-label="Delete song"
+                          aria-label={tx("Dal törlése")}
                           className="text-destructive hover:bg-destructive/10"
                           onClick={() => setDeleteTarget(song)}
                         >
@@ -288,13 +278,13 @@ export default function BackstageClient() {
                 </colgroup>
                 <TableHeader className="sticky top-0 z-10 bg-card/95 backdrop-blur-xl">
                   <TableRow>
-                    <TableHead>Year</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Artist</TableHead>
-                    <TableHead>Album</TableHead>
-                    <TableHead>Genres</TableHead>
+                    <TableHead>{tx("Év")}</TableHead>
+                    <TableHead>{tx("Dalcím")}</TableHead>
+                    <TableHead>{tx("Előadó")}</TableHead>
+                    <TableHead>{tx("Album")}</TableHead>
+                    <TableHead>{tx("Műfajok")}</TableHead>
                     <TableHead>Spotify</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead className="text-right">{tx("Műveletek")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -349,13 +339,13 @@ export default function BackstageClient() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center justify-end gap-1">
-                            <Button variant="ghost" size="icon-sm" aria-label="Edit song" onClick={() => setFormTarget(song)}>
+                            <Button variant="ghost" size="icon-sm" aria-label={tx("Dal szerkesztése")} onClick={() => setFormTarget(song)}>
                               <Pencil className="size-4" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              aria-label="Delete song"
+                              aria-label={tx("Dal törlése")}
                               className="text-destructive hover:bg-destructive/10"
                               onClick={() => setDeleteTarget(song)}
                             >

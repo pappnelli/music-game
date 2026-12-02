@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import path from "node:path";
 import * as XLSX from "xlsx";
 import { db } from "../src/db";
@@ -22,7 +24,7 @@ function parseRows(rawRows: RawExcelRow[]): NewSongRow[] {
       (row): row is RawExcelRow & { year: unknown; artist: unknown; title: unknown } =>
         row.year !== undefined && row.artist !== undefined && row.title !== undefined
     )
-    .map((row, index) => {
+    .map((row) => {
       // Genre labels (Pop, HipHop, R&B, KPop, ...) are stored with their
       // display casing intact — no lowercasing, so the UI can render them
       // directly without a separate display-name lookup.
@@ -37,7 +39,7 @@ function parseRows(rawRows: RawExcelRow[]): NewSongRow[] {
 
       const year = Number(row.year);
       return {
-        id: `${year}-${String(index + 1).padStart(4, "0")}`,
+        id: randomUUID(),
         title: String(row.title).trim(),
         artist: String(row.artist).trim(),
         year,
@@ -49,7 +51,7 @@ function parseRows(rawRows: RawExcelRow[]): NewSongRow[] {
 }
 
 async function seed() {
-  const filePath = path.join(process.cwd(), "public", SOURCE_FILE);
+  const filePath = path.join(process.cwd(), "data", SOURCE_FILE);
   const buffer = fs.readFileSync(filePath);
   const workbook = XLSX.read(buffer, { type: "buffer" });
   const worksheet = workbook.Sheets[workbook.SheetNames[0]];
@@ -61,23 +63,32 @@ async function seed() {
     return;
   }
 
-  // Full replace rather than upsert-by-id: row order/count can change between
-  // cleanups (dedup, corrections), so position-derived ids aren't stable
-  // across runs. IDs are regenerated client-side on load anyway (see
-  // SetupClient.tsx), so a clean wipe-and-reinsert is simpler and safer than
-  // reconciling stale rows.
-  await db.delete(songs);
-  console.log("Cleared existing songs table.");
-
-  let inserted = 0;
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const batch = rows.slice(i, i + BATCH_SIZE);
-    await db.insert(songs).values(batch);
-    inserted += batch.length;
-    console.log(`Seeded ${inserted}/${rows.length}`);
-  }
+  await db.transaction(async tx => {
+    const existing = await tx.select().from(songs).for("update");
+    const byRecording = new Map(existing.map(row => [recordingKey(row), row]));
+    const additions: NewSongRow[] = [];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const key = recordingKey(row);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const old = byRecording.get(key);
+      if (old) {
+        await tx.update(songs).set({ ...row, id: old.id }).where(eq(songs.id, old.id));
+      } else {
+        additions.push(row);
+      }
+    }
+    for (let i = 0; i < additions.length; i += BATCH_SIZE)
+      await tx.insert(songs).values(additions.slice(i, i + BATCH_SIZE));
+  });
 
   console.log(`Done. Seeded ${rows.length} songs from ${SOURCE_FILE}.`);
+}
+
+function recordingKey(row: NewSongRow) {
+  const track = row.spotifyId?.match(/^(?:https:\/\/open\.spotify\.com\/track\/)?([a-zA-Z0-9]{22})(?:\?.*)?$/)?.[1];
+  return track ? "track:" + track : JSON.stringify([row.artist, row.title, row.album ?? ""].map(s => s.trim().normalize("NFC").toLowerCase()));
 }
 
 seed()

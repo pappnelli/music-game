@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CalendarRange, Minus, Plus } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 interface YearRangeSelectorProps {
   yearStart: number | null;
@@ -13,6 +14,7 @@ interface YearRangeSelectorProps {
 }
 
 export default function YearRangeSelector({ yearStart, yearEnd, onStartChange, onEndChange }: YearRangeSelectorProps) {
+  const tx = useT();
   function handleStartInput(v: string) {
     const num = Number(v);
     if (!isNaN(num) && num >= 1) onStartChange(num);
@@ -27,19 +29,19 @@ export default function YearRangeSelector({ yearStart, yearEnd, onStartChange, o
     <div className="flex flex-col gap-2">
       <Label className="gap-1.5">
         <CalendarRange className="size-4 text-primary" />
-        Release year range
+        {tx("Megjelenési évek")}
       </Label>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">After</span>
+          <span className="text-xs font-semibold text-muted-foreground">{tx("Ettől")}</span>
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
               size="icon"
               variant="outline"
               onClick={() => onStartChange(Math.max(1, (yearStart ?? 1) - 1))}
-              aria-label="Decrease start year"
+              aria-label={tx("Kezdő év csökkentése")}
             >
               <Minus size={16} />
             </Button>
@@ -57,7 +59,7 @@ export default function YearRangeSelector({ yearStart, yearEnd, onStartChange, o
               size="icon"
               variant="outline"
               onClick={() => onStartChange((yearStart ?? 1) + 1)}
-              aria-label="Increase start year"
+              aria-label={tx("Kezdő év növelése")}
             >
               <Plus size={16} />
             </Button>
@@ -65,14 +67,14 @@ export default function YearRangeSelector({ yearStart, yearEnd, onStartChange, o
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">Before</span>
+          <span className="text-xs font-semibold text-muted-foreground">{tx("Eddig")}</span>
           <div className="flex items-center gap-1.5">
             <Button
               type="button"
               size="icon"
               variant="outline"
               onClick={() => onEndChange(Math.max(1, (yearEnd ?? 1) - 1))}
-              aria-label="Decrease end year"
+              aria-label={tx("Záró év csökkentése")}
             >
               <Minus size={16} />
             </Button>
@@ -85,7 +87,7 @@ export default function YearRangeSelector({ yearStart, yearEnd, onStartChange, o
               className="text-center font-bold tabular-nums"
             />
 
-            <Button type="button" size="icon" variant="outline" onClick={() => onEndChange((yearEnd ?? 1) + 1)} aria-label="Increase end year">
+            <Button type="button" size="icon" variant="outline" onClick={() => onEndChange((yearEnd ?? 1) + 1)} aria-label={tx("Záró év növelése")}>
               <Plus size={16} />
             </Button>
           </div>

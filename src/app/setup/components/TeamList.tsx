@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import EditTeamDialog from "./EditTeamDialog";
 import { useState } from "react";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+import { useT } from "@/lib/i18n/client";
 
 interface TeamListProps {
   teams: Team[];
@@ -20,6 +21,7 @@ interface TeamListProps {
 }
 
 export default function TeamList({ teams, onRemoveTeam, reorderTeams }: TeamListProps) {
+  const tx = useT();
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const editingTeam = teams.find((t) => t.id === editingId) || null;
@@ -47,7 +49,7 @@ export default function TeamList({ teams, onRemoveTeam, reorderTeams }: TeamList
     return (
       <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border text-center">
         <Users className="size-8 text-muted-foreground/50" />
-        <p className="text-sm font-semibold text-muted-foreground">No teams yet — add at least two to start.</p>
+        <p className="text-sm font-semibold text-muted-foreground">{tx("Adj hozzá legalább két csapatot az induláshoz.")}</p>
       </div>
     );
   }
@@ -83,6 +85,7 @@ interface SortableTeamItemProps {
 }
 
 function SortableTeamItem({ team, index, onEditTeam, onRemoveTeam }: SortableTeamItemProps) {
+  const tx = useT();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: team.id });
 
   const style = {
@@ -108,7 +111,7 @@ function SortableTeamItem({ team, index, onEditTeam, onRemoveTeam }: SortableTea
         {team.name}
       </span>
 
-      <Button type="button" variant="ghost" size="icon-sm" onClick={onEditTeam} aria-label={`Edit ${team.name}`}>
+      <Button type="button" variant="ghost" size="icon-sm" onClick={onEditTeam} aria-label={tx("{0} szerkesztése", { "0": team.name })}>
         <Pencil size={15} />
       </Button>
       <Button
@@ -116,7 +119,7 @@ function SortableTeamItem({ team, index, onEditTeam, onRemoveTeam }: SortableTea
         variant="ghost"
         size="icon-sm"
         onClick={() => onRemoveTeam(team.id)}
-        aria-label={`Remove ${team.name}`}
+        aria-label={tx("{0} eltávolítása", { "0": team.name })}
         className="hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 size={15} />

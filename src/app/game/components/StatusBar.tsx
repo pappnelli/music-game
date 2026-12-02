@@ -5,12 +5,14 @@ import { Active } from "@dnd-kit/core";
 import { Layers, Zap } from "lucide-react";
 import RoundWinner from "./statusbar/RoundWinner";
 import Token from "./Token";
+import { useT } from "@/lib/i18n/client";
 
 interface StatusBarProps {
   active: Active | null; // dnd-kit aktív vonszolt elem
 }
 
 export default function StatusBar({ active }: StatusBarProps) {
+  const tx = useT();
   const { teams, currentTeamId, showSolution, cardPosition } = useAppSelector((s) => s.game);
 
   const currentTeam = teams.find((t) => t.id === currentTeamId);
@@ -22,7 +24,7 @@ export default function StatusBar({ active }: StatusBarProps) {
       <div className="flex items-center gap-2">
         <Token team={currentTeam} />
         <div className="flex flex-col leading-tight">
-          <span className="text-[0.6rem] font-bold tracking-wide text-muted-foreground uppercase">Now playing</span>
+          <span className="text-[0.6rem] font-bold tracking-wide text-muted-foreground uppercase">{tx("Aktív csapat")}</span>
           <span className="text-base font-black text-foreground" style={{ color: currentTeam?.color }}>
             {currentTeam?.name ?? "—"}
           </span>
@@ -44,7 +46,7 @@ export default function StatusBar({ active }: StatusBarProps) {
         {!showSolution ? (
           guessingCardShows && (
             <div className="flex items-center gap-2">
-              <span className="hidden text-xs font-bold text-muted-foreground sm:inline">Drag onto the timeline</span>
+              <span className="hidden text-xs font-bold text-muted-foreground sm:inline">{tx("Húzd vagy helyezd koppintással az idővonalra")}</span>
               <Token team={currentTeam} type="guessing-card" />
             </div>
           )

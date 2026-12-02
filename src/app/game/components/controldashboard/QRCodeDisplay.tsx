@@ -5,6 +5,7 @@ import { useElementWidth } from "@/lib/useElementWidth";
 import { ReactQRCode } from "@lglab/react-qr-code";
 import { QrCode } from "lucide-react";
 import { useRef } from "react";
+import { useT } from "@/lib/i18n/client";
 
 interface Props {
   spotifyId: string | undefined;
@@ -13,13 +14,7 @@ interface Props {
 }
 
 export default function QRCodeDisplay({ spotifyId, color = "var(--primary)" }: Props) {
-  // Measured on an unpadded inner wrapper, not the bordered/padded frame itself --
-  // getBoundingClientRect() on the frame would include its p-4 padding + border, so sizing
-  // the QR to that full width made the SVG overflow past the frame's actual content box and
-  // get clipped by the parent's overflow-x-hidden.
-  const qrSlotRef = useRef<HTMLDivElement>(null);
-  const slotWidth = useElementWidth(qrSlotRef);
-  const qrSize = Math.max(1, Math.floor(slotWidth));
+  const tx = useT();
 
   // `spotifyId` may be a bare track id (Backstage-added songs) or a full open.spotify.com URL
   // (the seeded catalog) -- normalize to a real, scannable link either way, same extraction
@@ -31,10 +26,24 @@ export default function QRCodeDisplay({ spotifyId, color = "var(--primary)" }: P
     return (
       <div className="flex aspect-square w-full max-w-32 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border text-center">
         <QrCode className="size-8 text-muted-foreground/50" />
-        <p className="px-2 text-xs font-semibold text-muted-foreground">No track loaded</p>
+        <p className="px-2 text-xs font-semibold text-muted-foreground">{tx("Ehhez a dalhoz nincs lejátszási link.")}</p>
       </div>
     );
   }
+
+  return <QRCodeCard scanUrl={scanUrl} color={color} />;
+}
+
+// A component of its own so the width is measured when the slot mounts: after a song without a
+// link, a measurement set up in the parent would never attach and the code would stay 1px.
+function QRCodeCard({ scanUrl, color }: { scanUrl: string; color: string }) {
+  // Measured on an unpadded inner wrapper, not the bordered/padded frame itself --
+  // getBoundingClientRect() on the frame would include its p-4 padding + border, so sizing
+  // the QR to that full width made the SVG overflow past the frame's actual content box and
+  // get clipped by the parent's overflow-x-hidden.
+  const qrSlotRef = useRef<HTMLDivElement>(null);
+  const slotWidth = useElementWidth(qrSlotRef);
+  const qrSize = Math.max(1, Math.floor(slotWidth));
 
   // Songcard-like: same tinted-gradient body, top bar and straddling disc badge as the song
   // card, colorable via `color` (defaults to primary, can pick up the current team's color).

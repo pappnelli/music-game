@@ -4,8 +4,10 @@ import AppBackground from "@/components/AppBackground";
 import { Button } from "@/components/ui/button";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { Home, SearchX } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export default function NotFoundClient() {
+  const tx = useT();
   const navigate = useAppNavigate();
 
   return (
@@ -18,17 +20,16 @@ export default function NotFoundClient() {
 
       <div className="relative z-10 flex max-w-sm flex-col gap-2">
         <h1 className="text-2xl font-black tracking-tight text-foreground">
-          <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">404</span> — Page not
-          found
+          <span className="bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">404</span>{" "}{tx("— Az oldal nem található")}
         </h1>
         <p className="text-sm font-medium text-muted-foreground">
-          This track isn&apos;t in our catalog. Head back to the home screen to keep playing.
+          {tx("Innen a főoldalra visszatérve folytathatod a játékot.")}
         </p>
       </div>
 
       <Button type="button" size="lg" onClick={() => navigate("/")} className="relative z-10 transition-transform hover:scale-[1.02]">
         <Home className="size-4" />
-        Back to Home
+        {tx("Vissza a főoldalra")}
       </Button>
     </div>
   );

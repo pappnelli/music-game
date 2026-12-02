@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import NavigationLoadingOverlay from "./NavigationLoadingOverlay";
+import { msg } from "@/lib/i18n/core";
 
 interface NavigationLoadingContextValue {
   startNavigating: (message?: string) => void;
@@ -29,7 +30,7 @@ function RouteChangeListener({ onRouteReady }: { onRouteReady: () => void }) {
 
 export function NavigationLoadingProvider({ children }: { children: ReactNode }) {
   const [isNavigating, setIsNavigating] = useState(false);
-  const [message, setMessage] = useState("Loading…");
+  const [message, setMessage] = useState(msg("Betöltés…"));
   const pathname = usePathname();
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -50,7 +51,7 @@ export function NavigationLoadingProvider({ children }: { children: ReactNode })
   // Stable identity via useCallback: this goes into context, and downstream consumers
   // (e.g. useAppNavigate) memoize against it -- a fresh function reference on every render
   // here silently breaks that memoization for every consumer in the app.
-  const startNavigating = useCallback((nextMessage = "Loading…") => {
+  const startNavigating = useCallback((nextMessage = msg("Betöltés…")) => {
     setMessage(nextMessage);
     setIsNavigating(true);
 

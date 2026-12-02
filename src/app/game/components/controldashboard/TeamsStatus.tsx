@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { SelectedCard, SelectedToken } from "../../GameClient";
 import EnlargeableSongCard from "../gameplaytimeline/EnlargeableSongCard";
 import Token from "../Token";
+import { useT } from "@/lib/i18n/client";
 
 interface TeamsStatusProps {
   teams: Team[];
@@ -36,6 +37,7 @@ export default function TeamsStatus({
   onTokenClick,
   onCardClick,
 }: TeamsStatusProps) {
+  const tx = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const listFadeStyle = useEdgeFadeStyle(listRef, "y");
 
@@ -43,7 +45,7 @@ export default function TeamsStatus({
     return (
       <Card className="h-full items-center justify-center gap-2 border-dashed p-6 text-center">
         <Users className="size-6 text-muted-foreground/50" />
-        <p className="text-xs font-semibold text-muted-foreground">No teams in this game.</p>
+        <p className="text-xs font-semibold text-muted-foreground">{tx("Ehhez a játékhoz még nincs csapat.")}</p>
       </Card>
     );
   }
@@ -55,7 +57,7 @@ export default function TeamsStatus({
     <Card className="flex h-full min-w-0 flex-col gap-2.5 p-2.5">
       <h2 className="flex shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase">
         <Users className="size-4 text-primary" />
-        Teams
+        {tx("Csapatok")}
       </h2>
 
       <div
@@ -113,6 +115,7 @@ function TeamStatusRow({
   onTokenClick,
   onCardClick,
 }: TeamStatusRowProps) {
+  const tx = useT();
   const cardsRef = useRef<HTMLDivElement>(null);
   const cardsFadeStyle = useEdgeFadeStyle(cardsRef, "x");
   const sortedCards = [...team.cards].sort((a, b) => a.year - b.year);
@@ -157,7 +160,7 @@ function TeamStatusRow({
           {isActive && (
             <span className="flex items-center gap-1 text-xs font-black tracking-wide text-primary uppercase">
               <Mic2 className="size-3" />
-              Now playing
+              {tx("Aktív csapat")}
             </span>
           )}
           <span className={cn("truncate text-base", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
@@ -173,7 +176,7 @@ function TeamStatusRow({
                 type="button"
                 onClick={() => setIsExpanded((v) => !v)}
                 aria-expanded={isExpanded}
-                aria-label={`${isExpanded ? "Hide" : "Show"} ${team.name}'s timeline`}
+                aria-label={tx("{0} idővonala: {1}", { "0": team.name, "1": isExpanded ? tx("elrejtés") : tx("megnyitás") })}
                 className="flex items-center gap-0.5 text-primary transition-colors hover:text-primary/70"
               >
                 <DiscAlbum className="size-3" />

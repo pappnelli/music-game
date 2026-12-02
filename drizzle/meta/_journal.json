@@ -15,6 +15,69 @@
       "when": 1786625537238,
       "tag": "0001_mean_luke_cage",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795989724017,
+      "tag": "0002_player_decks",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795989985473,
+      "tag": "0003_friends_and_duels",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796025971440,
+      "tag": "0004_party_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796042308693,
+      "tag": "0005_song_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796069738180,
+      "tag": "0006_charming_the_fury",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796071018047,
+      "tag": "0007_player_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796152186538,
+      "tag": "0008_better_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796152810214,
+      "tag": "0009_friend_mail_and_auth_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796238903282,
+      "tag": "0010_player_handle",
+      "breakpoints": true
     }
   ]
 }

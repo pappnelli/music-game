@@ -53,6 +53,10 @@ export function isOtherGenre(genre: string): boolean {
   return normalizeGenre(genre) === OTHER_GENRE_KEY;
 }
 
+/** The genres players see and filter by. The "B" mark only tells which songs are on the owner's
+ * personal list, so it stays in the database (and the admin editor) but is not a genre. */
+export const publicGenres = (genres: string[]) => genres.filter((genre) => !isOtherGenre(genre));
+
 /** Rough global-popularity ordering (most to least listened-to) for the main genre roots --
  * drives the display order in GenreSelector and the setup/settings genre picker. This is a
  * judgment call, not derived from the catalog itself; adjust freely if it doesn't match. */

@@ -9,12 +9,14 @@ import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { cn } from "@/lib/utils";
 import { Coins, DiscAlbum, ListOrdered, Medal } from "lucide-react";
 import { useRef } from "react";
+import { useT } from "@/lib/i18n/client";
 
 interface TeamSummaryProps {
   teams: Team[];
 }
 
 export default function TeamSummary({ teams }: TeamSummaryProps) {
+  const tx = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const listFadeStyle = useEdgeFadeStyle(listRef, "y");
   const rankedTeams = [...teams].sort((a, b) => b.cards.length - a.cards.length);
@@ -23,7 +25,7 @@ export default function TeamSummary({ teams }: TeamSummaryProps) {
     <Card className="gap-3 p-4 sm:p-5 lg:h-full lg:min-h-0">
       <h2 className="flex shrink-0 items-center gap-2 text-sm font-black tracking-wide text-foreground uppercase">
         <ListOrdered className="size-4 text-primary" />
-        Final standings
+        {tx("Végeredmény")}
       </h2>
 
       <div ref={listRef} style={listFadeStyle} className="flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">

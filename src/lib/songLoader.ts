@@ -1,5 +1,5 @@
-import * as XLSX from "xlsx";
 import { Song } from "./store/gameSlice";
+import { msg } from "@/lib/i18n/core";
 
 interface RawExcelRow {
   year?: string | number;
@@ -42,6 +42,9 @@ function parseExcelRows(rawRows: RawExcelRow[]): Song[] {
     });
 }
 
+/** The catalog everyone plays from: songs that are only on a personal list have no genre. */
+export const loadCatalog = async () => (await loadSongs()).filter(song => song.genres.length);
+
 /**
  * Betölti a dalokat a játék számára.
  * - Paraméter nélkül: a szerver oldali adatbázisból kéri le a katalógust (/api/songs).
@@ -50,6 +53,7 @@ function parseExcelRows(rawRows: RawExcelRow[]): Song[] {
 export async function loadSongs(file?: File): Promise<Song[]> {
   try {
     if (file) {
+      const XLSX = await import("xlsx");
       const arrayBuffer = await file.arrayBuffer();
       const data = new Uint8Array(arrayBuffer);
       const workbook = XLSX.read(data, { type: "array" });
@@ -59,9 +63,9 @@ export async function loadSongs(file?: File): Promise<Song[]> {
       return parseExcelRows(rawRows);
     }
 
-    const response = await fetch("/api/songs");
+    const response = await fetch("/api/songs", { cache: "no-store" });
     if (!response.ok) {
-      throw new Error("Nem sikerült betölteni a daltárat az adatbázisból.");
+      throw new Error(msg("Nem sikerült betölteni a daltárat az adatbázisból."));
     }
     return (await response.json()) as Song[];
   } catch (error) {

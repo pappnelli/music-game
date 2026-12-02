@@ -11,6 +11,7 @@ import { TEAM_COLORS } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 interface EditTeamDialogProps {
   team: Team | null;
@@ -19,6 +20,7 @@ interface EditTeamDialogProps {
 }
 
 export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDialogProps) {
+  const tx = useT();
   const dispatch = useAppDispatch();
 
   const [name, setName] = useState("");
@@ -50,13 +52,13 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-secondary bg-secondary/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--secondary),black_25%)]">
               <Pencil className="size-4 text-secondary" />
             </span>
-            Edit team
+            {tx("Csapat szerkesztése")}
           </DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="team-name">Team name</Label>
+            <Label htmlFor="team-name">{tx("Csapatnév")}</Label>
             <Input
               id="team-name"
               value={name}
@@ -67,12 +69,12 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
                   handleSave();
                 }
               }}
-              placeholder="Enter team name…"
+              placeholder={tx("Add meg a csapat nevét…")}
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label>Team color</Label>
+            <Label>{tx("Csapatszín")}</Label>
 
             <div className="flex flex-wrap gap-2">
               {TEAM_COLORS.map((c) => {
@@ -86,7 +88,7 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
                     key={c}
                     type="button"
                     onClick={() => setColor(c)}
-                    aria-label="Choose team color"
+                    aria-label={tx("Csapatszín kiválasztása")}
                     aria-pressed={isSelected}
                     className={cn(
                       "rounded-full transition-all",
@@ -103,11 +105,11 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {tx("Mégse")}
           </Button>
 
           <Button type="button" onClick={handleSave} disabled={!name.trim()}>
-            Save changes
+            {tx("Módosítások mentése")}
           </Button>
         </DialogFooter>
       </DialogContent>

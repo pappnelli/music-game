@@ -2,8 +2,10 @@ import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { songs } from "@/db/schema";
-import { isRequestAuthenticated } from "@/lib/backstageAuth";
+import { refuseNonAdmin } from "@/lib/server/admin";
 import { SongInput, validateSongInput } from "@/lib/backstageSongValidation";
+import { msg, translate } from "@/lib/i18n/core";
+import { requestLocale, requestT } from "@/lib/i18n/server";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -12,9 +14,8 @@ interface RouteContext {
 /** PATCH /api/backstage/songs/[id] — full replace of the editable fields (the editor form always
  * sends the whole record, so partial-merge semantics aren't needed here). */
 export async function PATCH(request: NextRequest, { params }: RouteContext) {
-  if (!isRequestAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const refused = await refuseNonAdmin(request);
+  if (refused) return refused;
 
   const { id } = await params;
 
@@ -22,42 +23,41 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    return NextResponse.json({ error: translate(requestLocale(request), msg("Érvénytelen kéréstartalom.")) }, { status: 400 });
   }
 
-  const { errors, value } = validateSongInput((body ?? {}) as SongInput);
+  const { errors, fields, value } = validateSongInput((body ?? {}) as SongInput, requestT(request));
   if (errors.length > 0) {
-    return NextResponse.json({ error: errors.join(" ") }, { status: 400 });
+    return NextResponse.json({ error: errors.join(" "), fields }, { status: 400 });
   }
 
   try {
     const [row] = await db.update(songs).set(value).where(eq(songs.id, id)).returning();
     if (!row) {
-      return NextResponse.json({ error: "Song not found." }, { status: 404 });
+      return NextResponse.json({ error: translate(requestLocale(request), msg("A dal nem található.")) }, { status: 404 });
     }
     return NextResponse.json(row);
   } catch (error) {
     console.error(`Failed to update song ${id}:`, error);
-    return NextResponse.json({ error: "Failed to update song." }, { status: 500 });
+    return NextResponse.json({ error: translate(requestLocale(request), msg("Nem sikerült módosítani a dalt.")) }, { status: 500 });
   }
 }
 
 /** DELETE /api/backstage/songs/[id] */
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
-  if (!isRequestAuthenticated(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const refused = await refuseNonAdmin(request);
+  if (refused) return refused;
 
   const { id } = await params;
 
   try {
     const [row] = await db.delete(songs).where(eq(songs.id, id)).returning();
     if (!row) {
-      return NextResponse.json({ error: "Song not found." }, { status: 404 });
+      return NextResponse.json({ error: translate(requestLocale(request), msg("A dal nem található.")) }, { status: 404 });
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(`Failed to delete song ${id}:`, error);
-    return NextResponse.json({ error: "Failed to delete song." }, { status: 500 });
+    return NextResponse.json({ error: translate(requestLocale(request), msg("Nem sikerült törölni a dalt.")) }, { status: 500 });
   }
 }

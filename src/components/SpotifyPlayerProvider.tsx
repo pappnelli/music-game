@@ -2,7 +2,15 @@
 
 import { useSession } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
-import { createContext, ReactNode, useContext, useEffect, useState } from "react";
+import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { readSettings, useSettings } from "@/lib/settings";
+
+/** The parts of the SDK player used outside its setup. */
+interface WebPlayer {
+  setVolume(volume: number): Promise<void>;
+  togglePlay(): Promise<void>;
+  getCurrentState(): Promise<{ track_window?: { current_track?: { id?: string; linked_from?: { id?: string | null } } } } | null>;
+}
 
 const SpotifyPlayerContext = createContext<any>(null);
 
@@ -14,6 +22,23 @@ export const SpotifyPlayerProvider = ({ children }: { children: ReactNode }) => 
   const isPlaybackActive = searchParams.get("playback") === "active";
 
   const accessToken = (session as any)?.accessToken;
+
+  // The SDK player's volume follows the app setting; 100% keeps the previous 0.8 default.
+  const playerRef = useRef<WebPlayer | null>(null);
+  const { volume } = useSettings();
+  useEffect(() => {
+    void playerRef.current?.setVolume((volume / 100) * 0.8);
+  }, [volume, deviceId]);
+
+  /** Pauses or resumes `trackId` if the web player currently holds it; false means it has to be started. */
+  const togglePlayback = useCallback(async (trackId: string) => {
+    const player = playerRef.current;
+    const state = await player?.getCurrentState();
+    const current = state?.track_window?.current_track;
+    if (!player || !current || (current.id !== trackId && current.linked_from?.id !== trackId)) return false;
+    await player.togglePlay();
+    return true;
+  }, []);
 
   useEffect(() => {
     if (status !== "authenticated" || !accessToken || !isPlaybackActive) return;
@@ -35,7 +60,7 @@ export const SpotifyPlayerProvider = ({ children }: { children: ReactNode }) => 
             console.error("Hiba a token lekérésekor a player számára:", err);
           }
         },
-        volume: 0.8,
+        volume: (readSettings().volume / 100) * 0.8,
       });
 
       player.addListener("ready", (data: any) => {
@@ -50,6 +75,7 @@ export const SpotifyPlayerProvider = ({ children }: { children: ReactNode }) => 
       });
       player.addListener("account_error", (e: any) => console.error("Fiók hiba (Account error):", e));
 
+      playerRef.current = player;
       player.connect();
     };
 
@@ -64,7 +90,7 @@ export const SpotifyPlayerProvider = ({ children }: { children: ReactNode }) => 
     }
   }, [accessToken, status, isPlaybackActive]);
 
-  return <SpotifyPlayerContext.Provider value={{ deviceId, player: null }}>{children}</SpotifyPlayerContext.Provider>;
+  return <SpotifyPlayerContext.Provider value={{ deviceId, togglePlayback }}>{children}</SpotifyPlayerContext.Provider>;
 };
 
 export const useSpotify = () => useContext(SpotifyPlayerContext);

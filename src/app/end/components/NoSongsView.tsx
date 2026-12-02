@@ -5,8 +5,10 @@ import { resetGame } from "@/lib/store/gameSlice";
 import { useAppDispatch } from "@/lib/store/hooks";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { Home, ListMusic } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export default function NoSongsView() {
+  const tx = useT();
   const navigate = useAppNavigate();
   const dispatch = useAppDispatch();
 
@@ -22,13 +24,13 @@ export default function NoSongsView() {
       </span>
 
       <div>
-        <h1 className="text-xl font-black text-foreground">Out of songs!</h1>
-        <p className="mt-1 text-sm font-medium text-muted-foreground">The catalog ran dry before anyone reached the win condition.</p>
+        <h1 className="text-xl font-black text-foreground">{tx("Elfogytak a dalok!")}</h1>
+        <p className="mt-1 text-sm font-medium text-muted-foreground">{tx("Elfogytak a dalok, mielőtt egy csapat elérte volna a győzelemhez szükséges kártyaszámot.")}</p>
       </div>
 
       <Button type="button" size="lg" onClick={handleBackToHome} className="transition-transform hover:scale-[1.02]">
         <Home className="size-4" />
-        Back to Home
+        {tx("Vissza a főoldalra")}
       </Button>
     </div>
   );

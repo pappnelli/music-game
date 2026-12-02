@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { QrCode, Radio as RadioIcon, Wifi, LucideIcon } from "lucide-react";
 import type { signIn as signInFn } from "next-auth/react";
 import SpotifyConnectButton from "./SpotifyConnectButton";
+import { useT } from "@/lib/i18n/client";
+import { msg } from "@/lib/i18n/core";
 
 interface MusicModeSelectorProps {
   value: "qr" | "spotify";
@@ -24,24 +26,25 @@ interface MusicModeOption {
 const MODES: MusicModeOption[] = [
   {
     id: "qr",
-    label: "QR code",
-    hint: "Players scan a QR code on their own device to reveal and play the track.",
+    label: msg("QR-kód"),
+    hint: msg("Olvasd be a QR-kódot a saját készülékeden a dal lejátszásához."),
     icon: QrCode,
   },
   {
     id: "spotify",
     label: "Spotify Connect",
-    hint: "Auto-plays through a Spotify device connected to this screen.",
+    hint: msg("A dal a kijelzőhöz kapcsolt Spotify-eszközön szól."),
     icon: Wifi,
   },
 ];
 
 export default function MusicModeSelector({ value, onChange, isSpotifyLoggedIn, signIn }: MusicModeSelectorProps) {
+  const tx = useT();
   return (
     <div className="flex flex-col gap-2">
       <Label className="gap-1.5">
         <RadioIcon className="size-4 text-accent" />
-        Music playback
+        {tx("Zenelejátszás")}
       </Label>
 
       <RadioGroup value={value} onValueChange={(v) => onChange(v as "qr" | "spotify")} className="flex flex-col gap-2">

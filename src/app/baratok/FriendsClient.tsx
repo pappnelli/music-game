@@ -1,0 +1,182 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import Disc from "@/components/Disc";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SkeletonCard } from "@/components/ui/skeleton";
+import { UserPlus } from "lucide-react";
+import { refreshNotifications } from "@/lib/useNotifications";
+import type { FriendsView } from "@/lib/friendTypes";
+import { fieldsOf, messageOf, playerApi, playerHome, RequestError } from "@/lib/playerClient";
+import { useT } from "@/lib/i18n/client";
+import FieldError from "@/components/FieldError";
+import { handleProblem, normalizeHandle } from "@/lib/handle";
+import { z } from "zod";
+import { msg } from "@/lib/i18n/core";
+
+const inviteKey = "music-game:friend-invite";
+const groups = [
+  { key: "incoming", label: msg("Bejövő jelölések"), empty: msg("Nincs bejövő jelölés."), actions: ["accept", "decline", "block"] },
+  { key: "outgoing", label: msg("Kimenő jelölések"), empty: msg("Nincs kimenő jelölés."), actions: ["withdraw", "block"] },
+  { key: "friends", label: msg("Barátaim"), empty: msg("Még nincs elfogadott barátod."), actions: ["remove", "block"] },
+  { key: "blocked", label: msg("Blokkolt játékosok"), empty: msg("Nincs blokkolt játékos."), actions: ["unblock"] },
+] as const;
+const actionLabels = { accept: msg("Elfogadás"), decline: msg("Elutasítás"), withdraw: msg("Visszavonás|friend"),
+  remove: msg("Barátság törlése"), block: msg("Blokkolás"), unblock: msg("Blokkolás feloldása") };
+const sendMessages = {
+  sent: msg("Elküldted a jelölést."), outgoing: msg("A jelölésed már elfogadásra vár."),
+  incoming: msg("Ez a játékos már bejelölt. A bejövő listában elfogadhatod."), friends: msg("Már barátok vagytok."),
+};
+
+export default function FriendsClient({ showDuels }: { showDuels: boolean }) {
+  const tx = useT();
+  const [view, setView] = useState<FriendsView>();
+  const [guest, setGuest] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [target, setTarget] = useState("");
+  const [incomingToken, setIncomingToken] = useState("");
+  const [invite, setInvite] = useState("");
+  const [notice, setNotice] = useState("");
+  const [error, setError] = useState("");
+  const [targetError, setTargetError] = useState("");
+  const [me, setMe] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const token = new URLSearchParams(location.hash.slice(1)).get("meghivo");
+    if (token && /^[a-f0-9]{64}$/.test(token)) sessionStorage.setItem(inviteKey, token);
+    void playerHome().then(home => { if (active) setMe(home.profile?.handle ?? ""); }).catch(() => {});
+    void playerApi<FriendsView>("friends").then(data => {
+      if (active) setView(data);
+    }).catch(e => {
+      if (!active) return;
+      if (e instanceof RequestError && e.status === 401) setGuest(true);
+      else setError(messageOf(e));
+    }).finally(() => {
+      if (active) setIncomingToken(sessionStorage.getItem(inviteKey) ?? "");
+    });
+    return () => { active = false; };
+  }, []);
+
+  async function run(task: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    setTargetError("");
+    try {
+      await task();
+    } catch (e) {
+      if (e instanceof RequestError && e.status === 401) {
+        setGuest(true);
+        setView(undefined);
+      }
+      if (fieldsOf(e).target) setTargetError(fieldsOf(e).target);
+      else setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refresh() {
+    setView(await playerApi<FriendsView>("friends"));
+    void refreshNotifications();
+  }
+
+  async function send(value: string, token?: string) {
+    if (!token && /^https?:\/\//i.test(value)) {
+      const url = new URL(value);
+      token = new URLSearchParams(url.hash.slice(1)).get("meghivo") ?? undefined;
+      if (url.origin !== location.origin || url.pathname !== "/baratok" || !token)
+        throw new Error(tx("Illeszd be a Music Game barátmeghívóját."));
+    }
+    // "anna@posta.hu" is an address, "@anna" or "anna" is a handle.
+    const email = !token && value.indexOf("@") > 0;
+    const handle = normalizeHandle(value);
+    const problem = token ? null : email ? (z.string().email().safeParse(value).success ? null : msg("Ez nem érvényes e-mail-cím.")) : handleProblem(handle);
+    if (problem) return setTargetError(tx(problem));
+    const result = await playerApi<{ status: keyof typeof sendMessages | "received" }>("friends", {
+      action: "send", target: token ? { token } : email ? { email: value } : { handle },
+    });
+    setNotice(result.status === "received" ? tx("Ha ehhez a címhez elérhető profil tartozik, feldolgoztuk a jelölést.") : tx(sendMessages[result.status]));
+    setTarget("");
+    if (token && token === incomingToken) {
+      sessionStorage.removeItem(inviteKey);
+      history.replaceState(history.state, "", location.pathname + location.search);
+      setIncomingToken("");
+    }
+    await refresh();
+  }
+
+  return <>
+    {guest && <EmptyState icon={UserPlus} title={tx("Barátok a játékprofilodhoz")}
+      description={incomingToken ? tx("A meghívó használatához lépj be a játékprofilodba, majd térj vissza a Barátok oldalra.") : tx("A barátjelöléshez lépj be a játékprofilodba.")}
+      action={<Button asChild><Link href="/profil">{tx("Belépés a játékprofilba")}</Link></Button>} />}
+    {view && <>
+      <Card className="gap-4 p-5">
+        <h2 className="text-sm font-black uppercase tracking-wide">{tx("Barát hozzáadása")}</h2>
+        {me && <p className="text-sm">{tx("A te azonosítód: {0}", { "0": "@" + me })}</p>}
+        {incomingToken && <Button disabled={busy} className="w-fit" onClick={() => void run(() => send("", incomingToken))}>
+          {tx("Jelölés küldése a meghívóval")}
+        </Button>}
+        <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void run(() => send(target.trim())); }}>
+          <label className="grid gap-1 text-sm font-bold">{tx("@azonosító, e-mail-cím vagy meghívólink")}
+            <Input maxLength={500} required value={target} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              aria-invalid={!!targetError} aria-describedby="target-error" onChange={e => { setTarget(e.target.value); setTargetError(""); }} />
+            <FieldError id="target-error" message={targetError} />
+          </label>
+          <Button className="w-fit" disabled={busy || !target.trim()}>{tx("Jelölés küldése")}</Button>
+        </form>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={busy} onClick={() => void run(async () => {
+            const { token } = await playerApi<{ token: string }>("friends", { action: "invite" });
+            setInvite(location.origin + "/baratok#meghivo=" + token);
+            setNotice(tx("Az új link elkészült. A korábbi link már nem használható."));
+          })}>{tx("Saját meghívólink létrehozása")}</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => void run(async () => {
+            await playerApi("friends", { action: "revokeInvite" });
+            setInvite("");
+            setNotice(tx("Visszavontad a meghívólinkedet."));
+          })}>{tx("Meghívólink visszavonása")}</Button>
+        </div>
+        {invite && <label className="grid gap-1 text-sm font-bold">{tx("Saját meghívólink")}
+          <Input readOnly value={invite} onFocus={e => e.target.select()} />
+        </label>}
+        {notice && <p role="status" className="text-sm">{notice}</p>}
+        {error && <p role="alert" className="text-sm">{error}</p>}
+      </Card>
+      <Button className="w-fit" variant="outline" disabled={busy} onClick={() => void run(refresh)}>{tx("Listák frissítése")}</Button>
+      <div className="grid gap-5 sm:grid-cols-2">
+        {groups.map(({ key, label, empty, actions }) => <Card key={key} className="gap-3 p-4">
+          <h2 className="text-sm font-black uppercase tracking-wide">{tx(label)}</h2>
+          {view[key].length ? <ul className="grid gap-2">
+            {view[key].map(friend => <li key={friend.id} className="grid gap-2 rounded-lg border-2 border-border p-3">
+              <div className="flex items-center gap-2">
+                <Disc size={26} colorA={`var(--${friend.avatar})`} />
+                <span className="min-w-0 wrap-anywhere font-black">{friend.name} <span className="font-bold text-muted-foreground">@{friend.handle}</span></span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {actions.map(action => <Button key={action} disabled={busy}
+                  variant={action === "accept" ? "default" : action === "block" || action === "remove" ? "destructive" : "outline"}
+                  onClick={() => void run(async () => {
+                    await playerApi("friends", { action, id: friend.id });
+                    setNotice(action === "accept" ? tx("{0} mostantól a barátod.", { "0": friend.name }) : tx("Mentve."));
+                    await refresh();
+                  })}>{tx(actionLabels[action])}</Button>)}
+                {key === "friends" && showDuels && <Button asChild variant="secondary">
+                  <Link href={{ pathname: "/zeneparbaj", query: { barat: friend.id } }}>{tx("Kihívás")}</Link>
+                </Button>}
+                {key === "friends" && <Button asChild variant="outline"><Link href="/paklik">{tx("Lista megosztása")}</Link></Button>}
+              </div>
+            </li>)}
+          </ul> : <EmptyState compact title={tx(empty)} />}
+        </Card>)}
+      </div>
+    </>}
+    {!view && !guest && !error && <SkeletonCard label={tx("Barátok betöltése…")} />}
+    {!view && error && <p role="alert">{error}</p>}
+  </>;
+}

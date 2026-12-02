@@ -15,6 +15,7 @@ import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { ListMusic, Settings, Sliders } from "lucide-react";
 import { signIn, useSession } from "next-auth/react";
 import { useMemo, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 interface GameSettingsDialogProps {
   open: boolean;
@@ -22,6 +23,7 @@ interface GameSettingsDialogProps {
 }
 
 export default function GameSettingsDialog({ open, onClose }: GameSettingsDialogProps) {
+  const tx = useT();
   const dispatch = useAppDispatch();
   const { data: session } = useSession();
   const isSpotifyLoggedIn = !!session;
@@ -54,16 +56,16 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
   const hasDuplicateTeamNames = new Set(trimmedTeamNames).size !== trimmedTeamNames.length;
 
   const missingRequirements = [
-    hasDuplicateTeamNames && "Team names must be unique",
-    localSettings.selectedGenres.length === 0 && "Select at least one genre",
-    (!localSettings.yearStart || !localSettings.yearEnd) && "Set a valid year range",
+    hasDuplicateTeamNames && tx("A csapatnevek legyenek különbözők"),
+    localSettings.selectedGenres.length === 0 && tx("Válassz legalább egy műfajt"),
+    (!localSettings.yearStart || !localSettings.yearEnd) && tx("Adj meg érvényes évkört"),
     !!localSettings.yearStart &&
       !!localSettings.yearEnd &&
       localSettings.yearStart > localSettings.yearEnd &&
-      "Start year must be before end year",
-    matchingSongsCount < gameState.teams.length * 2 && "Not enough songs match your filters",
-    !localSettings.winCondition && "Set how many cards win the game",
-    localSettings.musicMode === "spotify" && !isSpotifyLoggedIn && "Connect Spotify to continue",
+      tx("A kezdő év nem lehet későbbi a záró évnél"),
+    matchingSongsCount < gameState.teams.length * 2 && tx("Kevés dal felel meg a szűrőknek"),
+    !localSettings.winCondition && tx("Add meg a győzelemhez szükséges kártyaszámot"),
+    localSettings.musicMode === "spotify" && !isSpotifyLoggedIn && tx("A folytatáshoz kapcsold össze a Spotify-fiókodat"),
   ].filter(Boolean) as string[];
 
   const isSaveDisabled = missingRequirements.length > 0;
@@ -85,7 +87,7 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--primary),black_25%)]">
               <Settings className="size-4 text-primary" />
             </span>
-            Game settings
+            {tx("Játékbeállítások")}
           </DialogTitle>
         </DialogHeader>
 
@@ -96,7 +98,7 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
           <Card className="gap-4 p-4">
             <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
               <ListMusic className="size-4 text-primary" />
-              Music configuration
+              {tx("Zenei beállítások")}
             </h3>
 
             <GenreSelector
@@ -118,7 +120,7 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
           <Card className="gap-4 p-4">
             <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
               <Sliders className="size-4 text-secondary" />
-              Gameplay rules
+              {tx("Játékszabályok")}
             </h3>
 
             <WinnerCardsSelector value={localSettings.winCondition} onChange={(v) => setLocalSettings((s) => ({ ...s, winCondition: v }))} />
@@ -142,11 +144,11 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {tx("Mégse")}
             </Button>
 
             <Button type="button" onClick={handleSave} disabled={isSaveDisabled}>
-              Save changes
+              {tx("Módosítások mentése")}
             </Button>
           </div>
         </DialogFooter>

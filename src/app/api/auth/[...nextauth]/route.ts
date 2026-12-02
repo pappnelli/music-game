@@ -3,7 +3,7 @@ import SpotifyProvider from "next-auth/providers/spotify";
 
 const SCOPES = ["streaming", "user-read-email", "user-read-private", "user-read-playback-state", "user-modify-playback-state"].join(" ");
 
-export const authOptions = {
+const authOptions = {
   providers: [
     SpotifyProvider({
       clientId: process.env.SPOTIFY_CLIENT_ID!,

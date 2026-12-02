@@ -2,14 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@font-face {
-  font-family: "Sora Variable";
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 800;
-  src: url(@fontsource-variable/sora/files/sora-latin-wght-normal.woff2) format("woff2-variations");
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -136,6 +128,16 @@
   --team-white: #f6f0ff;
 }
 
+/* The mobile tab bar (AppShell) sets html[data-tabbar]; floating toasts lift above it. */
+html[data-tabbar] {
+  --tabbar-offset: 4rem;
+}
+@media (min-width: 48rem) {
+  html[data-tabbar] {
+    --tabbar-offset: 0px;
+  }
+}
+
 @layer base {
   body {
     @apply bg-background text-foreground font-sans transition-colors duration-300;
@@ -145,6 +147,64 @@
       radial-gradient(circle at 50% 100%, var(--primary) 0%, transparent 45%);
     background-size: 100% 100%;
     background-blend-mode: soft-light;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Cursor & selection reform
+   This is a game board, not a document: nothing is text-selectable (or
+   long-press-selectable on iOS) by default. Selection only comes back where
+   content is actually editable -- text inputs, textareas, contenteditable
+   regions. Every interactive element gets a cursor that previews what it
+   does: pointer to click, not-allowed once disabled, grab/grabbing while
+   draggable, text over anything you can type into.
+   --------------------------------------------------------------------------- */
+@layer base {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  [contenteditable=""] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+    cursor: text;
+  }
+
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]):not([data-disabled]),
+  a[href],
+  label[for],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled,
+  select:disabled,
+  [role="button"][aria-disabled="true"],
+  [role="button"][data-disabled],
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  [draggable="true"] {
+    cursor: grab;
+  }
+
+  [draggable="true"]:active {
+    cursor: grabbing;
   }
 }
 
@@ -235,4 +295,51 @@ input[type="number"]::-webkit-outer-spin-button {
 .overflow-x-auto::-webkit-scrollbar-thumb:hover,
 .overflow-auto::-webkit-scrollbar-thumb:hover {
   background-color: color-mix(in oklch, var(--primary), transparent 25%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-bg *,
+  .disc-face,
+  [data-slot="button"] {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The in-app "reduce motion" setting (SettingsSync) -- the same effect for the whole page. */
+html[data-reduce-motion] *,
+html[data-reduce-motion] *::before,
+html[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Help page and dialogs: the mystery card drops into its slot. Without motion it simply sits there. */
+@keyframes help-drop {
+  0%,
+  15% {
+    transform: translateY(-1.75rem) rotate(-6deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.help-drop {
+  animation: help-drop 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-drop {
+    animation: none;
+  }
 }

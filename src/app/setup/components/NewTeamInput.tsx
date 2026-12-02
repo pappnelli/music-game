@@ -4,12 +4,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 interface NewTeamInputProps {
   onAddTeam: (name: string) => void;
 }
 
 export default function NewTeamInput({ onAddTeam }: NewTeamInputProps) {
+  const tx = useT();
   const [teamName, setTeamName] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -28,7 +30,7 @@ export default function NewTeamInput({ onAddTeam }: NewTeamInputProps) {
     <div className="flex items-center gap-2">
       <Input
         ref={inputRef}
-        placeholder="New team name…"
+        placeholder={tx("Új csapat neve…")}
         value={teamName}
         onChange={(e) => setTeamName(e.target.value)}
         onKeyDown={(e) => {
@@ -37,10 +39,10 @@ export default function NewTeamInput({ onAddTeam }: NewTeamInputProps) {
             handleAdd();
           }
         }}
-        aria-label="New team name"
+        aria-label={tx("Új csapat neve")}
       />
 
-      <Button type="button" size="icon" onClick={handleAdd} disabled={!teamName.trim()} aria-label="Add team">
+      <Button type="button" size="icon" onClick={handleAdd} disabled={!teamName.trim()} aria-label={tx("Csapat hozzáadása")}>
         <Plus size={18} />
       </Button>
     </div>

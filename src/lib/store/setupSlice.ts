@@ -16,7 +16,10 @@ export interface Song {
   spotify_url?: string;
 }
 
-interface SetupState {
+export interface SetupState {
+  deck?: string;
+  privatePreset?: boolean;
+  usePresetFilters?: boolean;
   genre: string[];
   genres: string[];
   yearStart: number;
@@ -50,6 +53,18 @@ export const setupSlice = createSlice({
   name: "setup",
   initialState,
   reducers: {
+    applyPreset(state, action: PayloadAction<import("../playerTypes").PartyPreset>) {
+      Object.assign(state, action.payload, { privatePreset: true, usePresetFilters: true });
+    },
+    setDeck(state, action: PayloadAction<string>) {
+      state.deck = action.payload;
+      // Start the new deck with its full genre and year range.
+      state.genre = [];
+      state.usePresetFilters = false;
+      state.genres = [];
+      state.songsPerYear = null;
+      if (state.deck === "warmup") state.musicMode = "qr";
+    },
     initFiltersFromCatalog(state, action: PayloadAction<Song[]>) {
       const catalog = action.payload;
 
@@ -69,12 +84,14 @@ export const setupSlice = createSlice({
       const maxYear = years.length > 0 ? Math.max(...years) : 2030;
 
       // 3. Állapot frissítése
+      const firstLoad = state.genres.length === 0;
+      const allGenresSelected = state.genres.every((genre) => state.genre.includes(genre));
+      state.genre = !state.usePresetFilters && allGenresSelected ? uniqueGenres : state.genre.filter((genre) => uniqueGenres.includes(genre));
+      if (!state.usePresetFilters && (firstLoad || state.yearStart === state.minAvailableYear)) state.yearStart = minYear;
+      if (!state.usePresetFilters && (firstLoad || state.yearEnd === state.maxAvailableYear)) state.yearEnd = maxYear;
       state.genres = uniqueGenres;
-      state.genre = uniqueGenres; // Alapértelmezetten minden műfaj legyen kijelölve
       state.minAvailableYear = minYear;
       state.maxAvailableYear = maxYear;
-      state.yearStart = minYear;
-      state.yearEnd = maxYear;
     },
     setGenre(state, action: PayloadAction<string[]>) {
       state.genre = action.payload;
@@ -123,6 +140,8 @@ export const setupSlice = createSlice({
 });
 
 export const {
+  applyPreset,
+  setDeck,
   initFiltersFromCatalog,
   setGenre,
   setYearStart,

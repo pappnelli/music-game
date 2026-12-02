@@ -2,6 +2,9 @@ import { and, gte, lte, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { songs } from "@/db/schema";
+import { publicGenres } from "@/lib/genreLabels";
+import { msg, translate } from "@/lib/i18n/core";
+import { requestLocale } from "@/lib/i18n/server";
 
 /**
  * GET /api/songs
@@ -37,7 +40,7 @@ export async function GET(request: NextRequest) {
       title: row.title,
       artist: row.artist,
       year: row.year,
-      genres: row.genres,
+      genres: publicGenres(row.genres),
       album: row.album ?? undefined,
       spotifyId: row.spotifyId ?? undefined,
     }));
@@ -45,6 +48,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(result);
   } catch (error) {
     console.error("Failed to load songs from the database:", error);
-    return NextResponse.json({ error: "Failed to load song catalog." }, { status: 500 });
+    return NextResponse.json({ error: translate(requestLocale(request), msg("Nem sikerült betölteni a daltárat.")) }, { status: 500 });
   }
 }

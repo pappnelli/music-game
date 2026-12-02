@@ -147,7 +147,7 @@ async function mapWithConcurrency<T, R>(
 }
 
 async function main() {
-  const filePath = path.join(process.cwd(), "public", "hits.xlsx");
+  const filePath = path.join(process.cwd(), "data", "hits.xlsx");
   const buffer = fs.readFileSync(filePath);
   const workbook = XLSX.read(buffer, { type: "buffer" });
   const worksheet = workbook.Sheets[workbook.SheetNames[0]];

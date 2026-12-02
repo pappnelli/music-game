@@ -1,9 +1,11 @@
 import { Team, TokenPlacement } from "@/lib/store/gameSlice";
+import { describePosition } from "@/lib/timelinePosition";
 import { cn } from "@/lib/utils";
 import { useSelector } from "react-redux";
 import { SelectedCard, SelectedToken } from "../../GameClient";
 import Token from "../Token";
 import { Active } from "@dnd-kit/core";
+import { useT } from "@/lib/i18n/client";
 
 interface SlotProps {
   index: number;
@@ -43,12 +45,14 @@ export default function TimelineSlot({
   onSlotClick,
   onSlotHover,
 }: SlotProps) {
+  const tx = useT();
   const teams = useSelector((state: GameState) => state.game.teams ?? []);
   const currentTeamId = useSelector((state: GameState) => state.game.currentTeamId);
   const cardPosition = useSelector((state: GameState) => state.game.cardPosition);
   const showSolution = useSelector((state: GameState) => state.game.showSolution);
   const tokens = useSelector((state: GameState) => state.game.tokens ?? []);
 
+  const cards = [...(teams.find(team => team.id === currentTeamId)?.cards ?? [])].sort((a, b) => a.year - b.year);
   const tokenAtPosition = tokens.find((t) => t.position === index);
 
   const isDraggingCard = active?.data.current?.type === "guessing-card";
@@ -79,20 +83,26 @@ export default function TimelineSlot({
   // hovered, mirroring isCardOver/isTokenOver's own isOver gate above.
   const isSelectedAndHovered = isSelectable && isHovered;
 
-  const isCardPlaced = cardPosition === index && !isDraggingCard;
-  const isTokenPlaced =
-    tokenAtPosition && (!isDraggingToken || (isDraggingToken && active?.data?.current?.teamId !== tokenAtPosition?.teamId));
+  // A card/token reads as "picked up" -- and its origin slot as empty, same as every other empty
+  // slot -- whether it's actually being dragged or just armed via click-to-place. Same state,
+  // just a different input method, so the origin slot should shrink back down the same way either way.
+  const isCardPickedUpHere = isDraggingCard || (!!selectedCard && selectedCard.fromPosition === index);
+  const isTokenPickedUpHere =
+    !!tokenAtPosition &&
+    ((isDraggingToken && active?.data?.current?.teamId === tokenAtPosition.teamId) ||
+      (!!selectedToken && selectedToken.teamId === tokenAtPosition.teamId && selectedToken.fromPosition === index));
+
+  const isCardPlaced = cardPosition === index && !isCardPickedUpHere;
+  const isTokenPlaced = tokenAtPosition && !isTokenPickedUpHere;
 
   const isHighlighted = isCardOver || isTokenOver || isSelectedAndHovered;
   const isFilled = isCardPlaced || isTokenPlaced;
 
-  const baseClasses = "h-full min-h-16 rounded-lg transition-all duration-200 flex items-center justify-center relative shrink-0";
+  const baseClasses = "h-full min-h-16 rounded-lg transition-all duration-200 flex items-center justify-center relative shrink-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
-  const stateClasses = isHighlighted
-    ? "w-50 mx-[-64px]"
-    : isFilled
-      ? "w-50 mx-[-64px]"
-      : "w-36 mx-[-64px] before:absolute before:h-3/4 before:w-1 before:rounded-full before:bg-border/60";
+  const stateClasses = isHighlighted || isFilled
+    ? "w-16"
+    : "w-11 before:absolute before:h-3/4 before:w-1 before:rounded-full before:bg-border/60";
 
   const slotClasses = isHighlighted
     ? "w-14 h-3/4 border-2 border-dashed border-primary bg-primary/15 animate-pulse"
@@ -104,6 +114,15 @@ export default function TimelineSlot({
     <div
       ref={ref}
       data-token-ui=""
+      role={!showSolution && !isFilled ? "button" : undefined}
+      tabIndex={!showSolution && !isFilled ? 0 : undefined}
+      aria-label={!showSolution && !isFilled ? tx("Helyezd ide: {0}", { "0": describePosition(index, cards, tx) }) : undefined}
+      onKeyDown={e => {
+        if (!showSolution && !isFilled && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onSlotClick(index);
+        }
+      }}
       onClick={() => onSlotClick(index)}
       onMouseEnter={() => isSelectable && onSlotHover(index)}
       onMouseLeave={() => isSelectable && onSlotHover(null)}

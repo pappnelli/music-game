@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Minus, Package, Plus } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 interface SongsPerYearSelectorProps {
   value: number | null;
@@ -11,6 +12,7 @@ interface SongsPerYearSelectorProps {
 }
 
 export default function SongsPerYearSelector({ value, onChange }: SongsPerYearSelectorProps) {
+  const tx = useT();
   function handleInput(v: string) {
     if (!v) {
       onChange(null); // No limit
@@ -27,7 +29,7 @@ export default function SongsPerYearSelector({ value, onChange }: SongsPerYearSe
     <div className="flex flex-col gap-2">
       <Label className="gap-1.5">
         <Package className="size-4 text-primary" />
-        Songs per year
+        {tx("Dalok száma évente")}
       </Label>
 
       <div className="flex items-center gap-1.5">
@@ -39,14 +41,14 @@ export default function SongsPerYearSelector({ value, onChange }: SongsPerYearSe
             if (value === null) return; // No limit → no minus
             onChange(Math.max(1, value - 1));
           }}
-          aria-label="Decrease songs per year"
+          aria-label={tx("Évenkénti dalszám csökkentése")}
         >
           <Minus size={16} />
         </Button>
 
         <Input
           type="number"
-          placeholder="Unlimited"
+          placeholder={tx("Nincs korlát")}
           value={value ?? ""}
           onChange={(e) => handleInput(e.target.value)}
           className="text-center font-bold tabular-nums"
@@ -60,13 +62,13 @@ export default function SongsPerYearSelector({ value, onChange }: SongsPerYearSe
             if (value === null) onChange(1);
             else onChange(value + 1);
           }}
-          aria-label="Increase songs per year"
+          aria-label={tx("Évenkénti dalszám növelése")}
         >
           <Plus size={16} />
         </Button>
       </div>
 
-      <p className="text-xs font-normal text-muted-foreground">Leave empty for unlimited.</p>
+      <p className="text-xs font-normal text-muted-foreground">{tx("Korlát nélkül hagyd üresen.")}</p>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { PlayCircle } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 interface StartGameButtonProps {
   disabled?: boolean;
@@ -9,10 +10,11 @@ interface StartGameButtonProps {
 }
 
 export default function StartGameButton({ disabled = false, onClick }: StartGameButtonProps) {
+  const tx = useT();
   return (
     <Button type="button" size="lg" disabled={disabled} onClick={onClick} className="min-w-44">
       <PlayCircle className="size-5" />
-      Start Game
+      {tx("Játék indítása")}
     </Button>
   );
 }

@@ -1,5 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { RootState } from "../store";
+import { isCorrectPosition } from "../timelinePosition";
+import { newId } from "../newId";
+import { msg } from "@/lib/i18n/core";
 
 export interface Song {
   id: string;
@@ -9,6 +11,7 @@ export interface Song {
   genres: string[];
   album?: string;
   spotifyId?: string;
+  audioSrc?: string;
 }
 
 export interface Team {
@@ -25,7 +28,31 @@ export interface TokenPlacement {
   position: number;
 }
 
+/** One undoable party step. Steal-token and guess placements store the round as it was before;
+ * closing a round stores what `nextRound` is about to overwrite. */
+export type UndoStep =
+  | { kind: "round"; label: string; cardPosition: number | null; tokens: TokenPlacement[]; teamTokens: Record<string, number> }
+  | {
+      kind: "next"; label: string; currentTeamId: string; currentSong: Song; roundWinnerId: string | null;
+      cardPosition: number | null; tokens: TokenPlacement[]; teamTokens: Record<string, number>;
+      completedRounds?: number; roundsByTeam?: Record<string, number>; hitsByTeam?: Record<string, number>;
+      /** Song drawn for the following round; undo puts it back on top of the deck. */
+      drawnId?: string;
+    };
+
+export const UNDO_LIMIT = 20;
+
 export interface GameState {
+  /** Identifies this party in the host's profile history. Absent in older saves. */
+  resultId?: string;
+  /** Newest step last. Absent in saves made before undo existed. */
+  history?: UndoStep[];
+  deckIds?: string[];
+  startingTokens?: number;
+  completedRounds?: number;
+  roundsByTeam?: Record<string, number>;
+  hitsByTeam?: Record<string, number>;
+  launch?: import("../playerTypes").PrivateLaunch;
   status: "idle" | "playing" | "finished" | "aborted";
   musicMode: "qr" | "spotify";
   winCondition: number;
@@ -98,33 +125,55 @@ function drawRandomSong(state: GameState) {
   state.tokens = [];
 }
 
-function isCorrectPosition(slotIndex: number, teamCards: Song[], currentSong: Song | null) {
-  if (!currentSong) return false;
+/** Scores the revealed round: whether the active team's own guess placement was correct, then
+ * whether any other team's steal-token placement was. Shared by `setShowSolution` (first reveal)
+ * and `updateSongDetails` (a year correction made after the reveal can flip who actually called
+ * it right, so it needs the exact same scoring re-run against the corrected year). */
+function computeRoundWinner(state: GameState) {
+  state.roundWinnerId = null;
 
-  const year = currentSong.year;
-  const sorted = [...teamCards].sort((a, b) => a.year - b.year);
+  const currentTeam = state.teams.find((t) => t.id === state.currentTeamId);
+  if (!currentTeam) return;
 
-  if (sorted.length === 0) return true;
-
-  const leftIndex = slotIndex - 1;
-  const rightIndex = slotIndex;
-
-  const hasLeft = leftIndex >= 0 && leftIndex < sorted.length;
-  const hasRight = rightIndex >= 0 && rightIndex < sorted.length;
-
-  if (hasLeft && hasRight) {
-    return sorted[leftIndex].year <= year && year <= sorted[rightIndex].year;
+  if (state.cardPosition != null) {
+    if (isCorrectPosition(state.cardPosition, currentTeam.cards, state.currentSong)) {
+      state.roundWinnerId = currentTeam.id;
+      return;
+    }
   }
 
-  if (!hasLeft && hasRight) {
-    return year <= sorted[rightIndex].year;
-  }
+  for (const team of state.teams) {
+    if (team.id === currentTeam.id) continue;
 
-  if (hasLeft && !hasRight) {
-    return year >= sorted[leftIndex].year;
-  }
+    const token = state.tokens.find((t) => t.teamId === team.id);
+    if (!token) continue;
 
-  return false;
+    if (isCorrectPosition(token.position, currentTeam.cards, state.currentSong)) {
+      state.roundWinnerId = team.id;
+      return;
+    }
+  }
+}
+
+function teamTokenCounts(state: GameState) {
+  return Object.fromEntries(state.teams.map((team) => [team.id, team.tokens]));
+}
+
+function pushStep(state: GameState, step: UndoStep) {
+  state.history = [...(state.history ?? []), step].slice(-UNDO_LIMIT);
+}
+
+/** Remembers the round's placements before a change, so the change can be undone. */
+function rememberRound(state: GameState, label: string) {
+  pushStep(state, {
+    kind: "round", label, cardPosition: state.cardPosition,
+    tokens: state.tokens.map((token) => ({ ...token })), teamTokens: teamTokenCounts(state),
+  });
+}
+
+/** A point of no return (reveal, song swap, changed deck or rules): nothing before it can be undone. */
+function forgetHistory(state: GameState) {
+  delete state.history;
 }
 
 interface SongFilterCriteria {
@@ -141,7 +190,8 @@ export function songMatchesFilters(song: Song, criteria: SongFilterCriteria): bo
 
   if (song.year < yearStart || song.year > yearEnd) return false;
 
-  return selectedGenres.length === 0 || song.genres.some((g) => selectedGenres.includes(g));
+  // Songs without a genre exist only on playlists (see publicGenres); they were picked one by one.
+  return selectedGenres.length === 0 || song.genres.length === 0 || song.genres.some((g) => selectedGenres.includes(g));
 }
 
 export function capSongsPerYear(songs: Song[], songsPerYear: number | null): Song[] {
@@ -158,7 +208,7 @@ export function capSongsPerYear(songs: Song[], songsPerYear: number | null): Son
   });
 }
 
-export function shuffleSongs(songs: Song[]): Song[] {
+export function shuffleSongs<T extends Song>(songs: T[]): T[] {
   const shuffled = [...songs];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -171,13 +221,11 @@ export const gameSlice = createSlice({
   name: "game",
   initialState,
   reducers: {
-    storeGlobalCatalog(state, action: PayloadAction<Song[]>) {
-      state.catalog = action.payload;
-    },
     startGame(
       state,
       action: PayloadAction<{
         songs: Song[];
+        catalog?: Song[];
         teams: Team[];
         startingTokens: number;
         winCondition: number;
@@ -194,6 +242,15 @@ export const gameSlice = createSlice({
         action.payload;
 
       state.status = "playing";
+      state.resultId = newId();
+      state.deckIds = songs.map(song => song.id);
+      state.startingTokens = startingTokens;
+      state.completedRounds = 0;
+      state.roundsByTeam = {};
+      state.hitsByTeam = {};
+      delete state.launch;
+      forgetHistory(state);
+      if (action.payload.catalog) state.catalog = action.payload.catalog;
       state.musicMode = musicMode;
       state.winCondition = winCondition;
       state.finalRoundRule = finalRoundRule;
@@ -250,6 +307,7 @@ export const gameSlice = createSlice({
       state.songs = filteredSongs.filter((song) => !state.usedSongs.some((used) => used.id === song.id));
 
       state.winCondition = winCondition;
+      forgetHistory(state);
       // talan nem kell ujat huzni, az aktuális dal fut tovább zavartalanul
     },
 
@@ -267,6 +325,7 @@ export const gameSlice = createSlice({
       const slotTaken = state.tokens.some((t) => t.position === position);
       if (slotTaken) return;
 
+      if (!state.showSolution) rememberRound(state, msg("lopótoken lehelyezése"));
       team.tokens -= 1;
       state.tokens.push({ teamId, position });
     },
@@ -280,6 +339,7 @@ export const gameSlice = createSlice({
       const token = state.tokens.find((t) => t.teamId === teamId);
       if (!token) return;
 
+      if (!state.showSolution) rememberRound(state, msg("lopótoken áthelyezése"));
       token.position = newPosition;
     },
 
@@ -289,6 +349,7 @@ export const gameSlice = createSlice({
       const idx = state.tokens.findIndex((t) => t.teamId === teamId);
       if (idx === -1) return;
 
+      if (!state.showSolution) rememberRound(state, msg("lopótoken visszavétele"));
       const team = state.teams.find((t) => t.id === teamId);
       if (team) team.tokens += 1;
 
@@ -296,47 +357,99 @@ export const gameSlice = createSlice({
     },
 
     placeCard(state, action: PayloadAction<{ position: number }>) {
+      if (state.cardPosition === action.payload.position) return;
+      if (!state.showSolution) rememberRound(state, msg("kártya lehelyezése"));
       state.cardPosition = action.payload.position;
     },
 
     moveCard(state, action: PayloadAction<{ newPosition: number }>) {
+      if (state.cardPosition === action.payload.newPosition) return;
+      if (!state.showSolution) rememberRound(state, msg("kártya áthelyezése"));
       state.cardPosition = action.payload.newPosition;
     },
 
     removeCard(state) {
+      if (state.cardPosition === null) return;
+      if (!state.showSolution) rememberRound(state, msg("kártya levétele"));
       state.cardPosition = null;
+    },
+
+    /** Takes back every guess of the unrevealed round (steal tokens are refunded) as one step. */
+    clearGuesses(state) {
+      if (state.showSolution || (state.cardPosition === null && state.tokens.length === 0)) return;
+      rememberRound(state, msg("tippek törlése"));
+      for (const token of state.tokens) {
+        const team = state.teams.find((t) => t.id === token.teamId);
+        if (team) team.tokens += 1;
+      }
+      state.tokens = [];
+      state.cardPosition = null;
+    },
+
+    /** Takes back the latest step. A revealed solution can never be hidden again: revealing clears
+     * the history, and nothing is undone while a solution is on screen. Undoing a closed round brings
+     * that round back already revealed, so only its scoring and bonus token can be redone. */
+    undo(state) {
+      const step = state.history?.at(-1);
+      if (!step || state.status !== "playing" || state.showSolution) return;
+
+      if (step.kind === "next") {
+        // The song drawn for the abandoned round goes back on top, so the next round replays it.
+        const drawn = state.usedSongs.at(-1);
+        if (!drawn || drawn.id !== step.drawnId) return forgetHistory(state);
+        state.usedSongs.pop();
+        state.songs.unshift(drawn);
+        if (step.roundWinnerId) {
+          const winner = state.teams.find((t) => t.id === step.roundWinnerId);
+          if (winner?.cards.at(-1)?.id === step.currentSong.id) winner.cards.pop();
+        }
+        state.currentTeamId = step.currentTeamId;
+        state.currentSong = step.currentSong;
+        state.roundWinnerId = step.roundWinnerId;
+        state.completedRounds = step.completedRounds;
+        state.roundsByTeam = step.roundsByTeam;
+        state.hitsByTeam = step.hitsByTeam;
+        state.showSolution = true;
+      }
+
+      state.cardPosition = step.cardPosition;
+      state.tokens = step.tokens;
+      for (const team of state.teams) team.tokens = step.teamTokens[team.id] ?? team.tokens;
+      state.history!.pop();
     },
 
     setShowSolution(state, action: PayloadAction<boolean>) {
       state.showSolution = action.payload;
-      state.roundWinnerId = null;
+      if (action.payload) forgetHistory(state);
 
-      if (!action.payload) return;
-
-      const currentTeam = state.teams.find((t) => t.id === state.currentTeamId);
-      if (!currentTeam) return;
-
-      if (state.cardPosition != null) {
-        if (isCorrectPosition(state.cardPosition, currentTeam.cards, state.currentSong)) {
-          state.roundWinnerId = currentTeam.id;
-          return;
-        }
+      if (!action.payload) {
+        state.roundWinnerId = null;
+        return;
       }
 
-      for (const team of state.teams) {
-        if (team.id === currentTeam.id) continue;
-
-        const token = state.tokens.find((t) => t.teamId === team.id);
-        if (!token) continue;
-
-        if (isCorrectPosition(token.position, currentTeam.cards, state.currentSong)) {
-          state.roundWinnerId = team.id;
-          return;
-        }
-      }
+      computeRoundWinner(state);
     },
 
     nextRound(state, action: PayloadAction<{ tokenWinnerId: string | null } | undefined>) {
+      // Only closing a revealed round can be undone; it comes back revealed.
+      const closing: Extract<UndoStep, { kind: "next" }> | null =
+        state.showSolution && state.currentSong && state.currentTeamId
+          ? {
+              kind: "next", label: msg("kör lezárása"), currentTeamId: state.currentTeamId, currentSong: { ...state.currentSong },
+              roundWinnerId: state.roundWinnerId, cardPosition: state.cardPosition,
+              tokens: state.tokens.map((token) => ({ ...token })), teamTokens: teamTokenCounts(state),
+              completedRounds: state.completedRounds,
+              roundsByTeam: state.roundsByTeam && { ...state.roundsByTeam },
+              hitsByTeam: state.hitsByTeam && { ...state.hitsByTeam },
+            }
+          : null;
+      forgetHistory(state);
+      if (state.showSolution && state.currentTeamId && state.roundsByTeam && state.hitsByTeam) {
+        state.completedRounds = (state.completedRounds ?? 0) + 1;
+        const team = state.currentTeamId;
+        state.roundsByTeam[team] = (state.roundsByTeam[team] ?? 0) + 1;
+        if (state.roundWinnerId === team) state.hitsByTeam[team] = (state.hitsByTeam[team] ?? 0) + 1;
+      }
       const { tokenWinnerId } = action.payload || { tokenWinnerId: null };
 
       if (state.roundWinnerId && state.currentSong) {
@@ -386,10 +499,14 @@ export const gameSlice = createSlice({
       if (state.status === "playing") {
         state.currentTeamId = state.teams[nextIndex].id;
         drawRandomSong(state);
+        // No step if the deck ran out (the party is over then) -- there is no game screen to undo on.
+        if (closing && state.status === "playing") pushStep(state, { ...closing, drawnId: state.usedSongs.at(-1)?.id });
       }
     },
 
     drawNewCard(state) {
+      // The song was already played to the table, so swapping it cannot be taken back.
+      forgetHistory(state);
       for (const token of state.tokens) {
         const team = state.teams.find((t) => t.id === token.teamId);
         if (team) {
@@ -404,6 +521,7 @@ export const gameSlice = createSlice({
     },
 
     abortGame(state) {
+      forgetHistory(state);
       state.status = "aborted";
       state.currentSong = null;
       state.tokens = [];
@@ -420,14 +538,44 @@ export const gameSlice = createSlice({
     },
 
     loadSavedGame(state, action: PayloadAction<GameState>) {
-      return { ...state, ...action.payload };
+      // The loaded game brings its own history (none for older saves), never the previous game's.
+      const rest = { ...state };
+      delete rest.history;
+      return { ...rest, ...action.payload };
     },
 
     resetGame(state) {
       return {
         ...initialState,
-        catalog: state.catalog,
+          catalog: state.launch ? [] : state.catalog,
       };
+    },
+
+    /** Patches a corrected song (from the in-game or backstage editor) into every place a stale
+     * copy might still be cached -- the active round's `currentSong`, the remaining shuffled
+     * `songs` deck, the full `catalog`, and `usedSongs` history. Deliberately leaves
+     * already-collected `team.cards` untouched -- those already decided a past round's outcome
+     * and shouldn't retroactively change. */
+    updateSongDetails(state, action: PayloadAction<Song>) {
+      const updated = action.payload;
+      // Stored steps hold the old copy of the song, so a correction ends the undo history.
+      forgetHistory(state);
+
+      if (state.currentSong?.id === updated.id) {
+        state.currentSong = updated;
+
+        // A year correction can flip who actually called it right -- re-score the round the same
+        // way `setShowSolution` does, but only once the solution's already revealed (before that,
+        // there's nothing to have scored yet).
+        if (state.showSolution) {
+          computeRoundWinner(state);
+        }
+      }
+
+      for (const list of [state.catalog, state.songs, state.usedSongs]) {
+        const idx = list.findIndex((s) => s.id === updated.id);
+        if (idx !== -1) list[idx] = updated;
+      }
     },
 
     applyNewFilters: (
@@ -451,6 +599,7 @@ export const gameSlice = createSlice({
       state.winCondition = winCondition;
       state.finalRoundRule = finalRoundRule;
       state.musicMode = musicMode;
+      forgetHistory(state);
 
       const usedIds = new Set(state.usedSongs.map((s) => s.id));
       const availableSongs = state.catalog.filter(
@@ -464,7 +613,6 @@ export const gameSlice = createSlice({
 });
 
 export const {
-  storeGlobalCatalog,
   startGame,
   updateActiveGameSettings,
   placeToken,
@@ -473,6 +621,8 @@ export const {
   placeCard,
   moveCard,
   removeCard,
+  clearGuesses,
+  undo,
   setShowSolution,
   nextRound,
   drawNewCard,
@@ -481,22 +631,7 @@ export const {
   loadSavedGame,
   resetGame,
   applyNewFilters,
+  updateSongDetails,
 } = gameSlice.actions;
 
 export default gameSlice.reducer;
-
-export const selectFilteredSongs = (state: RootState) => {
-  const catalog = state.game.catalog;
-  const { genre, yearStart, yearEnd, songsPerYear } = state.setup;
-
-  // 1. lépés: Alapszűrés évek és műfajok alapján
-  const baseFiltered = catalog.filter((song) => songMatchesFilters(song, { selectedGenres: genre, yearStart, yearEnd }));
-
-  // 2. lépés: Ha a songsPerYear null, akkor nem korlátozzuk a darabszámot, de a biztonság kedvéért megkeverjük a paklit
-  if (songsPerYear === null || songsPerYear <= 0) {
-    return shuffleSongs(baseFiltered);
-  }
-
-  // 3. lépés: Teljes keverés a RANDOM kiválasztáshoz, majd évenként csak az első 'songsPerYear' darab marad
-  return capSongsPerYear(shuffleSongs(baseFiltered), songsPerYear);
-};

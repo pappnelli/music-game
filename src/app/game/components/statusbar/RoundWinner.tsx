@@ -4,8 +4,10 @@ import { useAppSelector } from "@/lib/store/hooks";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 import { PartyPopper, Sparkles, Trophy } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export default function RoundWinner() {
+  const tx = useT();
   const { teams, roundWinnerId } = useAppSelector((s) => s.game);
   const winner = teams.find((t) => t.id === roundWinnerId);
 
@@ -13,7 +15,7 @@ export default function RoundWinner() {
     return (
       <div className="flex items-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/40 px-3 py-2 text-xs font-bold text-muted-foreground">
         <Trophy className="size-4" />
-        No one called it right this round
+        {tx("Ebben a körben senki sem találta el")}
       </div>
     );
   }
@@ -43,7 +45,7 @@ export default function RoundWinner() {
 
       <span className="relative flex items-center gap-1 text-xs font-black tracking-widest text-white/90 uppercase drop-shadow">
         <PartyPopper className="size-3.5" />
-        Round winner
+        {tx("A kör győztese")}
         <PartyPopper className="size-3.5 -scale-x-100" />
       </span>
 

@@ -3,8 +3,10 @@
 import { Button } from "@/components/ui/button";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { AlertTriangle, Home } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 export default function ErrorClient() {
+  const tx = useT();
   const navigate = useAppNavigate();
 
   return (
@@ -14,15 +16,15 @@ export default function ErrorClient() {
       </span>
 
       <div className="flex max-w-sm flex-col gap-2">
-        <h1 className="text-2xl font-black tracking-tight text-foreground">Something went wrong</h1>
+        <h1 className="text-2xl font-black tracking-tight text-foreground">{tx("Hiba történt")}</h1>
         <p className="text-sm font-medium text-muted-foreground">
-          An unexpected error interrupted the game. Head back to the home screen and start fresh.
+          {tx("A játék megszakadt. A főoldalról újra elindíthatod.")}
         </p>
       </div>
 
       <Button type="button" size="lg" onClick={() => navigate("/")} className="transition-transform hover:scale-[1.02]">
         <Home className="size-4" />
-        Back to Home
+        {tx("Vissza a főoldalra")}
       </Button>
     </div>
   );

@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { FlagOff, RefreshCcw, Timer } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
 
 interface FinalRoundRuleSelectorProps {
   value: "instant" | "complete";
@@ -11,16 +12,17 @@ interface FinalRoundRuleSelectorProps {
 }
 
 export default function FinalRoundRuleSelector({ value, onChange }: FinalRoundRuleSelectorProps) {
+  const tx = useT();
   const rules = [
-    { id: "instant" as const, label: "End immediately", hint: "Game stops the moment a team hits the win condition.", icon: FlagOff },
-    { id: "complete" as const, label: "Finish the round", hint: "Every team gets an equal number of turns first.", icon: RefreshCcw },
+    { id: "instant" as const, label: tx("Azonnali befejezés"), hint: tx("A játék véget ér, amint egy csapat eléri a győzelmi feltételt."), icon: FlagOff },
+    { id: "complete" as const, label: tx("Az utolsó kör végigjátszása"), hint: tx("Minden csapat ugyanannyiszor kerül sorra."), icon: RefreshCcw },
   ];
 
   return (
     <div className="flex flex-col gap-2">
       <Label className="gap-1.5">
         <Timer className="size-4 text-secondary" />
-        Final round rule
+        {tx("Az utolsó kör szabálya")}
       </Label>
 
       <RadioGroup value={value} onValueChange={(v) => onChange(v as "instant" | "complete")} className="flex flex-col gap-2">

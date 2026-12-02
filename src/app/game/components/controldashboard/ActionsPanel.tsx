@@ -6,13 +6,17 @@ import { Card } from "@/components/ui/card";
 import { useSpotify } from "@/components/SpotifyPlayerProvider";
 import { RootState } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { drawNewCard, nextRound, removeCard, removeToken, setShowSolution, Song, Team, TokenPlacement } from "@/lib/store/gameSlice";
+import { clearGuesses, drawNewCard, nextRound, setShowSolution, Song, Team, TokenPlacement, undo } from "@/lib/store/gameSlice";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
-import { Check, Eraser, Eye, LucideIcon, Play, Radio, Shuffle, SkipForward, Trophy } from "lucide-react";
+import { Check, Eraser, Eye, LucideIcon, Play, Radio, Shuffle, SkipForward, Trophy, Undo2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
+import { togglePlaybackEvent } from "@/lib/shortcuts";
+import { playSound } from "@/lib/sounds";
+import { useT } from "@/lib/i18n/client";
+import { msg } from "@/lib/i18n/core";
 
 interface ActionsPanelProps {
   showSolution: boolean;
@@ -45,13 +49,17 @@ function ActionTile({ icon: Icon, label, onClick, disabled }: ActionTileProps) {
 }
 
 export default function ActionsPanel({ showSolution, currentSong, cardPosition, teams, usedTokens, currentTeamId }: ActionsPanelProps) {
+  const tx = useT();
   const { data: session } = useSession();
-  const { deviceId } = useSpotify();
+  const { deviceId, togglePlayback } = useSpotify();
 
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
 
   const musicMode = useSelector((state: RootState) => state.game.musicMode);
+  const lastStep = useSelector((state: RootState) => state.game.history?.at(-1));
 
+  const [failedTrack, setFailedTrack] = useState<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -64,12 +72,12 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
 
   const handlePlayMusic = useCallback(async () => {
     if (!accessToken || !deviceId || !spotifyId) {
-      console.log("Hiányzó feltételek: Token, DeviceID vagy SpotifyID!");
+      setFailedTrack(spotifyId ?? "missing");
       return;
     }
 
     try {
-      await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
+      const response = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -79,8 +87,10 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
           uris: [`spotify:track:${spotifyId}`],
         }),
       });
-    } catch (error) {
-      console.error("Hiba a zenelejátszás indításakor:", error);
+      if (!response.ok) throw new Error(msg("A Spotify-lejátszás nem sikerült"));
+      setFailedTrack(null);
+    } catch {
+      setFailedTrack(spotifyId);
     }
   }, [accessToken, deviceId, spotifyId]);
 
@@ -90,35 +100,62 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
     }
   }, [handlePlayMusic, spotifyId, musicMode]);
 
+  // Space bar in Spotify mode: pause or resume the round's track, or start it if it is not loaded.
+  useEffect(() => {
+    if (musicMode !== "spotify" || !spotifyId || showSolution) return;
+    async function toggle() {
+      if (!(await togglePlayback(spotifyId!).catch(() => false))) await handlePlayMusic();
+    }
+    const listener = () => void toggle();
+    window.addEventListener(togglePlaybackEvent, listener);
+    return () => window.removeEventListener(togglePlaybackEvent, listener);
+  }, [musicMode, spotifyId, showSolution, togglePlayback, handlePlayMusic]);
+
+  const handleUndo = () => {
+    setSelectedTeamId(null);
+    dispatch(undo());
+  };
+
   const handleDrawNewCard = () => {
     dispatch(drawNewCard());
   };
 
   const handleReveal = () => {
     dispatch(setShowSolution(true));
+    playSound(store.getState().game.roundWinnerId ? "success" : "error");
   };
 
   const handleNextRound = () => {
     dispatch(nextRound({ tokenWinnerId: selectedTeamId }));
+    const { status, winnerIds } = store.getState().game;
+    if (status === "finished" && winnerIds.length) playSound("win");
     setSelectedTeamId(null);
   };
 
   if (!currentSong) return null;
 
-  function handleReset() {
-    usedTokens.map((token) => dispatch(removeToken({ teamId: token.teamId })));
-    dispatch(removeCard());
-    dispatch(setShowSolution(false));
-  }
-
   const currentIdx = teams.findIndex((t) => t.id === currentTeamId);
   const rotatedTeams = currentIdx >= 0 ? [...teams.slice(currentIdx), ...teams.slice(0, currentIdx)] : teams;
+
+  const undoButton = !showSolution && (
+    <Button
+      type="button"
+      variant="outline"
+      data-shortcut="undo"
+      disabled={!lastStep}
+      onClick={handleUndo}
+      className="h-auto min-h-10 w-full shrink-0 whitespace-normal py-1.5"
+    >
+      <Undo2 className="size-4 shrink-0" />
+      <span>{tx("Visszavonás{0}", { "0": lastStep ? ` · ${tx(lastStep.label)}` : "" })}</span>
+    </Button>
+  );
 
   return (
     <Card className="flex h-full min-h-0 flex-col gap-3 p-3">
       <h2 className="flex shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase">
         {showSolution ? <Trophy className="size-4 text-secondary" /> : <Radio className="size-4 text-primary" />}
-        {showSolution ? "Bonus Token" : "Round Actions"}
+        {showSolution ? tx("Bónusztoken") : tx("Kör műveletei")}
       </h2>
 
       {!showSolution ? (
@@ -130,23 +167,27 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
           <Button
             type="button"
             size="lg"
+            data-shortcut="reveal"
             disabled={cardPosition === null}
             onClick={handleReveal}
-            className={cn("w-full shrink-0", cardPosition !== null && "[animation:invite-bounce_2.6s_ease-in-out_infinite]")}
+            className="w-full shrink-0"
           >
             <Eye className="size-5" />
-            Reveal Answer
+            {tx("Megfejtés felfedése")}
           </Button>
 
           <div className="flex shrink-0 items-stretch gap-2 mb-1">
-            <ActionTile icon={Play} label="Play" onClick={handlePlayMusic} disabled={musicMode !== "spotify"} />
-            <ActionTile icon={Shuffle} label="Swap" onClick={handleDrawNewCard} />
-            <ActionTile icon={Eraser} label="Reset" onClick={handleReset} disabled={usedTokens?.length === 0} />
+            <ActionTile icon={Play} label={failedTrack === (spotifyId ?? "missing") ? tx("Újrapróbálás") : tx("Lejátszás")} onClick={handlePlayMusic} disabled={musicMode !== "spotify"} />
+            <ActionTile icon={Shuffle} label={tx("Dalcsere")} onClick={handleDrawNewCard} />
+            <ActionTile icon={Eraser} label={tx("Tippek törlése")} onClick={() => dispatch(clearGuesses())} disabled={cardPosition === null && usedTokens.length === 0} />
           </div>
+          {musicMode === "spotify" && failedTrack === (spotifyId ?? "missing") &&
+            <p role="alert" className="text-xs">{tx("A hang nem indult el. Próbáld újra, vagy válaszd a dalcserét.")}</p>}
+          {undoButton}
         </div>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-2.5">
-          <span className="shrink-0 px-1 text-xs font-semibold text-muted-foreground">Who called it right?</span>
+          <span className="shrink-0 px-1 text-xs font-semibold text-muted-foreground">{tx("Ki találta el a címet és az előadót?")}</span>
 
           <div
             ref={teamsRef}
@@ -194,8 +235,8 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
             })}
           </div>
 
-          <Button type="button" size="lg" onClick={handleNextRound} className="w-full shrink-0">
-            Next Round
+          <Button type="button" size="lg" data-shortcut="next" onClick={handleNextRound} className="w-full shrink-0">
+            {tx("Következő kör")}
             <SkipForward className="size-5" />
           </Button>
         </div>
