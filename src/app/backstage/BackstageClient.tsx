@@ -1,30 +1,30 @@
 "use client";
 
-import AppBackground from "@/components/AppBackground";
-import Disc from "@/components/Disc";
-import ThemeToggle from "@/components/ThemeToggle";
+import AppShell from "@/components/shell/AppShell";
 import { Badge } from "@/components/ui/badge";
+import { IconButton } from "@/components/ui/icon-button";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { SongRow } from "@/db/schema";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useVirtualRows } from "@/lib/useVirtualRows";
 import { cn } from "@/lib/utils";
-import { Disc3, ExternalLink, ListMusic, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Disc3, ExternalLink, Flag, ListMusic, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import DeleteSongDialog from "./components/DeleteSongDialog";
 import SongFormDialog from "./components/SongFormDialog";
 import { useT } from "@/lib/i18n/client";
 
 // Every row must render at exactly this height for the virtualizer's scroll math to hold --
 // keep genre/title/artist/album cells single-line (truncate, no wrapping) if you touch them.
-// Two heights because the table (sm+) and the stacked mobile card (<sm) aren't the same shape.
+// Two heights because the table (lg+) and the stacked card (<lg) aren't the same shape.
 const DESKTOP_ROW_HEIGHT = 44;
-const MOBILE_ROW_HEIGHT = 88;
+const MOBILE_ROW_HEIGHT = 104;
 
 /** First two genres for the row/card, plus a count of however many more didn't fit. */
 function splitGenres(genres: string[]) {
@@ -98,9 +98,9 @@ export default function BackstageClient() {
   const tableRef = useRef<HTMLDivElement>(null);
   const tableFadeStyle = useEdgeFadeStyle(tableRef, "y");
 
-  // Below `sm` the fixed-width table has nowhere to put ~50rem of columns, so it's swapped for
+  // Below `lg` the fixed-width table has nowhere to put ~50rem of columns, so it's swapped for
   // a stacked card list instead of just letting the table overflow/scroll sideways.
-  const isMobile = useMediaQuery("(max-width: 639px)");
+  const isMobile = useMediaQuery("(max-width: 1023px)");
   const rowHeight = isMobile ? MOBILE_ROW_HEIGHT : DESKTOP_ROW_HEIGHT;
 
   // Only mount the rows currently in (or near) the viewport -- the catalog runs to 1500+ songs,
@@ -119,30 +119,14 @@ export default function BackstageClient() {
   const isLoading = songs === null && !loadError;
 
   return (
-    <div className="relative flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-      <AppBackground />
-
-      <header className="flex items-center justify-between gap-3 border-b-2 border-border px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2.5">
-          <Disc size={26} spin shadow="0 2px 0 0 color-mix(in oklch, var(--primary), black 30%)" />
-          <div>
-            <h1 className="text-lg font-black tracking-tight text-foreground sm:text-xl">{tx("Admin")}</h1>
-            <p className="hidden text-xs font-semibold text-muted-foreground sm:block">{tx("Daltárszerkesztő")}</p>
-          </div>
-          {songs && (
-            <Badge variant="outline" className="ml-1">{tx("{0} dal", { "0": songs.length })}</Badge>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" asChild><a href="/profil">{tx("Vissza a profilhoz")}</a></Button>
-          <ThemeToggle />
-        </div>
-      </header>
-      <div className="relative px-4 py-3 sm:px-6"><Button asChild variant="outline"><a href="/backstage/reports">{tx("Játékosjelzések")}</a></Button></div>
-
-      <main className="flex min-h-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <AppShell focus fill="board" width="full" title={tx("Daltárszerkesztő")} back="/profil" backLabel={tx("Vissza a profilhoz")}
+      mainClassName="gap-(--page-gap) py-4"
+      actions={<>
+        {songs && <Badge variant="outline" className="max-sm:hidden">{tx("{0} dal", { "0": songs.length })}</Badge>}
+        <Button asChild variant="outline" size="sm">
+          <Link href="/backstage/reports"><Flag aria-hidden /><span className="max-sm:sr-only">{tx("Játékosjelzések")}</span></Link>
+        </Button>
+      </>}>        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -154,20 +138,9 @@ export default function BackstageClient() {
             />
           </div>
 
-          <Select value={genreFilter} onValueChange={setGenreFilter}>
-            <SelectTrigger className="w-full sm:w-48">
-              <ListMusic className="size-4 text-primary" />
-              <SelectValue placeholder={tx("Minden műfaj")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{tx("Minden műfaj")}</SelectItem>
-              {allGenres.map((genre) => (
-                <SelectItem key={genre} value={genre}>
-                  {genre}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Select value={genreFilter} onValueChange={setGenreFilter} className="sm:w-52" aria-label={tx("Minden műfaj")}
+            icon={<ListMusic className="size-4 shrink-0 text-primary" />}
+            options={[{ value: "all", label: tx("Minden műfaj") }, ...allGenres.map((genre) => ({ value: genre, label: genre }))]} />
 
           <Button onClick={() => setFormTarget("new")} className="sm:w-auto">
             <Plus className="size-4" />
@@ -175,10 +148,10 @@ export default function BackstageClient() {
           </Button>
         </div>
 
-        <Card className="flex min-h-0 flex-1 flex-col overflow-hidden p-0">
+        <Card className="flex min-h-0 flex-1 flex-col overflow-hidden p-0 not-tall:h-[80dvh] not-tall:flex-none">
           {isLoading ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-              <Disc3 className="size-10 animate-[spin_1.4s_linear_infinite] text-primary" />
+              <Disc3 className="size-10 animate-spin [animation-duration:1.4s] text-primary" />
               <p className="text-sm font-bold tracking-wide text-muted-foreground uppercase">{tx("Daltár betöltése…")}</p>
             </div>
           ) : loadError ? (
@@ -200,7 +173,7 @@ export default function BackstageClient() {
                   <div
                     key={song.id}
                     style={{ height: MOBILE_ROW_HEIGHT }}
-                    className="flex flex-col justify-center gap-1 border-b border-border/60 px-4 py-2"
+                    className="flex flex-col justify-center gap-0.5 border-b border-border/60 px-4 py-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex min-w-0 items-baseline gap-2">
@@ -222,18 +195,17 @@ export default function BackstageClient() {
                             <ExternalLink className="size-3.5" />
                           </a>
                         )}
-                        <Button variant="ghost" size="icon-sm" aria-label={tx("Dal szerkesztése")} onClick={() => setFormTarget(song)}>
+                        <IconButton size="icon-sm" label={tx("Dal szerkesztése")} onClick={() => setFormTarget(song)}>
                           <Pencil className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
+                        </IconButton>
+                        <IconButton
                           size="icon-sm"
-                          aria-label={tx("Dal törlése")}
+                          label={tx("Dal törlése")}
                           className="text-destructive hover:bg-destructive/10"
                           onClick={() => setDeleteTarget(song)}
                         >
                           <Trash2 className="size-4" />
-                        </Button>
+                        </IconButton>
                       </div>
                     </div>
 
@@ -339,18 +311,17 @@ export default function BackstageClient() {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center justify-end gap-1">
-                            <Button variant="ghost" size="icon-sm" aria-label={tx("Dal szerkesztése")} onClick={() => setFormTarget(song)}>
+                            <IconButton size="icon-sm" label={tx("Dal szerkesztése")} onClick={() => setFormTarget(song)}>
                               <Pencil className="size-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
+                            </IconButton>
+                            <IconButton
                               size="icon-sm"
-                              aria-label={tx("Dal törlése")}
+                              label={tx("Dal törlése")}
                               className="text-destructive hover:bg-destructive/10"
                               onClick={() => setDeleteTarget(song)}
                             >
                               <Trash2 className="size-4" />
-                            </Button>
+                            </IconButton>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -367,10 +338,8 @@ export default function BackstageClient() {
             </div>
           )}
         </Card>
-      </main>
-
       <SongFormDialog target={formTarget} allGenres={allGenres} onClose={() => setFormTarget(null)} onSaved={handleSaved} />
       <DeleteSongDialog song={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={handleDeleted} />
-    </div>
+    </AppShell>
   );
 }

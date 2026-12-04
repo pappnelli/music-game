@@ -1,8 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ClipPlayer from "@/components/ClipPlayer";
+import Confetti from "@/components/game-fx/Confetti";
+import FlipReveal from "@/components/game-fx/FlipReveal";
+import Streak, { streakOf } from "@/components/game-fx/Streak";
+import SongCard from "@/app/game/components/gameplaytimeline/SongCard";
+import { MysteryCard, TimelineFrame } from "@/components/timeline/Board";
+import GuessSlot from "@/components/timeline/GuessSlot";
+import Timeline from "@/components/timeline/Timeline";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,6 +21,7 @@ import type { DuelTip, DuelView } from "@/lib/duelTypes";
 import { messageOf, playerApi, RequestError } from "@/lib/playerClient";
 import { describePosition } from "@/lib/timelinePosition";
 import { playSound } from "@/lib/sounds";
+import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 
 function loadDuel(id: string) {
@@ -31,12 +39,23 @@ export default function DuelGame({ id }: { id: string }) {
   const [guest, setGuest] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Set by a guess made now, so that reopening a duel does not celebrate again. */
+  const [guessed, setGuessed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const result = view?.result;
   const challenge = view?.challenge;
   const game = view?.game;
   const latest = game?.rounds.at(-1);
   const timeline = game?.timeline.map(year => ({ year })) ?? [];
+  // The server keeps years only; the songs already placed are named from the finished rounds.
+  const unnamed = [...(game?.rounds ?? [])].filter(round => round.mine.correct);
+  const cards = (game?.timeline ?? []).map((year, index) => {
+    const found = unnamed.findIndex(round => round.song.year === year);
+    const song = found < 0 ? undefined : unnamed.splice(found, 1)[0].song;
+    return song ? { id: `${year}-${index}`, year, artist: song.artist, title: song.title }
+      : { id: `${year}-${index}`, year, note: tx("Kezdőév") };
+  });
+  const streak = streakOf((game?.rounds ?? []).map(round => round.mine.correct));
   // Hide the navigation chrome while tips are still being placed.
   useShellFocus(!!game && !result);
 
@@ -58,7 +77,10 @@ export default function DuelGame({ id }: { id: string }) {
       const next = await loadDuel(id);
       setView(next);
       const tip = body && "action" in body && body.action === "guess" ? next.game?.rounds.at(-1)?.mine : undefined;
-      if (tip) playSound(tip.correct ? "success" : "error");
+      if (tip) {
+        playSound(tip.correct ? "success" : "error");
+        setGuessed(true);
+      }
       if (body) void refreshNotifications();
       if (body) requestAnimationFrame(() => heading.current?.focus());
     } catch (e) {
@@ -80,30 +102,40 @@ export default function DuelGame({ id }: { id: string }) {
         <h2 className="text-xl font-black wrap-anywhere">{challenge.name}</h2>
         <p className="text-sm text-muted-foreground">{tx("{0} · {1}. listaverzió · {2} dal", { "0": challenge.opponent, "1": game.version, "2": challenge.length })}</p>
       </div>
-      {!result && <p className="text-sm">{tx("Helyes elhelyezésért {0} pont jár. A jól elhelyezett dal az idővonaladon marad.", { "0": game.scoring.correct })}</p>}
+      {/* A low laptop or TV screen needs the height for the board. */}
+      {!result && <p className="text-sm [@media(max-height:50rem)]:lg:hidden">{tx("Helyes elhelyezésért {0} pont jár. A jól elhelyezett dal az idővonaladon marad.", { "0": game.scoring.correct })}</p>}
       {!result && game.audio && <>
-        <h3 ref={heading} tabIndex={-1} className="text-lg font-black">{tx("{0}. dal / {1}", { "0": challenge.played + 1, "1": challenge.length })}</h3>
-        {game.audio.src ? <ClipPlayer key={challenge.played} src={game.audio.src} canSwap={false} /> :
-          <Button asChild className="w-fit"><a href={game.audio.spotify} target="_blank" rel="noopener noreferrer">{tx("Meghallgatom a Spotify-on")}</a></Button>}
-        <p className="text-sm">{tx("Válaszd ki, hová kerül a dal az idővonalon.")}</p>
-        <div role="group" aria-label={tx("Idővonal")} className="flex flex-wrap items-center gap-2 border-y-2 border-border py-3">
-          {Array.from({ length: game.timeline.length + 1 }, (_, position) => (
-            <Fragment key={position}>
-              <Button variant="outline" className="min-h-11 whitespace-normal" disabled={busy}
-                onClick={() => void run({ action: "guess", round: challenge.played, position })}>
-                {describePosition(position, timeline, tx)}
-              </Button>
-              {game.timeline[position] !== undefined && <span className="rounded-lg bg-muted px-3 py-2 font-black">{game.timeline[position]}</span>}
-            </Fragment>
-          ))}
+        <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
+          <h3 ref={heading} tabIndex={-1} className="text-lg font-black">{tx("{0}. dal / {1}", { "0": challenge.played + 1, "1": challenge.length })}</h3>
+          <Streak count={streak} />
+        </div>
+        <TimelineFrame>
+          <Timeline cards={cards} label={tx("Idővonal")} slot={position => (
+            <GuessSlot key={`slot-${position}`} index={position} label={describePosition(position, timeline, tx)} disabled={busy}
+              onClick={() => void run({ action: "guess", round: challenge.played, position })} />
+          )} />
+        </TimelineFrame>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center [@media(max-height:50rem)]:lg:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
+          <MysteryCard key={challenge.played} />
+          <div className="flex min-w-0 flex-col items-start gap-3">
+            <p className="text-sm font-semibold">{tx("Válaszd ki, hová kerül a dal az idővonalon.")}</p>
+            {game.audio.src ? <ClipPlayer key={challenge.played} src={game.audio.src} canSwap={false} /> :
+              <Button asChild className="w-fit"><a href={game.audio.spotify} target="_blank" rel="noopener noreferrer">{tx("Meghallgatom a Spotify-on")}</a></Button>}
+          </div>
         </div>
       </>}
       {!result && !game.audio && <h3 ref={heading} tabIndex={-1} className="text-lg font-black">{tx("Minden dalra tippeltél")}</h3>}
-      {!result && latest && <div role="status" className="grid gap-1 rounded-lg border-2 border-border p-3">
-        <p className="font-bold">{latest.song.year} · {latest.song.artist} – {latest.song.title}</p>
-        {latest.song.yearNote && <p className="text-sm">{tx(latest.song.yearNote)}</p>}
-        <Tip player={tx("Előző tipped")} tip={latest.mine} />
-        {latest.song.memory && <p className="text-sm">{latest.song.memory}</p>}
+      {!result && latest && <div key={game.rounds.length} role="status"
+        className={cn("grid gap-3 rounded-lg border-2 p-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center",
+          latest.mine.correct ? "border-primary/60" : "border-border", guessed && !latest.mine.correct && "fx-shake fx-flash-bad")}>
+        {guessed && latest.mine.correct && <Confetti />}
+        <div className="flex justify-center"><FlipReveal><SongCard song={{ id: "latest", genres: [], year: latest.song.year, artist: latest.song.artist, title: latest.song.title }} /></FlipReveal></div>
+        <div className="grid min-w-0 gap-1">
+          <p className="font-bold">{latest.song.year} · {latest.song.artist} – {latest.song.title}</p>
+          {latest.song.yearNote && <p className="text-sm">{tx(latest.song.yearNote)}</p>}
+          <Tip player={tx("Előző tipped")} tip={latest.mine} />
+          {latest.song.memory && <p className="text-sm">{latest.song.memory}</p>}
+        </div>
       </div>}
       {!result && !game.audio && <Button className="min-h-11 w-fit" disabled={busy} onClick={() => void run({ action: "submit" })}>{tx("Eredmény beküldése")}</Button>}
       {result && <>

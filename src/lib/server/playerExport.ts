@@ -13,7 +13,7 @@ import { missing } from "./playerRequest";
  * nothing the player can no longer see in the app.
  */
 export async function exportPlayer(tx: Transaction, player: string) {
-  const [profile] = await tx.select({ email: players.email, name: players.name, handle: players.handle, avatar: players.avatar,
+  const [profile] = await tx.select({ email: players.email, name: players.name, handle: players.handle, avatar: players.avatar, icons: players.icons,
     genres: players.genres, eras: players.eras, language: players.locale }).from(players).where(eq(players.id, player));
   if (!profile) missing();
   const sessions = await tx.select({ expires: playerSessions.expiresAt }).from(playerSessions)

@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CountUp } from "@/components/ui/stat-tile";
+import { stagger } from "@/components/layout/split-view";
+import { Collapsible } from "@/components/ui/collapsible";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeScore } from "@/lib/gameResults";
@@ -16,12 +19,11 @@ import { useLocale, useT } from "@/lib/i18n/client";
 import { intlLocale, msg } from "@/lib/i18n/core";
 
 const kinds: Record<HistoryKind, string> = { solo: msg("Szóló"), duel: msg("Zenepárbaj"), party: msg("Parti"), room: msg("Buliszoba") };
-const PAGE = 10;
 const dateFormat = { dateStyle: "medium", timeStyle: "short" } as const;
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-[1.1rem] border-2 border-border bg-muted/40 p-3">
+    <div className="rounded-lg border-2 border-border bg-muted/40 p-3">
       <dt className="text-xs font-bold text-muted-foreground">{label}</dt>
       <dd className="text-lg font-black wrap-anywhere">{value}</dd>
     </div>
@@ -32,8 +34,8 @@ function Stats({ stats: { games, hits, rounds, decade, hosted } }: { stats: Play
   const tx = useT();
   return (
     <>
-      <dl className="grid gap-2 sm:grid-cols-3">
-        <Stat label={tx("Saját játékok")} value={String(games)} />
+      <dl className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1">
+        <Stat label={tx("Saját játékok")} value={<CountUp value={games} />} />
         <Stat label={tx("Saját találatok")} value={rounds ? describeScore(hits, rounds, tx) : tx("Még nincs tipped")} />
         <Stat label={tx("Legerősebb évtized")}
           value={decade ? `${decadeLabel(decade.decade, tx)} · ${tx("{0} találat / {1} kör", { "0": decade.hits, "1": decade.rounds })}` : tx("Még nem látszik")} />
@@ -46,12 +48,13 @@ function Stats({ stats: { games, hits, rounds, decade, hosted } }: { stats: Play
   );
 }
 
-function Entry({ entry }: { entry: HistoryEntry }) {
+function Entry({ entry, index }: { entry: HistoryEntry; index: number }) {
   const tx = useT();
   const locale = useLocale();
   const { kind, deckName, finishedAt, score, rounds, teams, duel, id } = entry;
   return (
-    <li className="grid gap-2 rounded-[1.1rem] border-2 border-border bg-muted/40 p-3">
+    // Entries far from the screen are skipped by the browser, so the whole list can be in the page.
+    <li style={stagger(index)} className="grid content-start gap-2 rounded-lg border-2 border-border bg-card p-3 animate-item-in [contain-intrinsic-size:auto_9rem] [content-visibility:auto]">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{tx(kinds[kind])}</Badge>
         <span className="min-w-0 font-black wrap-anywhere">{deckName === undefined ? tx("Már nem elérhető lista") : tx(deckName)}</span>
@@ -69,48 +72,55 @@ function Entry({ entry }: { entry: HistoryEntry }) {
           ))}
         </ul>
       </>}
-      {rounds && <details className="text-sm">
-        <summary className="min-h-10 cursor-pointer content-center font-bold">{tx("Körök ({0})", { "0": rounds.length })}</summary>
-        <ol className="grid list-inside list-decimal gap-1 font-semibold">
+      {rounds && <Collapsible title={tx("Körök ({0})", { "0": rounds.length })}>
+        <ol className="grid list-inside list-decimal gap-1 text-sm font-semibold">
           {rounds.map((round, index) => <li key={index}>{round.year} · {round.correct ? tx("Helyes") : tx("Téves")}</li>)}
         </ol>
-      </details>}
+      </Collapsible>}
       {kind === "duel" && deckName !== undefined &&
         <Link className="w-fit text-sm font-bold text-primary underline underline-offset-4" href={"/zeneparbaj?id=" + id}>{tx("Párbaj megnyitása")}</Link>}
     </li>
   );
 }
 
-/** Own statistics and the list of finished games on the profile page. */
-export default function PlayerHistoryCard() {
-  const tx = useT();
+/** Own statistics and finished games, loaded once for the summary and the list. */
+export function usePlayerHistory(enabled: boolean) {
   const [history, setHistory] = useState<PlayerHistory | null>(null);
   const [error, setError] = useState("");
-  const [shown, setShown] = useState(PAGE);
   const load = useCallback(() => playerApi<PlayerHistory>("player/history")
     .then(next => { setHistory(next); setError(""); })
     .catch(e => setError(messageOf(e))), []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (enabled) void load(); }, [enabled, load]);
+  return { history, error, load };
+}
 
+type Loaded = ReturnType<typeof usePlayerHistory>;
+
+export function HistoryStats({ history, error }: Loaded) {
+  const tx = useT();
+  if (error || (history && !history.entries.length)) return null;
   return (
-    <Card className="gap-4 p-5">
-      <h2 className="text-xl font-black">{tx("Statisztika és előzmények")}</h2>
-      {error ? <div role="alert" className="flex flex-wrap items-center gap-3">
-        <p>{error}</p><Button variant="outline" onClick={() => void load()}>{tx("Előzmények újratöltése")}</Button>
-      </div> : !history ? <div role="status" className="grid gap-3">
-        <span className="sr-only">{tx("Előzmények betöltése…")}</span>
-        <Skeleton className="h-16" /><Skeleton className="h-20" /><Skeleton className="h-20" />
-      </div> : !history.entries.length ? (
-        <EmptyState icon={History} title={tx("Még nincs befejezett játékod")}
-          description={tx("A belépve befejezett Szóló, párbaj, parti és Buliszoba eredménye itt jelenik meg.")} />
-      ) : <>
-        <Stats stats={history.stats} />
-        <ul className="grid gap-3" aria-label={tx("Játékelőzmények")}>
-          {history.entries.slice(0, shown).map(entry => <Entry key={entry.kind + entry.id} entry={entry} />)}
-        </ul>
-        {history.entries.length > shown &&
-          <Button variant="outline" onClick={() => setShown(shown + PAGE)}>{tx("Korábbi játékok")}</Button>}
-      </>}
+    <Card className="shrink-0 gap-3 p-5">
+      <h2 className="text-lg font-black">{tx("Statisztika")}</h2>
+      {history ? <Stats stats={history.stats} /> : <div className="grid gap-2" aria-hidden><Skeleton className="h-16" /><Skeleton className="h-16" /></div>}
     </Card>
+  );
+}
+
+export function HistoryList({ history, error, load }: Loaded) {
+  const tx = useT();
+  if (error) return <div role="alert" className="flex flex-wrap items-center gap-3">
+    <p>{error}</p><Button variant="outline" onClick={() => void load()}>{tx("Előzmények újratöltése")}</Button>
+  </div>;
+  if (!history) return <div role="status" className="grid gap-3">
+    <span className="sr-only">{tx("Előzmények betöltése…")}</span>
+    <Skeleton className="h-16" /><Skeleton className="h-20" /><Skeleton className="h-20" />
+  </div>;
+  if (!history.entries.length) return <EmptyState icon={History} title={tx("Még nincs befejezett játékod")}
+    description={tx("A belépve befejezett Szóló, párbaj, parti és Buliszoba eredménye itt jelenik meg.")} />;
+  return (
+    <ul className="grid items-start gap-3 2xl:grid-cols-2 3xl:grid-cols-3 tv:3xl:grid-cols-2" aria-label={tx("Játékelőzmények")}>
+      {history.entries.map((entry, index) => <Entry key={entry.kind + entry.id} entry={entry} index={index} />)}
+    </ul>
   );
 }

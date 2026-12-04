@@ -15,9 +15,9 @@ export function EmptyState({ icon: Icon, title, description, action, compact, cl
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col items-center gap-2 text-center", compact ? "py-2" : "rounded-2xl border-2 border-dashed border-border px-4 py-6", className)}>
+    <div className={cn("flex flex-col items-center gap-2 text-center animate-in fade-in-0 zoom-in-95 duration-300", compact ? "py-2" : "rounded-lg border-2 border-dashed border-border px-4 py-6", className)}>
       {Icon && !compact && (
-        <span className="flex size-12 items-center justify-center rounded-full border-2 border-primary/40 bg-primary/10 text-primary shadow-[0_3px_0_0_color-mix(in_oklch,var(--primary),black_30%)]">
+        <span className="flex size-12 items-center justify-center rounded-full border-2 border-primary/40 bg-primary/10 text-primary shadow-press-sm shadow-primary-deep animate-float">
           <Icon className="size-6" aria-hidden />
         </span>
       )}

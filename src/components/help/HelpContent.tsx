@@ -5,17 +5,17 @@ import { cn } from "@/lib/utils";
 import { helpModes, type HelpMode } from "./helpModes";
 import { useT } from "@/lib/i18n/client";
 
-const yearBox = "flex h-14 w-16 shrink-0 items-center justify-center rounded-[1.1rem] border-2 text-sm font-black";
+const yearBox = "flex h-14 w-16 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-black";
 
 /** A tiny picture of the core move; the card drops into place unless motion is reduced. */
 function Example({ before, card, after }: { before: number; card: number; after: number }) {
   const tx = useT();
   return (
-    <figure className="grid justify-items-center gap-2 rounded-[1.1rem] border-2 border-border bg-muted/40 p-3 pt-8">
+    <figure className="grid justify-items-center gap-2 rounded-lg border-2 border-border bg-muted/40 p-3 pt-8">
       <div aria-hidden className="flex items-center gap-2">
         <span className={cn(yearBox, "border-border bg-card")}>{before}</span>
-        <span className="flex rounded-[1.3rem] border-2 border-dashed border-primary/50 p-1">
-          <span className={cn(yearBox, "help-drop border-primary bg-primary text-primary-foreground shadow-[0_4px_0_0_color-mix(in_oklch,var(--primary),black_30%)]")}>{card}</span>
+        <span className="flex rounded-xl border-2 border-dashed border-primary/50 p-1">
+          <span className={cn(yearBox, "help-drop border-primary bg-primary text-primary-foreground shadow-press-md shadow-primary-deep")}>{card}</span>
         </span>
         <span className={cn(yearBox, "border-border bg-card")}>{after}</span>
       </div>
@@ -30,7 +30,7 @@ export function ShortcutTable() {
     <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
       {shortcutList.map(({ keys, label }) => (
         <div key={keys} className="contents">
-          <dt><kbd className="inline-block min-w-8 rounded-[0.6rem] border-2 border-border bg-card px-2 py-0.5 text-center font-sans text-xs font-black shadow-[0_2px_0_0_var(--border)]">{tx(keys)}</kbd></dt>
+          <dt><kbd className="inline-block min-w-8 rounded-sm border-2 border-border bg-card px-2 py-0.5 text-center font-sans text-xs font-black shadow-press-xs">{tx(keys)}</kbd></dt>
           <dd className="text-sm font-semibold">{tx(label)}</dd>
         </div>
       ))}

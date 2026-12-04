@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "scripts": {
-    "test": "tsx --test scripts/game-rules.test.ts scripts/i18n.test.ts scripts/privacy.test.ts",
+    "test": "tsx --test scripts/game-rules.test.ts scripts/i18n.test.ts scripts/privacy.test.ts scripts/ui-consistency.test.ts",
     "test:players": "tsx scripts/player-acceptance.ts",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
@@ -38,6 +38,7 @@
     "dotenv": "^17.4.2",
     "drizzle-orm": "^0.45.2",
     "lucide-react": "^1.23.0",
+    "motion": "^12.43.0",
     "next": "16.2.10",
     "next-auth": "^4.24.14",
     "next-themes": "^0.4.6",

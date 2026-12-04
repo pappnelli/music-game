@@ -18,12 +18,12 @@ export default function AbortGameDialog({ open, onClose, onConfirm }: AbortGameD
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-destructive bg-destructive/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--destructive),black_25%)]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-destructive bg-destructive/10 shadow-press-sm shadow-destructive-deep">
               <LogOut className="size-4 text-destructive" />
             </span>
             {tx("Parti befejezése")}
           </DialogTitle>
-          <DialogDescription className="font-medium">
+          <DialogDescription className="font-semibold">
             {tx("Biztosan befejezed a partit? A jelenlegi állás elvész, és nem lehet folytatni.")}
           </DialogDescription>
         </DialogHeader>

@@ -5,6 +5,7 @@ import type { DuelResult, DuelSummary, DuelView } from "../src/lib/duelTypes";
 import type { FriendsView } from "../src/lib/friendTypes";
 import type { PlayerHome } from "../src/lib/playerTypes";
 import { warmupDeck } from "../src/lib/warmupDeck";
+import { choose, openNotifications } from "./ui-helpers";
 
 export async function testFriendsAndDuel(a: Page, b: Page, outsider: Page, base: string,
   sender: string, recipient: string, senderEmail: string, recipientEmail: string, rejectedMail: () => number) {
@@ -67,7 +68,7 @@ export async function testFriendsAndDuel(a: Page, b: Page, outsider: Page, base:
   await a.getByRole("link", { name: "Kihívás", exact: true }).click();
   await a.waitForURL(/zeneparbaj\?barat=/);
   await a.getByRole("heading", { name: "Új kihívás" }).waitFor();
-  await a.getByRole("combobox", { name: /^Lejátszási lista/ }).selectOption(deck);
+  await choose(a.getByRole("combobox", { name: /^Lejátszási lista/ }), deck);
   assert.equal(await a.getByLabel("Dalok száma").getAttribute("max"), "5");
   await a.getByLabel("Dalok száma").fill("5");
   await a.getByRole("button", { name: "Kihívás küldése" }).click();
@@ -78,12 +79,14 @@ export async function testFriendsAndDuel(a: Page, b: Page, outsider: Page, base:
   const first = await api<DuelView>(a, path);
   assert.equal(rejectedMail(), mailsBeforeDuel, "Duel mail is off by default");
   await b.goto(base + "/profil");
+  await openNotifications(b);
   const duelMail = b.getByRole("switch", { name: "Új zenepárbaj" });
   assert.equal(await duelMail.getAttribute("aria-checked"), "false");
   assert.equal(await b.getByRole("switch", { name: "Barátjelölés" }).getAttribute("aria-checked"), "true");
   await duelMail.click();
   await b.getByText("Az értesítési beállítást elmentettük.").waitFor();
   await b.reload();
+  await openNotifications(b);
   await b.getByRole("switch", { name: "Új zenepárbaj", checked: true }).waitFor();
   await api(a, "duels", { ...create, length: 1 });
   assert.equal(rejectedMail(), mailsBeforeDuel + 1);

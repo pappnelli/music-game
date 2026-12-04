@@ -15,7 +15,7 @@ export function generateMetadata() {
 export default async function SettingsPage() {
   const tx = await getT();
   return (
-    <AppShell title={tx("Beállítások")} back="/" backLabel={tx("Vissza a főoldalra")}>
+    <AppShell title={tx("Beállítások")} back="/" backLabel={tx("Vissza a főoldalra")} width="hub" fill>
       <SettingsForm />
     </AppShell>
   );

@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import DeckShelfOptions from "@/components/DeckShelfOptions";
+import { useShelfOptions } from "@/components/shelfOptions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { Swords, UserPlus } from "lucide-react";
@@ -16,7 +18,6 @@ import { messageOf, playerApi, playerHome, RequestError } from "@/lib/playerClie
 import type { ShelfDeck } from "@/lib/playerTypes";
 import { useT } from "@/lib/i18n/client";
 
-const field = "min-h-11 min-w-0 w-full rounded-lg border-2 border-border bg-background px-3";
 type Options = { version: number; available: number };
 type Lobby = { friends: FriendsView["friends"]; decks: ShelfDeck[]; duels: DuelSummary[] };
 
@@ -34,6 +35,7 @@ export default function DuelLobby({ friend }: { friend: string }) {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const choices = lobby?.decks.filter(d => d.friendsShared && (d.owner || (d.shelf === "friends" && d.ownerId === opponent))) ?? [];
+  const shelfChoices = useShelfOptions(choices);
 
   useEffect(() => {
     let active = true;
@@ -84,33 +86,32 @@ export default function DuelLobby({ friend }: { friend: string }) {
     {guest ? <EmptyState icon={Swords} title={tx("Hívd ki a barátaidat")} description={tx("A Zenepárbajhoz lépj be a játékprofilodba.")}
       action={<Button asChild><Link href="/profil">{tx("Belépés a játékprofilba")}</Link></Button>} />
       : !lobby && !error ? <SkeletonCard rows={4} label={tx("Párbajok betöltése…")} /> : null}
-    {lobby && <>
+    {/* From a laptop up: the new challenge on the left, the ongoing ones beside it. */}
+    {lobby && <div className="grid gap-5 fit:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] fit:items-start">
       <Card className="gap-4 p-5">
         <h2 className="text-sm font-black uppercase tracking-wide">{tx("Új kihívás")}</h2>
         {lobby.friends.length ? <form className="grid gap-4" onSubmit={e => { e.preventDefault(); void create(); }}>
-          <label className="grid gap-1 text-sm font-bold">{tx("Barát")}
-            <select className={field} value={opponent} required disabled={working} onChange={e => {
-              setOpponent(e.target.value);
-              setDeck("");
-              setOptions(undefined);
-              setLoadingOptions(false);
-              setError("");
-            }}>
-              <option value="">{tx("Válassz barátot")}</option>
-              {lobby.friends.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm font-bold">{tx("Lejátszási lista")}
-            <select className={field} value={deck} required disabled={!opponent || working} onChange={e => {
-              setDeck(e.target.value);
-              setOptions(undefined);
-              setLoadingOptions(!!e.target.value);
-              setError("");
-            }}>
-              <option value="">{tx("Válassz listát")}</option>
-              <DeckShelfOptions decks={choices} />
-            </select>
-          </label>
+          <Field label={tx("Barát")}>
+            <Select value={opponent} required disabled={working} placeholder={tx("Válassz barátot")}
+              options={lobby.friends.map(person => ({ value: person.id, label: person.name }))}
+              onValueChange={next => {
+                setOpponent(next);
+                setDeck("");
+                setOptions(undefined);
+                setLoadingOptions(false);
+                setError("");
+              }} />
+          </Field>
+          <Field label={tx("Lejátszási lista")}>
+            <Select value={deck} required disabled={!opponent || working} placeholder={tx("Válassz listát")}
+              options={shelfChoices}
+              onValueChange={next => {
+                setDeck(next);
+                setOptions(undefined);
+                setLoadingOptions(!!next);
+                setError("");
+              }} />
+          </Field>
           {opponent && !choices.length && <p className="text-sm">{tx("A párbajhoz oszd meg valamelyik listádat az elfogadott barátaiddal.")}{" "}<Link className="underline" href="/paklik">{tx("Megnyitom a listákat")}</Link></p>}
           {loadingOptions && <p role="status">{tx("A lejátszható dalok ellenőrzése…")}</p>}
           {options && (options.available ? <label className="grid gap-1 text-sm font-bold">{tx("Dalok száma")}
@@ -136,6 +137,6 @@ export default function DuelLobby({ friend }: { friend: string }) {
           </li>)}
         </ul> : <EmptyState compact title={tx("Még nincs kihívásod")} description={tx("Az elküldött és kapott párbajok itt jelennek meg.")} />}
       </Card>
-    </>}
+    </div>}
   </>;
 }

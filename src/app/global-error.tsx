@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Home, RotateCw } from "lucide-react";
+import { Home, RotateCw } from "lucide-react";
+import ScratchedDisc from "@/components/ScratchedDisc";
 import { useEffect } from "react";
 import { msg, pickLocale, translate } from "@/lib/i18n/core";
 import { reportError } from "@/lib/monitoring/report";
@@ -29,13 +30,11 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   return (
     <html lang={locale}>
       <body className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-background px-6 text-center font-sans text-foreground antialiased">
-        <span className="flex size-16 items-center justify-center rounded-full border-2 border-secondary bg-secondary/10 shadow-[0_4px_0_0_color-mix(in_oklch,var(--secondary),black_25%)]">
-          <AlertTriangle className="size-8 text-secondary" />
-        </span>
+        <ScratchedDisc />
 
         <div className="flex max-w-sm flex-col gap-2">
           <h1 className="text-2xl font-black tracking-tight text-foreground">{tx(msg("Hiba történt"))}</h1>
-          <p className="text-sm font-medium text-muted-foreground">
+          <p className="text-sm font-semibold text-muted-foreground">
             {tx(msg("Az alkalmazás váratlan hibába futott. Próbáld újra, vagy térj vissza a főoldalra."))}
           </p>
         </div>

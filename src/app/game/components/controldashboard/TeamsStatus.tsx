@@ -1,14 +1,15 @@
 import { TeamDisc } from "@/components/Disc";
+import Timeline from "@/components/timeline/Timeline";
+import { spring } from "@/components/ui/motion";
+import * as m from "motion/react-m";
 import { Card } from "@/components/ui/card";
-import { Song, Team, TokenPlacement } from "@/lib/store/gameSlice";
+import { Team, TokenPlacement } from "@/lib/store/gameSlice";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
-import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { cn } from "@/lib/utils";
 import { Active } from "@dnd-kit/core";
-import { ChevronDown, Coins, DiscAlbum, Mic2, Users } from "lucide-react";
+import { ChevronDown, ChevronUp, Coins, DiscAlbum, Mic2, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SelectedCard, SelectedToken } from "../../GameClient";
-import EnlargeableSongCard from "../gameplaytimeline/EnlargeableSongCard";
 import Token from "../Token";
 import { useT } from "@/lib/i18n/client";
 
@@ -38,8 +39,9 @@ export default function TeamsStatus({
   onCardClick,
 }: TeamsStatusProps) {
   const tx = useT();
-  const listRef = useRef<HTMLDivElement>(null);
-  const listFadeStyle = useEdgeFadeStyle(listRef, "y");
+  // Phones and upright tablets: the teams are a strip that pulls up into the whole list.
+  const [open, setOpen] = useState(false);
+  const pulledFrom = useRef<number | null>(null);
 
   if (teams.length === 0) {
     return (
@@ -54,18 +56,41 @@ export default function TeamsStatus({
   const guessingCardShows = cardPosition === null && !draggingCard;
 
   return (
-    <Card className="flex h-full min-w-0 flex-col gap-2.5 p-2.5">
-      <h2 className="flex shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase">
+    <Card className="flex min-w-0 flex-col gap-1.5 p-2 fit:h-full fit:gap-2.5 fit:p-2.5">
+      {/* The handle: tap it, or drag it up and down. */}
+      <button
+        type="button"
+        onClick={() => setOpen(value => !value)}
+        aria-expanded={open}
+        onPointerDown={(event) => { pulledFrom.current = event.clientY; }}
+        onPointerUp={(event) => {
+          const pulled = pulledFrom.current === null ? 0 : event.clientY - pulledFrom.current;
+          pulledFrom.current = null;
+          if (Math.abs(pulled) > 24) { event.preventDefault(); setOpen(pulled < 0); }
+        }}
+        className="flex min-h-8 shrink-0 touch-none flex-col items-center justify-center gap-1 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 tablet-land:hidden fit:hidden"
+      >
+        <span aria-hidden className="h-1.5 w-12 rounded-full bg-primary/40" />
+        <span className="flex items-center gap-1 text-xs font-black tracking-wide uppercase">
+          {tx("Csapatok")} · {teams.length}
+          <ChevronUp className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
+        </span>
+      </button>
+      <h2 className="hidden shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase fit:flex">
         <Users className="size-4 text-primary" />
         {tx("Csapatok")}
       </h2>
 
-      <div
-        ref={listRef}
-        style={listFadeStyle}
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 overflow-x-hidden lg:overflow-y-auto overflow-y-hidden pr-0.5 "
+      <m.div
+        layoutScroll
+        className={cn(
+          "flex min-w-0 gap-2 pb-1.5 pr-0.5",
+          open ? "max-h-[27dvh] flex-col overflow-y-auto" : "flex-row items-start overflow-x-auto",
+          "tablet-land:max-h-none tablet-land:flex-row tablet-land:items-start tablet-land:overflow-x-auto tablet-land:overflow-y-hidden",
+          "fit:min-h-0 fit:flex-1 fit:flex-col fit:items-stretch fit:gap-2.5 fit:overflow-x-hidden fit:overflow-y-auto",
+        )}
       >
-        {teams.map((team, index) => {
+        {teams.map((team) => {
           const isActive = team.id === currentTeamId;
 
           const hasToken = team.tokens > 0;
@@ -79,7 +104,7 @@ export default function TeamsStatus({
             <TeamStatusRow
               key={team.id}
               team={team}
-              index={index}
+              wide={open}
               isActive={isActive}
               actionSlotVisible={actionSlotVisible}
               isTokenSelected={selectedToken?.teamId === team.id}
@@ -89,14 +114,15 @@ export default function TeamsStatus({
             />
           );
         })}
-      </div>
+      </m.div>
     </Card>
   );
 }
 
 interface TeamStatusRowProps {
   team: Team;
-  index: number;
+  /** The row takes the whole width (pulled-up list). */
+  wide: boolean;
   isActive: boolean;
   actionSlotVisible: boolean;
   isTokenSelected: boolean;
@@ -107,7 +133,7 @@ interface TeamStatusRowProps {
 
 function TeamStatusRow({
   team,
-  index,
+  wide,
   isActive,
   actionSlotVisible,
   isTokenSelected,
@@ -116,8 +142,6 @@ function TeamStatusRow({
   onCardClick,
 }: TeamStatusRowProps) {
   const tx = useT();
-  const cardsRef = useRef<HTMLDivElement>(null);
-  const cardsFadeStyle = useEdgeFadeStyle(cardsRef, "x");
   const sortedCards = [...team.cards].sort((a, b) => a.year - b.year);
 
   // The active team's timeline is already the big drag-and-drop timeline up top, so only other
@@ -143,18 +167,22 @@ function TeamStatusRow({
   }, [isExpanded]);
 
   return (
-    <div
+    <m.div
       ref={rowRef}
-      style={{ animationDelay: `${index * 70}ms` }}
+      layout="position"
+      transition={spring}
+      data-team-row={team.id}
       className={cn(
-        "flex w-full min-w-0 shrink-0 flex-col gap-2 rounded-xl border-2 p-2.5 transition-all [animation:pop-in_0.35s_cubic-bezier(0.34,1.56,0.64,1)_backwards]",
+        "flex min-w-0 shrink-0 flex-col gap-2 rounded-md border-2 p-2 fit:w-full fit:p-2.5",
+        wide ? "w-full tablet-land:w-64" : "w-60 tablet-land:w-64",
         isActive
-          ? "border-primary bg-primary/10 shadow-[0_4px_0_0_color-mix(in_oklch,var(--primary),black_25%)]"
+          ? "border-primary bg-primary/10 shadow-press-md shadow-primary-deep"
           : "border-border bg-card/60",
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
-        <TeamDisc team={team} size={40} className="shrink-0" />
+        {/* The disc is sized in pixels, so TV mode enlarges it by hand. */}
+        <span className="flex shrink-0 tv:[zoom:1.8]"><TeamDisc team={team} size={40} /></span>
 
         <div className="flex min-w-0 flex-1 flex-col">
           {isActive && (
@@ -219,25 +247,8 @@ function TeamStatusRow({
       </div>
 
       {canExpand && isExpanded && (
-        <div
-          ref={cardsRef}
-          style={cardsFadeStyle}
-          className="overflow-x-auto px-1 pt-0.5 pb-2 [animation:pop-in_0.2s_ease-out_backwards]"
-        >
-          <div className="relative flex min-w-max items-center gap-1.5">
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-0.5 -translate-y-1/2 rounded-full"
-              style={{ background: `color-mix(in oklch, ${team.color ?? "var(--border)"}, transparent 15%)` }}
-            />
-            {sortedCards.map((song: Song, i) => (
-              <span key={i} className="relative z-1 shrink-0">
-                <EnlargeableSongCard song={song} size="small" />
-              </span>
-            ))}
-          </div>
-        </div>
+        <Timeline size="mini" enlarge cards={sortedCards} color={team.color} className="animate-pop-in-fast" />
       )}
-    </div>
+    </m.div>
   );
 }

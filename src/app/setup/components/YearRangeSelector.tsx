@@ -1,98 +1,52 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CalendarRange, Minus, Plus } from "lucide-react";
+import { Slider } from "@/components/ui/slider";
+import { CalendarRange } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
 interface YearRangeSelectorProps {
-  yearStart: number | null;
-  yearEnd: number | null;
+  yearStart: number;
+  yearEnd: number;
+  /** The oldest and newest year of the chosen list. */
+  min: number;
+  max: number;
   onStartChange: (value: number) => void;
   onEndChange: (value: number) => void;
 }
 
-export default function YearRangeSelector({ yearStart, yearEnd, onStartChange, onEndChange }: YearRangeSelectorProps) {
+export default function YearRangeSelector({ yearStart, yearEnd, min, max, onStartChange, onEndChange }: YearRangeSelectorProps) {
   const tx = useT();
-  function handleStartInput(v: string) {
-    const num = Number(v);
-    if (!isNaN(num) && num >= 1) onStartChange(num);
-  }
-
-  function handleEndInput(v: string) {
-    const num = Number(v);
-    if (!isNaN(num) && num >= 1) onEndChange(num);
-  }
+  const top = Math.max(max, min + 1);
+  const clamp = (year: number) => Math.max(min, Math.min(top, year));
+  const from = clamp(yearStart);
+  const to = clamp(yearEnd);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <Label className="gap-1.5">
         <CalendarRange className="size-4 text-primary" />
         {tx("Megjelenési évek")}
+        <span className="ml-auto text-base font-black text-primary tabular-nums">{yearStart}–{yearEnd}</span>
       </Label>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">{tx("Ettől")}</span>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              onClick={() => onStartChange(Math.max(1, (yearStart ?? 1) - 1))}
-              aria-label={tx("Kezdő év csökkentése")}
-            >
-              <Minus size={16} />
-            </Button>
-
-            <Input
-              type="number"
-              placeholder="START"
-              value={yearStart ?? ""}
-              onChange={(e) => handleStartInput(e.target.value)}
-              className="text-center font-bold tabular-nums"
-            />
-
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              onClick={() => onStartChange((yearStart ?? 1) + 1)}
-              aria-label={tx("Kezdő év növelése")}
-            >
-              <Plus size={16} />
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">{tx("Eddig")}</span>
-          <div className="flex items-center gap-1.5">
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              onClick={() => onEndChange(Math.max(1, (yearEnd ?? 1) - 1))}
-              aria-label={tx("Záró év csökkentése")}
-            >
-              <Minus size={16} />
-            </Button>
-
-            <Input
-              type="number"
-              placeholder="END"
-              value={yearEnd ?? ""}
-              onChange={(e) => handleEndInput(e.target.value)}
-              className="text-center font-bold tabular-nums"
-            />
-
-            <Button type="button" size="icon" variant="outline" onClick={() => onEndChange((yearEnd ?? 1) + 1)} aria-label={tx("Záró év növelése")}>
-              <Plus size={16} />
-            </Button>
-          </div>
-        </div>
-      </div>
+      <Slider
+        value={[from, to]}
+        min={min}
+        max={top}
+        labels={[tx("Ettől"), tx("Eddig")]}
+        disabled={min >= max}
+        // Only the handle that moved is reported, so a saved preset keeps its out-of-range end.
+        onValueChange={([start, end]) => {
+          if (start !== from) onStartChange(start);
+          if (end !== to) onEndChange(end);
+        }}
+        className="px-1"
+      />
+      <p aria-hidden className="flex justify-between text-xs font-semibold text-muted-foreground tabular-nums">
+        <span>{min}</span>
+        <span>{top}</span>
+      </p>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { handleSchema } from "./handle";
 
 export const exportFileName = "music-game-adataim.json";
 export const avatarSchema = z.enum(["primary", "secondary", "accent"]);
+export const iconChoices = ["🎸", "🎤", "🎧", "🎹", "🥁", "🎺", "🎻", "🪩", "💿", "📻", "🌷", "🌸", "🦋", "🌙", "⭐", "✨", "🔥", "💖", "🌈", "🍓", "🐱", "🦊", "🐼", "🦄"] as const;
+export const iconMax = 3;
 // A trailing or doubled comma in the form leaves empty entries: they are dropped, not refused.
 const tags = z.array(z.string().trim().max(64, msg("Egy bejegyzés legfeljebb 64 karakter lehet.")))
   .max(100, msg("Legfeljebb 100 bejegyzés adható meg.")).transform(list => list.filter(Boolean));
@@ -17,6 +19,7 @@ export const profileSchema = z.object({
   name: playerName,
   handle: handleSchema.optional(),
   avatar: avatarSchema,
+  icons: z.array(z.enum(iconChoices)).max(iconMax).default([]),
   genres: tags,
   eras: tags,
 });

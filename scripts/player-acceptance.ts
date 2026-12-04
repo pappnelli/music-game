@@ -19,6 +19,7 @@ import { testPartyRoom } from "./party-room-acceptance";
 import { checkProfileHistory, readHistory, testHostedHistory } from "./history-acceptance";
 import * as XLSX from "xlsx";
 import { pushEnv, testLanguageAndPush } from "./language-push-acceptance";
+import { choose } from "./ui-helpers";
 
 async function main() {
   const url = new URL(process.env.TEST_DATABASE_URL ?? "");
@@ -60,7 +61,7 @@ async function main() {
   async function verify(page: Page, email: string, purpose: "register" | "login" | "recover") {
     mailbox.delete(email);
     await page.goto(base + "/profil");
-    await page.getByLabel("Fiókművelet").selectOption(purpose);
+    await choose(page.getByLabel("Fiókművelet"), purpose);
     await page.getByLabel("Privát e-mail-cím").fill(email);
     if (purpose === "register") {
       await page.getByLabel("Játékosnév").fill("Lemez-" + randomUUID().slice(0, 12));
@@ -82,7 +83,7 @@ async function main() {
       await page.getByText("Az új jelszó elkészült. Most már bejelentkezhetsz.").waitFor();
       await post(page.context(), "jatekos-auth/reset-password", { token, newPassword: recoveredPassword }, 400);
     }
-    await page.getByLabel("Fiókművelet").selectOption("login");
+    await choose(page.getByLabel("Fiókművelet"), "login");
     await page.getByLabel("Privát e-mail-cím").fill(email);
     await page.getByLabel("Jelszó", { exact: true }).fill(purpose === "register" ? password : recoveredPassword);
     await page.getByRole("button", { name: "Bejelentkezés", exact: true }).click();
@@ -216,13 +217,12 @@ async function main() {
       await setup.getByRole("textbox", { name: "Új csapat neve" }).fill(team);
       await setup.getByRole("button", { name: "Csapat hozzáadása" }).click();
     }
-    await setup.getByText("Mentett partibeállítások", { exact: true }).click();
+    await setup.getByRole("button", { name: "Mentés", exact: true }).click();
     await setup.getByLabel("Beállítás neve").fill("Péntek este");
     await setup.getByRole("button", { name: "Beállítás mentése" }).click();
     await setup.getByText("Partibeállítás mentve.").waitFor();
     await setup.reload();
-    await setup.getByText("Mentett partibeállítások", { exact: true }).click();
-    await setup.getByRole("button", { name: "Péntek este betöltése" }).click();
+    await choose(setup.getByRole("combobox", { name: "Mentett partibeállítások" }), "Péntek este");
     await setup.getByText("Betöltött beállítás · Péntek este").waitFor();
     const savedHome = await (await owner.request.get(base + "/api/player")).json();
     assert.deepEqual(savedHome.presets[0].rules.teams.map((t: {name: string}) => t.name), ["Nap", "Hold"]);
@@ -346,6 +346,7 @@ async function main() {
     assert.equal((await (await owner.request.get(base + "/api/player/handle?value=" + handle)).json()).problem, null);
     assert.ok((await post(guest, "friends", { action: "send", target: { handle: "nincs." + suffix } }, 404)).fields.target);
     await b.goto(base + "/profil");
+    await b.getByRole("tab", { name: "Fiók" }).click();
     await b.getByLabel("Nyilvános @azonosító").fill(handle);
     await b.getByText("Ez az azonosító már foglalt.").waitFor();
     assert.equal(await b.getByRole("button", { name: "Profil mentése" }).isDisabled(), true);
@@ -363,9 +364,10 @@ async function main() {
     assert.equal((await post(guest, "player/settings", { player: ownerId, settings: chosen })).ok, false);
     await a.goto(base + "/beallitasok");
     await a.getByText(/a játékprofilodba mentődnek/).waitFor();
-    await a.getByRole("slider").fill("35");
+    await a.getByRole("slider").press("Home");
+    for (let i = 0; i < 7; i++) await a.getByRole("slider").press("ArrowRight");
     for (const name of ["Hangjelzések a játékban", "Animációk csökkentése"]) await a.getByRole("switch", { name }).click();
-    await a.locator("label", { hasText: "Világos" }).click();
+    await a.getByRole("radio", { name: "Világos" }).click();
     const expected = { ...chosen, haptics: true };
     for (let i = 0; i < 40 && JSON.stringify((await readSettings(owner)).settings) === "null"; i++) await delay(100);
     for (let i = 0; i < 40; i++) {
@@ -378,12 +380,12 @@ async function main() {
     const elsewhere = await second.newPage();
     await elsewhere.goto(base + "/beallitasok");
     await elsewhere.locator("html[data-reduce-motion]:not(.dark)").waitFor();
-    assert.equal(await elsewhere.getByRole("slider").inputValue(), "35");
+    assert.equal(await elsewhere.getByRole("slider").getAttribute("aria-valuenow"), "35");
     // A device that already has different settings takes the profile's copy and does not overwrite it.
     await elsewhere.evaluate(value => localStorage.setItem("music-game:settings:v1", value), JSON.stringify({ ...expected, volume: 80 }));
     await elsewhere.reload();
     await elsewhere.getByText(/a játékprofilodba mentődnek/).waitFor();
-    await elsewhere.waitForFunction(() => document.querySelector<HTMLInputElement>("input[type=range]")?.value === "35");
+    await elsewhere.waitForFunction(() => document.querySelector("[role=slider]")?.getAttribute("aria-valuenow") === "35");
     await delay(1500);
     assert.equal((await readSettings(owner)).settings.volume, 35);
     await second.close();
@@ -394,6 +396,7 @@ async function main() {
     assert.equal((await owner.request.post(base + "/api/player/export", { data: {}, headers: { Origin: "http://evil.test" } })).status(), 403);
     await a.goto(base + "/profil");
     const downloading = a.waitForEvent("download");
+    await a.getByRole("tab", { name: "Fiók" }).click();
     await a.getByRole("button", { name: "Adataim letöltése" }).click();
     const download = await downloading;
     assert.equal(download.suggestedFilename(), "music-game-adataim.json");
@@ -438,6 +441,7 @@ async function main() {
     await activeTab.goto(base + "/paklik?id=" + id);
     await activeTab.getByRole("heading", { name: deckName + " II" }).waitFor();
     await a.goto(base + "/profil");
+    await a.getByRole("tab", { name: "Fiók" }).click();
     await a.getByRole("button", { name: "Kijelentkezés", exact: true }).click();
     await a.waitForURL(base + "/paklik");
     await activeTab.getByText("A lista vagy a mentés nem érhető el.").waitFor();

@@ -151,9 +151,9 @@ export default function Token({ team, className, type, size = "default", compact
           } as React.CSSProperties
         }
         className={cn(
-          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center rounded-2xl border-2 border-white/40 text-white transition-all active:cursor-grabbing active:shadow-none active:translate-y-1.5",
+          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center rounded-lg border-2 border-white/40 text-white transition-all active:cursor-grabbing active:shadow-none active:translate-y-1.5",
           compact ? "size-12 sm:size-14" : "size-16 sm:size-18",
-          !isHollow && "[animation:token-float_3s_ease-in-out_infinite]",
+          !isHollow && "animate-float",
           isDragging && "z-10 scale-105 rotate-3",
           isSelected && "z-20 scale-105",
           isHollow && "border-dashed opacity-60 animate-pulse",
@@ -173,10 +173,10 @@ export default function Token({ team, className, type, size = "default", compact
         <span
           aria-hidden
           className={cn(
-            "absolute flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow",
+            "absolute flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
             isGuessingCard ? "bg-accent" : "bg-secondary",
             compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
-            isHollow ? "opacity-50" : "[animation:wiggle_1.4s_ease-in-out_infinite]",
+            isHollow ? "opacity-50" : "animate-wiggle [--anim-duration:1.4s]",
           )}
         >
           <AccentIcon className={cn(compact ? "size-2.5" : "size-3", isStealToken && "fill-current")} strokeWidth={2.5} />
@@ -213,7 +213,7 @@ export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
         } as React.CSSProperties
       }
       className={cn(
-        "relative flex shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-white/40 text-white",
+        "relative flex shrink-0 flex-col items-center justify-center rounded-lg border-2 border-white/40 text-white",
         compact ? "size-12 sm:size-14" : "size-16 sm:size-18",
       )}
     >
@@ -222,7 +222,7 @@ export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
       <span
         aria-hidden
         className={cn(
-          "absolute flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow",
+          "absolute flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
           isGuessingCard ? "bg-accent" : "bg-secondary",
           compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
         )}

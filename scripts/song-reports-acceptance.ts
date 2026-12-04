@@ -19,10 +19,13 @@ export async function testSongReports(browser: Browser, base: string, sql: Sql, 
     const catalogResponse = await player.request.get(base + "/api/songs");
     assert(catalogResponse.ok());
     const genres = new Set<string>((await catalogResponse.json()).flatMap((song: { genres: string[] }) => song.genres));
+    // A phone keeps the music settings in a sheet behind their summary row.
+    await game.getByRole("button", { name: /^Zene/ }).tap();
     await game.getByRole("button", { name: genre, exact: true }).waitFor();
     for (const other of genres) {
       if (other !== genre) await game.getByRole("button", { name: other, exact: true }).tap();
     }
+    await game.getByRole("button", { name: "Kész", exact: true }).tap();
     for (const name of ["Nagyon hosszú csapatnév a mobilos idővonal próbájához", "Második csapat"]) {
       await game.getByLabel("Új csapat neve").fill(name);
       await game.getByRole("button", { name: "Csapat hozzáadása" }).tap();

@@ -1,17 +1,16 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
-import AppBackground from "@/components/AppBackground";
-import Disc from "@/components/Disc";
-import ThemeToggle from "@/components/ThemeToggle";
+import AppShell from "@/components/shell/AppShell";
+import { scrollColumn, stagger } from "@/components/layout/split-view";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { reviewDecision, sameRecording, spotifyTrackId, type SongReport } from "@/lib/songReports";
 import { useT } from "@/lib/i18n/client";
+import { cn } from "@/lib/utils";
 
-function ReportRow({ report, resolve }: { report: SongReport; resolve: (id: string, form?: FormData) => Promise<void> }) {
+function ReportRow({ report, index, resolve }: { report: SongReport; index: number; resolve: (id: string, form?: FormData) => Promise<void> }) {
   const tx = useT();
   const { recording, current } = report;
   const canApprove = current && sameRecording(current, recording);
@@ -28,7 +27,7 @@ function ReportRow({ report, resolve }: { report: SongReport; resolve: (id: stri
     finally { setBusy(false); }
   }
   return (
-    <Card className="gap-4 p-5">
+    <Card className="gap-4 p-5 animate-item-in" style={stagger(index)}>
       <div>
         <p className="text-xs font-black uppercase tracking-wide text-primary">{report.kind === "year" ? tx("Hibás évszám") : tx("Hibás dalváltozat")}</p>
         <h2 className="text-lg font-black">{recording.artist} – {recording.title}</h2>
@@ -104,14 +103,9 @@ export default function ReportsClient({ sample }: { sample?: SongReport[] }) {
   }
 
   return (
-    <div className="relative min-h-dvh">
-      <AppBackground />
-      <div className="relative mx-auto grid max-w-3xl gap-5 p-4 sm:p-6">
-        <header className="flex items-center justify-between gap-3">
-          <h1 className="flex items-center gap-2 text-xl font-black"><Disc size={22} spin />{" "}{tx("Backstage · Jelzések")}</h1>
-          <ThemeToggle />
-        </header>
-        <Button variant="outline" className="w-fit" asChild><Link href={sample ? "/demo" : "/backstage"}>{sample ? tx("Vissza a Bemelegítéshez") : tx("Vissza a daltárhoz")}</Link></Button>
+    <AppShell focus fill width="hub" title={tx("Backstage · Jelzések")}
+      back={sample ? "/demo" : "/backstage"} backLabel={sample ? tx("Vissza a Bemelegítéshez") : tx("Vissza a daltárhoz")}>
+      <div className={cn(scrollColumn, "flex flex-col gap-(--page-gap) fit:flex-1")}>
         {sample && <p className="text-sm font-bold">{tx("Bemutató fiktív adatokkal. A döntés csak ezen a képernyőn jelenik meg.")}</p>}
         {notice && <p role="status">{notice}</p>}
         {failed ? (
@@ -120,8 +114,10 @@ export default function ReportsClient({ sample }: { sample?: SongReport[] }) {
             <Button variant="outline" className="w-fit" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>{tx("Újrapróbálás")}</Button>
           </div>
         ) : reports === null ? <p role="status">{tx("Jelzések betöltése…")}</p> : reports.length === 0 ? <p>{tx("Nincs feldolgozásra váró jelzés.")}</p> :
-          reports.map(report => <ReportRow key={report.id} report={report} resolve={resolve} />)}
+          <div className="grid items-start gap-(--page-gap) lg:grid-cols-2 3xl:grid-cols-3">
+            {reports.map((report, index) => <ReportRow key={report.id} report={report} index={index} resolve={resolve} />)}
+          </div>}
       </div>
-    </div>
+    </AppShell>
   );
 }

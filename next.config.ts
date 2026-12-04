@@ -40,6 +40,8 @@ const reportOnly = {
 };
 
 const nextConfig: NextConfig = {
+  // Animates page changes through React's <ViewTransition> (see app/template.tsx).
+  experimental: { viewTransition: true },
   async headers() {
     return [
       { source: "/:path*", headers: [...securityHeaders, reportOnly] },

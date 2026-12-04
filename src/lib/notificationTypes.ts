@@ -1,7 +1,7 @@
 import type { PlayerProfile } from "./playerTypes";
 
 export interface PlayerNotifications {
-  profile: Pick<PlayerProfile, "name" | "avatar"> | null;
+  profile: Pick<PlayerProfile, "name" | "avatar" | "icons"> | null;
   /** Incoming friend requests still waiting for an answer. */
   friendRequests: number;
   /** Music Duels this player has not submitted yet. */

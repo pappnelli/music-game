@@ -1,13 +1,18 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSettings } from "@/lib/settings";
+import { tvModeOn, useSettings } from "@/lib/settings";
 
-/** Mirrors the reduced-motion preference onto <html>, where globals.css picks it up. */
+/** Mirrors the reduced-motion and TV mode preferences onto <html>, where globals.css picks them up. */
 export default function SettingsSync() {
-  const { reduceMotion } = useSettings();
+  const settings = useSettings();
+  const { reduceMotion } = settings;
+  const tv = tvModeOn(settings);
   useEffect(() => {
     document.documentElement.toggleAttribute("data-reduce-motion", reduceMotion);
   }, [reduceMotion]);
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-tv", tv);
+  }, [tv]);
   return null;
 }

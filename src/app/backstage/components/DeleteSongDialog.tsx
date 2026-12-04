@@ -45,14 +45,14 @@ export default function DeleteSongDialog({ song, onClose, onDeleted }: DeleteSon
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-destructive bg-destructive/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--destructive),black_25%)]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-destructive bg-destructive/10 shadow-press-sm shadow-destructive-deep">
               <Trash2 className="size-4 text-destructive" />
             </span>
             {tx("Dal törlése")}
           </DialogTitle>
         </DialogHeader>
 
-        <p className="text-sm font-medium text-muted-foreground">
+        <p className="text-sm font-semibold text-muted-foreground">
           {tx("Biztosan törlöd a katalógusból ezt a dalt? „{0}” – {1}. A törlés nem vonható vissza.", { "0": song.title, "1": song.artist })}
         </p>
 

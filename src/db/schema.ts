@@ -50,6 +50,8 @@ export const players = pgTable("players", {
   // Public and unique; the default only covers rows created without choosing one.
   handle: text().notNull().default(sql`'jatekos.' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)`),
   avatar: text().notNull().default("primary"),
+  /** Emoji shown on the avatar disc, in the order the player picked them. */
+  icons: text().array().notNull().default([]),
   genres: text().array().notNull().default([]),
   eras: text().array().notNull().default([]),
   // E-mail notification switches. The defaults match the behaviour before they existed.

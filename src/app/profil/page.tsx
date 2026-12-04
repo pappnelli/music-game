@@ -15,7 +15,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const tx = await getT();
   if (process.env.ENABLE_PLAYER_PROFILES === "false") notFound();
   const { token, error } = await searchParams;
-  return <AppShell title={tx("Játékprofil")}>
+  return <AppShell title={tx("Játékprofil")} width="hub" fill>
     <PlayerProfileForm resetToken={typeof token === "string" && /^[\w-]{16,128}$/.test(token) ? token : undefined}
       invalidLink={error === "INVALID_TOKEN"} googleFailed={!!error && error !== "INVALID_TOKEN"} google={googleConfigured()} mail={playerMailConfigured()} />
   </AppShell>;

@@ -4,30 +4,34 @@ import * as React from "react"
 import { Checkbox as CheckboxPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
-import { CheckIcon } from "lucide-react"
 
-function Checkbox({
-  className,
-  ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer relative flex size-5 shrink-0 items-center justify-center rounded-md border-2 border-input transition-colors outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary",
+        "peer relative flex size-6 shrink-0 items-center justify-center rounded-sm border-2 border-border bg-input outline-none transition-[background-color,border-color,box-shadow,scale] duration-200 ease-pop after:absolute after:-inset-2.5 hover:border-primary/60 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:ring-4 data-[state=checked]:ring-primary/20",
         className
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
-      >
-        <CheckIcon
-        />
+      <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="grid place-content-center">
+        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M4.5 12.5 10 18 19.5 6.5" pathLength={1} className="animate-draw [stroke-dasharray:1]" />
+        </svg>
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )
 }
 
-export { Checkbox }
+/** A checkbox with its sentence: the whole row is the touch target. */
+function CheckboxField({ className, children, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+  return (
+    <label className={cn("flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold has-disabled:cursor-not-allowed", className)}>
+      <Checkbox {...props} />
+      <span>{children}</span>
+    </label>
+  )
+}
+
+export { Checkbox, CheckboxField }

@@ -1,0 +1,1 @@
+ALTER TABLE "players" ADD COLUMN "icons" text[] DEFAULT '{}' NOT NULL;

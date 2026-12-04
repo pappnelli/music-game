@@ -3,15 +3,18 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
-import { BellRing, Languages, Monitor, Moon, Sparkles, Sun, Vibrate, Volume2 } from "lucide-react";
+import { BellRing, Languages, Monitor, Moon, Sparkles, Sun, Tv, Vibrate, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { scrollColumn, stagger } from "@/components/layout/split-view";
+import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Slider } from "@/components/ui/slider";
 import { haptic } from "@/lib/device";
 import { useProfileSync } from "@/lib/profileSyncState";
 import { playSound } from "@/lib/sounds";
-import { updateSettings, useSettings } from "@/lib/settings";
-import { cn } from "@/lib/utils";
+import { tvModeOn, updateSettings, useSettings } from "@/lib/settings";
 import { chooseLocale, useLocale, useT } from "@/lib/i18n/client";
 import { localeNames, locales, msg } from "@/lib/i18n/core";
 
@@ -61,50 +64,47 @@ export default function SettingsForm() {
 
   if (!mounted) return <p role="status">{tx("Beállítások betöltése…")}</p>;
 
+  const column = "flex min-w-0 flex-col gap-(--page-gap) animate-item-in";
+
   return (
-    <>
+    <div className={cn(scrollColumn, "flex flex-col gap-(--page-gap) fit:flex-1")}>
       <p role="status" className="text-sm font-semibold text-muted-foreground">
         {tx(where[sync])}
         {sync === "guest" && <> <Link href="/profil" className="text-primary underline underline-offset-4">{tx("Játékprofillal")}</Link>{" "}{tx("több eszközön is megmaradnak.")}</>}
       </p>
 
+      <div className="grid items-start gap-(--page-gap) md:grid-cols-2 lg:grid-cols-3">
+      <div className={column} style={stagger(0)}>
       <Section title={tx("Nyelv")} icon={Languages}>
-        <div role="radiogroup" aria-label={tx("Nyelv")} className="grid grid-cols-2 gap-2">
-          {locales.map(value => (
-            <label key={value} lang={value} className={cn(
-              "flex min-h-12 cursor-pointer items-center justify-center rounded-[1.1rem] border-2 p-2 text-sm font-bold has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-              locale === value ? "border-primary bg-primary/10" : "border-border bg-muted/30")}>
-              <input type="radio" name="language" value={value} checked={locale === value} onChange={() => chooseLocale(value)} className="sr-only" />
-              {localeNames[value]}
-            </label>
-          ))}
-        </div>
+        <SegmentedControl label={tx("Nyelv")} value={locale} onValueChange={chooseLocale}
+          options={locales.map(value => ({ value, label: localeNames[value], lang: value }))} />
         <p className="text-sm text-muted-foreground">{tx("A felület és az e-mailek nyelve.")}</p>
       </Section>
 
       <Section title={tx("Téma")} icon={Sun}>
-        <div role="radiogroup" aria-label={tx("Téma")} className="grid grid-cols-3 gap-2">
-          {themes.map(({ value, label, icon: Icon }) => (
-            <label key={value} className={cn(
-              "flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.1rem] border-2 p-2 text-sm font-bold has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-              theme === value ? "border-primary bg-primary/10" : "border-border bg-muted/30")}>
-              <input type="radio" name="theme" value={value} checked={theme === value} onChange={() => setTheme(value)} className="sr-only" />
-              <Icon className="size-5" aria-hidden />
-              {tx(label)}
-            </label>
-          ))}
-        </div>
+        <SegmentedControl label={tx("Téma")} value={theme} onValueChange={setTheme}
+          options={themes.map(({ value, label, icon: Icon }) => ({ value, label: tx(label), icon: <Icon className="lg:max-2xl:hidden tv:hidden" aria-hidden /> }))} />
       </Section>
 
+      <Section title={tx("TV mód")} icon={Tv}>
+        <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
+          {tx("Nagyobb felület tévéhez")}
+          <Switch checked={tvModeOn(settings)} onCheckedChange={tvMode => updateSettings({ tvMode })} />
+        </label>
+        <p className="text-sm text-muted-foreground">{tx("Nagyobb betűk és gombok, hogy a szoba másik végéből is jól látszódjanak. Csak ezen az eszközön érvényes.")}</p>
+      </Section>
+
+      </div>
+
+      <div className={column} style={stagger(1)}>
       <Section title={tx("Hangerő")} icon={Volume2}>
         {volumeControl ? (
           <>
-            <label className="grid gap-2 text-sm font-bold">
-              <span className="flex justify-between"><span>{tx("Lejátszás hangereje")}</span><span>{settings.volume}%</span></span>
-              <input type="range" min={0} max={100} step={5} value={settings.volume}
-                onChange={event => updateSettings({ volume: Number(event.target.value) })}
-                className="h-11 w-full cursor-pointer accent-primary" />
-            </label>
+            <div className="grid gap-1 text-sm font-bold">
+              <span className="flex justify-between"><span>{tx("Lejátszás hangereje")}</span><span className="tabular-nums">{settings.volume}%</span></span>
+              <Slider labels={[tx("Lejátszás hangereje")]} step={5} value={[settings.volume]} format={volume => volume + "%"}
+                onValueChange={([volume]) => updateSettings({ volume })} />
+            </div>
             <p className="text-sm text-muted-foreground">{tx("A beépített hangrészletekre és az appban működő Spotify-lejátszóra hat. A Spotify appban megnyitott dal hangerejét ott állíthatod.")}</p>
           </>
         ) : (
@@ -124,6 +124,9 @@ export default function SettingsForm() {
         </div>
       </Section>
 
+      </div>
+
+      <div className={column} style={stagger(2)}>
       <Section title={tx("Rezgés")} icon={Vibrate}>
         {vibration ? (
           <>
@@ -145,6 +148,8 @@ export default function SettingsForm() {
         </label>
         <p className="text-sm text-muted-foreground">{tx("Leállítja a lebegő és forgó elemeket és az átmeneteket. Ha az eszközödön be van kapcsolva a csökkentett mozgás, a díszítő animációk e kapcsoló nélkül is leállnak.")}</p>
       </Section>
-    </>
+      </div>
+      </div>
+    </div>
   );
 }

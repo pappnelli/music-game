@@ -22,7 +22,7 @@ export default async function MusicDuelPage({ searchParams }: {
   if (!duelsEnabled()) notFound();
   const { id, barat } = await searchParams;
   const duel = typeof id === "string";
-  return <AppShell title={tx("Zenepárbaj")} help="duel" back={duel ? "/zeneparbaj" : "/"} backLabel={duel ? tx("Vissza a párbajaimhoz") : tx("Vissza a főoldalra")}>
+  return <AppShell title={tx("Zenepárbaj")} help="duel" width="wide" back={duel ? "/zeneparbaj" : "/"} backLabel={duel ? tx("Vissza a párbajaimhoz") : tx("Vissza a főoldalra")}>
     {duel ? <DuelGame key={id} id={id} /> : <DuelLobby friend={typeof barat === "string" ? barat : ""} />}
   </AppShell>;
 }

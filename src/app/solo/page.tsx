@@ -14,7 +14,7 @@ export function generateMetadata() {
 export default async function SoloPage() {
   const tx = await getT();
   return (
-    <AppShell title={tx("Szóló")} help="solo" back="/" backLabel={tx("Vissza a főoldalra")}>
+    <AppShell title={tx("Szóló")} help="solo" width="wide" back="/" backLabel={tx("Vissza a főoldalra")}>
       <SoloClient catalogEnabled={process.env.ENABLE_SOLO_SPOTIFY_CATALOG === "true"} />
     </AppShell>
   );

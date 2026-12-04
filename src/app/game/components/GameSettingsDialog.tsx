@@ -76,70 +76,85 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
     onClose();
   };
 
+  // The ends of the year slider: what the party's list holds. A game started from a private list
+  // keeps no catalogue in the browser, so its remaining songs stand in.
+  const years = (gameState.catalog.length ? gameState.catalog : gameState.songs).map(song => Number(song.year)).filter(Boolean);
+  const minYear = years.length ? Math.min(...years) : gameState.yearStart;
+  const maxYear = years.length ? Math.max(...years) : gameState.yearEnd;
+
   const contentRef = useRef<HTMLDivElement>(null);
   const fadeStyle = useEdgeFadeStyle(contentRef, "y");
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent ref={contentRef} style={fadeStyle} className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      {/* The title and the save button stay put; only what is between them may scroll. */}
+      <DialogContent className="flex max-h-[92dvh] flex-col sm:max-w-2xl lg:max-w-5xl">
+        <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--primary),black_25%)]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-press-sm shadow-primary-deep">
               <Settings className="size-4 text-primary" />
             </span>
             {tx("Játékbeállítások")}
           </DialogTitle>
         </DialogHeader>
 
-        {/* Two boxed columns, same as Setup -- each is one panel holding its fields flat, not a
-            stack of per-field cards (box-unification rule: a bordered panel is the only box a
-            screen needs). Stacks to one column below sm. */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Card className="gap-4 p-4">
-            <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
-              <ListMusic className="size-4 text-primary" />
-              {tx("Zenei beállítások")}
-            </h3>
+        {/* Two panels, like Setup. Stacks to one column below sm. */}
+        <div ref={contentRef} style={fadeStyle} className="min-h-0 overflow-y-auto pb-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Card className="gap-4 p-4 lg:col-span-2">
+              <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
+                <ListMusic className="size-4 text-primary" />
+                {tx("Zenei beállítások")}
+              </h3>
 
-            <GenreSelector
-              genres={gameState.genres}
-              selected={localSettings.selectedGenres}
-              onChange={(list) => setLocalSettings((s) => ({ ...s, selectedGenres: list }))}
-            />
+              <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-5">
+                <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
+                  <GenreSelector
+                    genres={gameState.genres}
+                    selected={localSettings.selectedGenres}
+                    onChange={(list) => setLocalSettings((s) => ({ ...s, selectedGenres: list }))}
+                  />
+                </div>
 
-            <YearRangeSelector
-              yearStart={localSettings.yearStart}
-              yearEnd={localSettings.yearEnd}
-              onStartChange={(v) => setLocalSettings((s) => ({ ...s, yearStart: v }))}
-              onEndChange={(v) => setLocalSettings((s) => ({ ...s, yearEnd: v }))}
-            />
+                <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3">
+                  <YearRangeSelector
+                    yearStart={localSettings.yearStart}
+                    yearEnd={localSettings.yearEnd}
+                    min={minYear}
+                    max={maxYear}
+                    onStartChange={(v) => setLocalSettings((s) => ({ ...s, yearStart: v }))}
+                    onEndChange={(v) => setLocalSettings((s) => ({ ...s, yearEnd: v }))}
+                  />
 
-            <SongsPerYearSelector value={localSettings.songsPerYear} onChange={(v) => setLocalSettings((s) => ({ ...s, songsPerYear: v }))} />
-          </Card>
+                  <SongsPerYearSelector value={localSettings.songsPerYear} onChange={(v) => setLocalSettings((s) => ({ ...s, songsPerYear: v }))} />
 
-          <Card className="gap-4 p-4">
-            <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
-              <Sliders className="size-4 text-secondary" />
-              {tx("Játékszabályok")}
-            </h3>
+                  <MusicModeSelector
+                    value={localSettings.musicMode}
+                    onChange={(mode) => setLocalSettings((s) => ({ ...s, musicMode: mode }))}
+                    isSpotifyLoggedIn={isSpotifyLoggedIn}
+                    signIn={signIn}
+                  />
+                </div>
+              </div>
+            </Card>
 
-            <WinnerCardsSelector value={localSettings.winCondition} onChange={(v) => setLocalSettings((s) => ({ ...s, winCondition: v }))} />
+            <Card className="gap-4 p-4">
+              <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
+                <Sliders className="size-4 text-secondary" />
+                {tx("Játékszabályok")}
+              </h3>
 
-            <FinalRoundRuleSelector
-              value={localSettings.finalRoundRule}
-              onChange={(v) => setLocalSettings((s) => ({ ...s, finalRoundRule: v }))}
-            />
+              <WinnerCardsSelector value={localSettings.winCondition} onChange={(v) => setLocalSettings((s) => ({ ...s, winCondition: v }))} />
 
-            <MusicModeSelector
-              value={localSettings.musicMode}
-              onChange={(mode) => setLocalSettings((s) => ({ ...s, musicMode: mode }))}
-              isSpotifyLoggedIn={isSpotifyLoggedIn}
-              signIn={signIn}
-            />
-          </Card>
+              <FinalRoundRuleSelector
+                value={localSettings.finalRoundRule}
+                onChange={(v) => setLocalSettings((s) => ({ ...s, finalRoundRule: v }))}
+              />
+            </Card>
+          </div>
         </div>
 
-        <DialogFooter className="flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <DialogFooter className="shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
           {isSaveDisabled && <p className="text-right text-xs font-semibold text-secondary">{missingRequirements[0]}</p>}
 
           <div className="flex justify-end gap-2">

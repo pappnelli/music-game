@@ -17,5 +17,5 @@ export function generateMetadata() {
 export default async function FriendsPage() {
   const tx = await getT();
   if (!friendsEnabled()) notFound();
-  return <AppShell title={tx("Barátok")}><FriendsClient showDuels={duelsEnabled()} /></AppShell>;
+  return <AppShell title={tx("Barátok")} width="hub" fill><FriendsClient showDuels={duelsEnabled()} /></AppShell>;
 }

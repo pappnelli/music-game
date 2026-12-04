@@ -36,12 +36,12 @@ export function isFriendOf(player: string, other: SQLWrapper) {
 }
 
 export async function listFriends(tx: Transaction, player: string): Promise<FriendsView> {
-  const rows = await tx.select({ id: players.id, name: players.name, handle: players.handle, avatar: players.avatar, pair: friendPairs })
+  const rows = await tx.select({ id: players.id, name: players.name, handle: players.handle, avatar: players.avatar, icons: players.icons, pair: friendPairs })
     .from(friendPairs).innerJoin(players, eq(players.id, sql`case when ${friendPairs.first} = ${player} then ${friendPairs.second} else ${friendPairs.first} end`))
     .where(or(eq(friendPairs.first, player), eq(friendPairs.second, player))).orderBy(asc(players.name));
   const view: FriendsView = { incoming: [], outgoing: [], friends: [], blocked: [] };
-  for (const { id, name, handle, avatar, pair } of rows) {
-    const other = { id, name, handle, avatar: avatar as Friend["avatar"] };
+  for (const { id, name, handle, avatar, icons, pair } of rows) {
+    const other = { id, name, handle, avatar: avatar as Friend["avatar"], icons };
     if (pair.first === player ? pair.firstBlocked : pair.secondBlocked) view.blocked.push(other);
     else if (isBlocked(pair)) continue;
     else if (pair.accepted) view.friends.push(other);

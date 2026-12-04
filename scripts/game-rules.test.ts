@@ -8,7 +8,7 @@ import gameReducer, {
 import { advanceSolo, guessSolo, skipSoloSong, startSolo } from "../src/lib/soloGame";
 import { isCorrectPosition } from "../src/lib/timelinePosition";
 import { demoSongs } from "../src/lib/warmupDeck";
-import { parseSettings, defaultSettings } from "../src/lib/settings";
+import { parseSettings, defaultSettings, isTvBrowser } from "../src/lib/settings";
 import { shortcutFor } from "../src/lib/shortcuts";
 import { decadeLabel, playerStats } from "../src/lib/playerStats";
 import { newResult, type HistoryEntry } from "../src/lib/historyTypes";
@@ -180,7 +180,10 @@ test("a save from before undo loads without history and never inherits another g
 test("stored settings fall back safely and shortcuts map to their buttons", () => {
   assert.deepEqual(parseSettings(null), defaultSettings);
   assert.deepEqual(parseSettings("not json"), defaultSettings);
-  assert.deepEqual(parseSettings('{"volume":250,"haptics":"no","reduceMotion":true}'), { volume: 100, haptics: true, reduceMotion: true, soundEffects: true });
+  assert.deepEqual(parseSettings('{"volume":250,"haptics":"no","reduceMotion":true}'), { volume: 100, haptics: true, reduceMotion: true, soundEffects: true, tvMode: null });
+  assert.equal(parseSettings('{"tvMode":true}').tvMode, true);
+  assert.equal(isTvBrowser("Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36"), true);
+  assert.equal(isTvBrowser("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140 Safari/537.36"), false);
   assert.equal(parseSettings('{"soundEffects":false}').soundEffects, false);
   assert.deepEqual([" ", "Enter", "n", "N", "u", "?", "x"].map(shortcutFor), ["play", "reveal", "next", "next", "undo", "help", null]);
 });

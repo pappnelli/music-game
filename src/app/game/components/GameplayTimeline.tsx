@@ -1,8 +1,8 @@
-import { Song, Team, TokenPlacement } from "@/lib/store/gameSlice";
-import { Active, useDroppable } from "@dnd-kit/core";
+import Timeline from "@/components/timeline/Timeline";
+import { Team, TokenPlacement } from "@/lib/store/gameSlice";
+import { Active } from "@dnd-kit/core";
 import { useSelector } from "react-redux";
 import { SelectedCard, SelectedToken } from "../GameClient";
-import TimelineItem from "./gameplaytimeline/TimelineItem";
 import TimelineSlot from "./gameplaytimeline/TimelineSlot";
 
 interface GameState {
@@ -39,64 +39,33 @@ export default function GameplayTimeline({
   onSlotHover,
 }: GameplayTimelineProps) {
   const teams = useSelector((state: GameState) => state.game.teams ?? []);
-
+  const cardPosition = useSelector((state: GameState) => state.game.cardPosition);
   const targetTeam = teams.find((t) => t.id === teamId);
-
-  const cards = targetTeam?.cards ?? [];
-  const sortedCards = [...cards].sort((a, b) => a.year - b.year);
-
-  const { setNodeRef: setFirstSlotRef, isOver: isFirstOver } = useDroppable({
-    id: "slot-0",
-    data: { type: "slot", index: 0 },
-  });
-
-  const railColor = targetTeam?.color ?? "var(--border)";
+  const cards = [...(targetTeam?.cards ?? [])].sort((a, b) => a.year - b.year);
 
   return (
-    <div className="relative flex h-full w-full min-w-max items-stretch px-4">
-      {/* The rail tints to the current team's color, same as the big-timeline treatment on the
-          Teams status panel and Final standings -- it's their timeline, so it reads as theirs. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-4 top-1/2 h-1 -translate-y-1/2 rounded-full"
-        style={{
-          background: `color-mix(in oklch, ${railColor}, transparent 25%)`,
-          boxShadow: `0 2px 0 0 color-mix(in oklch, ${railColor}, black 30%)`,
-        }}
-      />
-
-      <TimelineSlot
-        index={0}
-        isOver={isFirstOver}
-        active={active}
-        ref={setFirstSlotRef}
-        selectedToken={selectedToken}
-        selectedCard={selectedCard}
-        isHovered={hoveredSlotIndex === 0}
-        onTokenClick={onTokenClick}
-        onCardClick={onCardClick}
-        onSlotClick={onSlotClick}
-        onSlotHover={onSlotHover}
-      />
-
-      {sortedCards.map((song: Song, i: number) => {
-        const slotIndex = i + 1;
-        return (
-          <TimelineItem
-            key={song.id}
-            song={song}
-            index={slotIndex}
-            active={active}
-            selectedToken={selectedToken}
-            selectedCard={selectedCard}
-            isHovered={hoveredSlotIndex === slotIndex}
-            onTokenClick={onTokenClick}
-            onCardClick={onCardClick}
-            onSlotClick={onSlotClick}
-            onSlotHover={onSlotHover}
-          />
-        );
-      })}
-    </div>
+    <Timeline
+      // A new team means a new row: its cards pop in together.
+      key={teamId}
+      cards={cards}
+      enlarge
+      edgeScroll={active !== null}
+      color={targetTeam?.color ?? "var(--border)"}
+      focus={cardPosition === null ? null : `slot-${cardPosition}`}
+      slot={(index) => (
+        <TimelineSlot
+          key={`slot-${index}`}
+          index={index}
+          active={active}
+          selectedToken={selectedToken}
+          selectedCard={selectedCard}
+          isHovered={hoveredSlotIndex === index}
+          onTokenClick={onTokenClick}
+          onCardClick={onCardClick}
+          onSlotClick={onSlotClick}
+          onSlotHover={onSlotHover}
+        />
+      )}
+    />
   );
 }

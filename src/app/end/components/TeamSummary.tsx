@@ -1,101 +1,83 @@
 "use client";
 
-import SongCard from "@/app/game/components/gameplaytimeline/SongCard";
 import { TeamDisc } from "@/components/Disc";
+import Timeline from "@/components/timeline/Timeline";
 import { Card } from "@/components/ui/card";
-import { Song, Team } from "@/lib/store/gameSlice";
+import { CountUp, Progress, StatTile } from "@/components/ui/stat-tile";
+import { describeScore } from "@/lib/gameResults";
+import type { Team } from "@/lib/store/gameSlice";
+import { useAppSelector } from "@/lib/store/hooks";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { cn } from "@/lib/utils";
-import { Coins, DiscAlbum, ListOrdered, Medal } from "lucide-react";
+import { Coins, DiscAlbum, ListOrdered, Medal, Repeat } from "lucide-react";
 import { useRef } from "react";
 import { useT } from "@/lib/i18n/client";
+import { placeOf, ranked } from "./Podium";
 
-interface TeamSummaryProps {
-  teams: Team[];
-}
-
-export default function TeamSummary({ teams }: TeamSummaryProps) {
+export default function TeamSummary({ teams, winnerIds }: { teams: Team[]; winnerIds: string[] }) {
   const tx = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const listFadeStyle = useEdgeFadeStyle(listRef, "y");
-  const rankedTeams = [...teams].sort((a, b) => b.cards.length - a.cards.length);
+  const completedRounds = useAppSelector(state => state.game.completedRounds);
+  const won = teams.reduce((sum, team) => sum + Math.max(0, team.cards.length - 1), 0);
 
   return (
-    <Card className="gap-3 p-4 sm:p-5 lg:h-full lg:min-h-0">
+    <Card className="shrink-0 gap-3 p-4 sm:p-5 fit:h-full fit:min-h-0 fit:shrink">
       <h2 className="flex shrink-0 items-center gap-2 text-sm font-black tracking-wide text-foreground uppercase">
         <ListOrdered className="size-4 text-primary" />
         {tx("Végeredmény")}
       </h2>
 
-      <div ref={listRef} style={listFadeStyle} className="flex flex-col gap-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-        {rankedTeams.map((team, rank) => (
-          <TeamStandingRow key={team.id} team={team} rank={rank} />
+      <div className="grid shrink-0 grid-cols-2 gap-2">
+        {completedRounds !== undefined && <StatTile label={tx("Lejátszott körök")} value={completedRounds} icon={<Repeat />} />}
+        <StatTile label={tx("Megszerzett kártyák")} value={won} icon={<DiscAlbum />} className={cn(completedRounds === undefined && "col-span-2")} />
+      </div>
+
+      <div ref={listRef} style={listFadeStyle} className="flex flex-col gap-3 pb-1.5 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:pr-1">
+        {ranked(teams, winnerIds).map((team, index) => (
+          <TeamStandingRow key={team.id} team={team} index={index} first={placeOf(team, teams, winnerIds) === 1} />
         ))}
       </div>
     </Card>
   );
 }
 
-interface TeamStandingRowProps {
-  team: Team;
-  rank: number;
-}
-
-function TeamStandingRow({ team, rank }: TeamStandingRowProps) {
-  const cardsRef = useRef<HTMLDivElement>(null);
-  const cardsFadeStyle = useEdgeFadeStyle(cardsRef, "x");
-  const sortedCards = [...(team.cards ?? [])].sort((a, b) => a.year - b.year);
+function TeamStandingRow({ team, index, first }: { team: Team; index: number; first: boolean }) {
+  const tx = useT();
+  const { completedRounds, hitsByTeam, roundsByTeam } = useAppSelector(state => state.game);
+  const cards = [...(team.cards ?? [])].sort((a, b) => a.year - b.year);
+  // Saves from before round counting only know the cards won.
+  const counted = completedRounds !== undefined;
+  const hits = counted ? hitsByTeam?.[team.id] ?? 0 : Math.max(0, team.cards.length - 1);
+  const rounds = counted ? roundsByTeam?.[team.id] ?? 0 : undefined;
 
   return (
-    <div
-      className={cn(
-        "flex flex-col gap-2 rounded-xl border-2 p-3 transition-all [animation:pop-in_0.4s_cubic-bezier(0.34,1.56,0.64,1)_backwards]",
-        rank !== 0 && "border-border bg-muted/30",
-      )}
+    <section
+      className={cn("flex shrink-0 flex-col gap-1.5 rounded-md border-2 p-3 animate-item-in", !first && "border-border bg-muted/30")}
       style={{
-        animationDelay: `${rank * 90}ms`,
-        ...(rank === 0 && team.color
-          ? { borderColor: team.color, boxShadow: `0 4px 0 0 color-mix(in oklch, ${team.color}, black 25%)` }
-          : {}),
+        animationDelay: `${300 + index * 220}ms`,
+        ...(first && team.color ? { borderColor: team.color, boxShadow: `0 4px 0 0 color-mix(in oklch, ${team.color}, black 25%)` } : {}),
       }}
     >
       <div className="flex items-center gap-2">
-        {rank === 0 && <Medal className="size-4 shrink-0 text-secondary [animation:wiggle_2s_ease-in-out_infinite]" />}
+        {first && <Medal className="size-5 shrink-0 text-secondary animate-wiggle" aria-hidden />}
         <TeamDisc team={team} size={30} />
-        <span className={cn("flex-1 truncate text-sm", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
+        <h3 className={cn("min-w-0 flex-1 truncate text-base", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
           {team.name}
-        </span>
-
-        <span className="flex items-center gap-1 text-xs font-bold text-secondary">
-          <Coins className="size-3.5" />
+        </h3>
+        <span className="flex items-center gap-1 text-sm font-bold text-secondary">
+          <Coins className="size-4" aria-hidden />
           {team.tokens}
         </span>
-        <span className="flex items-center gap-1 text-xs font-bold text-primary">
-          <DiscAlbum className="size-3.5" />
-          {team.cards.length}
+        <span className="flex items-center gap-1 text-sm font-bold text-primary">
+          <DiscAlbum className="size-4" aria-hidden />
+          <CountUp value={team.cards.length} />
         </span>
       </div>
-
-      {sortedCards.length > 0 && (
-        <div ref={cardsRef} style={cardsFadeStyle} className="overflow-x-auto pt-6 pb-2.5">
-          <div className="relative flex min-w-max items-center gap-2.5">
-            <span
-              aria-hidden
-              className="pointer-events-none absolute inset-x-2 top-1/2 z-0 h-1 -translate-y-1/2 rounded-full"
-              style={{
-                background: `color-mix(in oklch, ${team.color ?? "var(--border)"}, transparent 25%)`,
-                boxShadow: `0 2px 0 0 color-mix(in oklch, ${team.color ?? "var(--border)"}, black 30%)`,
-              }}
-            />
-            {sortedCards.map((song: Song, i) => (
-              <span key={i} className="relative z-1 shrink-0">
-                <SongCard song={song} size="medium" />
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+      <p className="text-xs font-bold text-muted-foreground">{describeScore(hits, rounds, tx)}</p>
+      {!!rounds && <Progress value={hits} max={rounds} label={tx("Találati arány")} />}
+      {cards.length > 0 && <Timeline size="mini" enlarge fan cards={cards} color={team.color} />}
+    </section>
   );
 }

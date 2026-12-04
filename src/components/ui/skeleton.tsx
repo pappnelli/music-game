@@ -1,14 +1,18 @@
 import { cn } from "@/lib/utils";
 
-/** A muted placeholder bar. Pulses unless the visitor prefers reduced motion. */
+/** A muted placeholder bar with a light sweeping over it. Still under reduced motion. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("rounded-lg bg-muted motion-safe:animate-pulse", className)} />;
+  return (
+    <div aria-hidden className={cn("relative overflow-hidden rounded-lg bg-muted", className)}>
+      <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-primary/20 to-transparent motion-safe:animate-shimmer" />
+    </div>
+  );
 }
 
 /** Placeholder for a loading card with a heading and a few list rows. */
 export function SkeletonCard({ rows = 3, label, className }: { rows?: number; label: string; className?: string }) {
   return (
-    <div role="status" className={cn("grid gap-3 rounded-2xl border border-border bg-card p-5 shadow-[0_6px_0_0_var(--border)]", className)}>
+    <div role="status" className={cn("grid gap-3 rounded-lg border-2 border-border bg-card p-5 shadow-press-lg", className)}>
       <span className="sr-only">{label}</span>
       <Skeleton className="h-4 w-1/3" />
       {Array.from({ length: rows }, (_, i) => (

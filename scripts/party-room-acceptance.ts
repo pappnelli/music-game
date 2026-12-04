@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { Browser, Page } from "playwright-core";
 import type { RoomView } from "../src/lib/roomTypes";
+import { choose } from "./ui-helpers";
 
 export async function testPartyRoom(browser: Browser, base: string) {
   const locale = "hu-HU";
@@ -30,7 +31,7 @@ export async function testPartyRoom(browser: Browser, base: string) {
     for (const [i, page] of [a, b].entries()) {
       await page.goto(url);
       await page.getByLabel("Csapatnév").fill(["Piros", "Kék"][i]);
-      await page.getByLabel("Csapatszín").selectOption(["var(--team-red)", "var(--team-blue)"][i]);
+      await choose(page.getByLabel("Csapatszín"), ["var(--team-red)", "var(--team-blue)"][i]);
       await page.getByRole("button", { name: "Csatlakozás", exact: true }).click();
       await page.getByText("Várakozás a csapatokra").waitFor();
     }
@@ -99,7 +100,7 @@ export async function testPartyRoom(browser: Browser, base: string) {
     const reveal = await read(a);
     assert.ok(reveal.solution);
     assert.equal((await write(a, { action: "withdraw", round, revision: reveal.revision })).status(), 409);
-    await host.getByLabel("Bónusztoken").selectOption(initial.teamId!);
+    await choose(host.getByLabel("Bónusztoken"), initial.teamId!);
     await host.getByRole("button", { name: "Következő kör" }).click();
     await host.getByRole("heading", { name: "2. kör · Kék" }).waitFor();
     const next = await read(host);

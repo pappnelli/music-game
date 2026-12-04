@@ -49,7 +49,7 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-secondary bg-secondary/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--secondary),black_25%)]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-secondary bg-secondary/10 shadow-press-sm shadow-secondary-deep">
               <Pencil className="size-4 text-secondary" />
             </span>
             {tx("Csapat szerkesztése")}

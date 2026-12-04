@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { IconButton } from "@/components/ui/icon-button";
+import VirtualList from "@/components/VirtualList";
+import { Replace, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { Input, Textarea } from "@/components/ui/input";
 import { parsePastedSongs, readSongImport, reviewImport, type ImportMatch, type ImportRow } from "@/lib/deckImport";
 import { loadSongs } from "@/lib/songLoader";
 import { playerApi, messageOf } from "@/lib/playerClient";
@@ -14,11 +19,10 @@ import type { Song } from "@/lib/store/gameSlice";
 import { warmupDeck } from "@/lib/warmupDeck";
 import { useT } from "@/lib/i18n/client";
 import { msg } from "@/lib/i18n/core";
+import { cn } from "@/lib/utils";
 
 type Draft = { name: string; description: string; paste: string; rows: ImportRow[]; selected: Record<number, string>;
   memories?: Record<string, string>; label?: DeckContent["label"] };
-// A long playlist is shown in portions: every row carries inputs and buttons.
-const pageSize = 50;
 const storageKey = "music-game:guest-deck-draft:v1";
 const emptyDraft: Draft = { name: "", description: "", paste: "", rows: [], selected: {} };
 const subscribe = () => () => {};
@@ -64,7 +68,6 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
   const [query, setQuery] = useState("");
   const [replacement, setReplacement] = useState<number | null>(null);
   const [pending, setPending] = useState<ImportRow[] | null>(null);
-  const [shown, setShown] = useState(pageSize);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [attempted, setAttempted] = useState(false);
 
@@ -169,7 +172,7 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
   }
 
   return (
-    <>
+    <div className="grid items-start gap-(--page-gap) 2xl:grid-cols-2">
       <Card className="gap-4 p-5">
         <h2 className="text-xl font-black">{saved ? tx("Lista szerkesztése") : signedIn ? tx("Lista mentése a profilodba") : tx("Vendégpiszkozat")}</h2>
         {!signedIn && <p className="text-sm">{tx("A piszkozat ebben a böngészőben marad. Regisztráció után innen mentheted a listáid közé.")}</p>}
@@ -181,17 +184,19 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
           <Input maxLength={250} value={draft.description} onChange={(event) => update({ ...draft, description: event.target.value })} />
           <FieldError message={descriptionError ? tx(descriptionError.message) : null} />
         </label>
-        <label className="grid gap-1 text-sm font-bold">{tx("Lemezcímke")}
-          <select className="min-h-10 rounded-lg border-2 border-border bg-background" value={draft.label ?? "primary"}
-            onChange={e => update({ ...draft, label: e.target.value as Draft["label"] })}>
-            <option value="primary">{tx("Rózsaszín")}</option><option value="secondary">{tx("Lila")}</option><option value="accent">{tx("Cián")}</option>
-          </select>
-        </label>
-        {importEnabled && <><label className="grid gap-1 text-sm font-bold">{tx("Beillesztett dallista")}
-          <textarea className="min-h-24 rounded-lg border-2 border-border bg-background p-2" maxLength={400000}
+        <Field label={tx("Lemezcímke")}>
+          <Select value={draft.label ?? "primary"} onValueChange={next => update({ ...draft, label: next as Draft["label"] })}
+            options={[
+              { value: "primary", label: tx("Rózsaszín"), color: "var(--primary)" },
+              { value: "secondary", label: tx("Lila"), color: "var(--secondary)" },
+              { value: "accent", label: tx("Cián"), color: "var(--accent)" },
+            ]} />
+        </Field>
+        {importEnabled && <><Field label={tx("Beillesztett dallista")}>
+          <Textarea maxLength={400000}
             placeholder={tx("Előadó – Cím – Év")}
             value={draft.paste} onChange={(event) => update({ ...draft, paste: event.target.value })} />
-        </label>
+        </Field>
         <div className="flex flex-wrap items-end gap-3">
           <Button disabled={reading} onClick={() => preview(parsePastedSongs(draft.paste))}>{tx("Lista ellenőrzése")}</Button>
           <label className="grid min-w-0 gap-1 text-sm font-bold">{tx("CSV vagy XLSX")}
@@ -226,6 +231,10 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
             </div>
           </div>
         )}
+        {attempted && problems.length > 0 && <ul role="alert" className="grid gap-1 text-sm font-bold text-destructive">
+          {problems.map(problem => <li key={problem}>{problem}</li>)}</ul>}
+        {profiles && <Button disabled={saving} onClick={saveDeck}>
+          {saved ? tx("Új verzió mentése") : tx("Mentés a listáim közé")}</Button>}
       </Card>
       <Card className="gap-4 p-5">
         <h2 className="text-xl font-black">{tx("Katalógus és importelőnézet")}</h2>
@@ -254,51 +263,51 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
         {matches.length > 0 && (
           <>
             <p aria-live="polite" className="text-sm font-bold">{tx("{0} sorból {1} játszható, {2} egyeztetendő, {3} ismétlés.", { "0": matches.length, "1": playable, "2": matches.length - playable - duplicates, "3": duplicates })}</p>
-            {matches.length !== playable && <label className="flex items-center gap-2 text-sm font-bold">
-              <input type="checkbox" checked={onlyProblems} onChange={event => { setOnlyProblems(event.target.checked); setShown(pageSize); }} />
+            {matches.length !== playable && <CheckboxField checked={onlyProblems}
+              onCheckedChange={checked => setOnlyProblems(checked === true)}>
               {tx("Csak a javítandó sorok")}
-            </label>}
-            <ol className="grid gap-2">
-              {rows.slice(0, shown).map(({ row, song, issue, candidates, index }) => (
-                <li key={index} className="grid gap-2 rounded-lg border-2 border-border p-3 text-sm">
-                  <span className="font-bold">{row.artist || tx("Ismeretlen előadó")} – {row.title || tx("Hiányzó cím")} {row.year && `(${row.year})`}</span>
-                  <span>{issue ? tx(statuses[issue]) : tx("Biztos találat")}{song && ` · ${song.artist} – ${song.title} (${song.year})`}</span>
-                  {song && !issue && <label>{tx("Személyes emlék a felfedéshez")}
-                    <Input maxLength={500} value={draft.memories?.[song.id] ?? ""} onChange={e => update({
-                      ...draft, memories: { ...draft.memories, [song.id]: e.target.value },
-                    })} /></label>}
-                  {candidates.length > 0 && issue && issue !== "duplicate" && (
-                    <label className="grid gap-1">{tx("Katalógusváltozat")}
-                      <select className="min-h-9 min-w-0 rounded-lg border-2 border-border bg-background px-2"
-                        value={draft.selected[index] ?? ""} onChange={(event) => update({
-                          ...draft, selected: { ...draft.selected, [index]: event.target.value },
-                        })}>
-                        <option value="">{tx("Automatikus egyeztetés")}</option>
-                        {candidates.map((candidate) => (
-                          <option key={candidate.id} value={candidate.id}>{candidate.title} · {candidate.year} {candidate.album && `· ${candidate.album}`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" onClick={() => { setReplacement(index); setQuery(row.artist); }}>{tx("Másik felvétel")}</Button>
-                    <Button variant="ghost" onClick={() => removeRow(index)}>{tx("Sor eltávolítása")}</Button>
+            </CheckboxField>}
+            <VirtualList count={rows.length} label={tx("Katalógus és importelőnézet")} rowClassName="h-34 pb-2 @xl:h-20">
+              {position => {
+                const { row, song, issue, candidates, index } = rows[position];
+                const name = `${row.artist || tx("Ismeretlen előadó")} – ${row.title || tx("Hiányzó cím")}${row.year ? ` (${row.year})` : ""}`;
+                const found = `${issue ? tx(statuses[issue]) : tx("Biztos találat")}${song ? ` · ${song.artist} – ${song.title} (${song.year})` : ""}`;
+                return (
+                  <div className={cn("flex h-full flex-col justify-center gap-1.5 rounded-lg border-2 border-border px-3 text-sm @xl:flex-row @xl:items-center @xl:gap-3", issue && "border-destructive/60")}>
+                    <div className="min-w-0 @xl:w-2/5">
+                      <p className="truncate font-bold" title={name}>{name}</p>
+                      <p className="truncate t-caption" title={found}>{found}</p>
+                    </div>
+                    <div className="flex min-w-0 items-center gap-1 @xl:flex-1">
+                      <div className="min-w-0 flex-1">
+                        {song && !issue && <Input aria-label={tx("Személyes emlék a felfedéshez")} placeholder={tx("Személyes emlék a felfedéshez")}
+                          maxLength={500} value={draft.memories?.[song.id] ?? ""} onChange={e => update({
+                            ...draft, memories: { ...draft.memories, [song.id]: e.target.value },
+                          })} />}
+                        {candidates.length > 0 && issue && issue !== "duplicate" && (
+                          <Select aria-label={tx("Katalógusváltozat")} value={draft.selected[index] ?? ""}
+                            onValueChange={next => update({ ...draft, selected: { ...draft.selected, [index]: next } })}
+                            options={[
+                              { value: "", label: tx("Automatikus egyeztetés") },
+                              ...candidates.map(candidate => ({
+                                value: candidate.id,
+                                label: `${candidate.title} · ${candidate.year}`,
+                                hint: candidate.album || undefined,
+                              })),
+                            ]} />
+                        )}
+                      </div>
+                      <IconButton label={tx("Másik felvétel")} onClick={() => { setReplacement(index); setQuery(row.artist); }}><Replace aria-hidden /></IconButton>
+                      <IconButton label={tx("Sor eltávolítása")} onClick={() => removeRow(index)}><Trash2 aria-hidden /></IconButton>
+                    </div>
                   </div>
-                </li>
-              ))}
-            </ol>
-            {rows.length > shown && <Button variant="outline" className="w-fit" onClick={() => setShown(shown + pageSize * 4)}>
-              {tx("Még {0} sor megjelenítése", { "0": Math.min(pageSize * 4, rows.length - shown) })}</Button>}
+                );
+              }}
+            </VirtualList>
           </>
         )}
       </Card>
-      {attempted && problems.length > 0 && <ul role="alert" className="grid gap-1 text-sm font-bold text-destructive">
-        {problems.map(problem => <li key={problem}>{problem}</li>)}</ul>}
-      {fileError && attempted && <p role="alert" className="text-sm font-bold text-destructive">{fileError}</p>}
-      {profiles && <Button disabled={saving} onClick={saveDeck}>
-        {saved ? tx("Új verzió mentése") : tx("Mentés a listáim közé")}</Button>}
-      <Link className="w-fit text-sm font-bold underline" href="/">{tx("Vissza a főoldalra")}</Link>
-    </>
+    </div>
   );
 }
 

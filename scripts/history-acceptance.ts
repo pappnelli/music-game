@@ -67,8 +67,8 @@ export async function testHostedHistory(browser: Browser, owner: BrowserContext,
 
 export async function checkProfileHistory(page: Page, base: string) {
   await page.goto(base + "/profil");
-  await page.getByRole("heading", { name: "Statisztika és előzmények" }).waitFor();
-  await page.getByRole("list", { name: "Játékelőzmények" }).waitFor();
   await page.getByText("Saját játékok", { exact: true }).waitFor();
+  await page.getByRole("tab", { name: "Előzmények" }).click();
+  await page.getByRole("list", { name: "Játékelőzmények" }).waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "The history fits the viewport");
 }

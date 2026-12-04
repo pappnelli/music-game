@@ -18,7 +18,7 @@ export function GET(request: NextRequest) {
   return playerRequest(request, () => db.transaction(async tx => {
     const id = await identity(tx, request);
     if (!id) return reply(signedOut);
-    const [profile] = await tx.select({ name: players.name, avatar: players.avatar, locale: players.locale }).from(players).where(eq(players.id, id));
+    const [profile] = await tx.select({ name: players.name, avatar: players.avatar, icons: players.icons, locale: players.locale }).from(players).where(eq(players.id, id));
     if (!profile) return reply(signedOut);
     // E-mails go out in the language this player last used.
     const locale = requestLocale(request);
@@ -26,6 +26,6 @@ export function GET(request: NextRequest) {
     const friendRequests = friendsEnabled() ? (await listFriends(tx, id)).incoming.length : 0;
     const duels = duelsEnabled() ? (await listDuels(tx, id)).filter(duel => !duel.result && duel.challenge).length : 0;
     const avatar = profile.avatar as NonNullable<PlayerNotifications["profile"]>["avatar"];
-    return reply({ profile: { name: profile.name, avatar }, friendRequests, duels } satisfies PlayerNotifications);
+    return reply({ profile: { name: profile.name, avatar, icons: profile.icons as NonNullable<PlayerNotifications["profile"]>["icons"] }, friendRequests, duels } satisfies PlayerNotifications);
   }));
 }

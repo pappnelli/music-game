@@ -1,7 +1,6 @@
 "use client";
 
 import { TeamDisc } from "@/components/Disc";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useSpotify } from "@/components/SpotifyPlayerProvider";
 import { RootState } from "@/lib/store";
@@ -12,6 +11,7 @@ import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { Check, Eraser, Eye, LucideIcon, Play, Radio, Shuffle, SkipForward, Trophy, Undo2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { togglePlaybackEvent } from "@/lib/shortcuts";
 import { playSound } from "@/lib/sounds";
@@ -32,18 +32,24 @@ interface ActionTileProps {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  /** The longer name, where the visible one is cut short. */
+  name?: string;
+  shortcut?: string;
 }
 
-function ActionTile({ icon: Icon, label, onClick, disabled }: ActionTileProps) {
+function ActionTile({ icon: Icon, label, onClick, disabled, name, shortcut }: ActionTileProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 border-border bg-card py-2 text-xs font-black tracking-wide text-muted-foreground uppercase shadow-[0_3px_0_0_var(--border)] transition-all hover:border-primary/50 hover:text-primary active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 disabled:shadow-none"
+      aria-label={name}
+      title={name}
+      data-shortcut={shortcut}
+      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md border-2 border-border bg-card px-1 py-1.5 text-center text-[0.7rem] leading-tight font-black text-muted-foreground uppercase outline-none focus-visible:ring-3 focus-visible:ring-ring/60 fit:min-h-14 fit:text-xs shadow-press-sm transition-all hover:border-primary/50 hover:text-primary active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 disabled:shadow-none"
     >
-      <Icon className="size-4" />
-      {label}
+      <Icon className="size-4 shrink-0" />
+      <span className="max-w-full wrap-anywhere">{label}</span>
     </button>
   );
 }
@@ -65,7 +71,6 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
   const actionsRef = useRef<HTMLDivElement>(null);
   const actionsFadeStyle = useEdgeFadeStyle(actionsRef, "y");
   const teamsRef = useRef<HTMLDivElement>(null);
-  const teamsFadeStyle = useEdgeFadeStyle(teamsRef, "y");
 
   const spotifyId = currentSong?.spotifyId?.split("/").pop()?.split("?")[0];
   const accessToken = session?.accessToken;
@@ -137,23 +142,12 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
   const currentIdx = teams.findIndex((t) => t.id === currentTeamId);
   const rotatedTeams = currentIdx >= 0 ? [...teams.slice(currentIdx), ...teams.slice(0, currentIdx)] : teams;
 
-  const undoButton = !showSolution && (
-    <Button
-      type="button"
-      variant="outline"
-      data-shortcut="undo"
-      disabled={!lastStep}
-      onClick={handleUndo}
-      className="h-auto min-h-10 w-full shrink-0 whitespace-normal py-1.5"
-    >
-      <Undo2 className="size-4 shrink-0" />
-      <span>{tx("Visszavonás{0}", { "0": lastStep ? ` · ${tx(lastStep.label)}` : "" })}</span>
-    </Button>
-  );
+  const undoName = tx("Visszavonás{0}", { "0": lastStep ? ` · ${tx(lastStep.label)}` : "" });
+  const playFailed = failedTrack === (spotifyId ?? "missing");
 
   return (
-    <Card className="flex h-full min-h-0 flex-col gap-3 p-3">
-      <h2 className="flex shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase">
+    <Card className="flex min-h-0 flex-col gap-2 p-2 tablet-land:h-full tablet-land:p-3 fit:h-full fit:gap-3">
+      <h2 className="hidden shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase fit:flex">
         {showSolution ? <Trophy className="size-4 text-secondary" /> : <Radio className="size-4 text-primary" />}
         {showSolution ? tx("Bónusztoken") : tx("Kör műveletei")}
       </h2>
@@ -162,7 +156,7 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
         <div
           ref={actionsRef}
           style={actionsFadeStyle}
-          className="flex min-h-0 flex-1 flex-col justify-center gap-3 overflow-x-hidden overflow-y-auto"
+          className="flex min-h-0 flex-col gap-2 overflow-x-hidden pb-1 tablet-land:flex-1 tablet-land:justify-center tablet-land:overflow-y-auto fit:flex-1 fit:justify-center fit:gap-3 fit:overflow-y-auto"
         >
           <Button
             type="button"
@@ -170,31 +164,30 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
             data-shortcut="reveal"
             disabled={cardPosition === null}
             onClick={handleReveal}
-            className="w-full shrink-0"
+            className="w-full shrink-0 tv:h-16 tv:text-lg"
           >
             <Eye className="size-5" />
             {tx("Megfejtés felfedése")}
           </Button>
 
-          <div className="flex shrink-0 items-stretch gap-2 mb-1">
-            <ActionTile icon={Play} label={failedTrack === (spotifyId ?? "missing") ? tx("Újrapróbálás") : tx("Lejátszás")} onClick={handlePlayMusic} disabled={musicMode !== "spotify"} />
+          <div className="grid shrink-0 grid-cols-4 gap-2 tablet-land:grid-cols-2 fit:grid-cols-2">
+            <ActionTile icon={Play} label={playFailed ? tx("Újrapróbálás") : tx("Lejátszás")} onClick={handlePlayMusic} disabled={musicMode !== "spotify"} />
             <ActionTile icon={Shuffle} label={tx("Dalcsere")} onClick={handleDrawNewCard} />
             <ActionTile icon={Eraser} label={tx("Tippek törlése")} onClick={() => dispatch(clearGuesses())} disabled={cardPosition === null && usedTokens.length === 0} />
+            <ActionTile icon={Undo2} label={tx("Visszavonás{0}", { "0": "" })} name={undoName} shortcut="undo" onClick={handleUndo} disabled={!lastStep} />
           </div>
-          {musicMode === "spotify" && failedTrack === (spotifyId ?? "missing") &&
+          {musicMode === "spotify" && playFailed &&
             <p role="alert" className="text-xs">{tx("A hang nem indult el. Próbáld újra, vagy válaszd a dalcserét.")}</p>}
-          {undoButton}
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+        <div className="flex min-h-0 flex-col gap-2 pb-1 tablet-land:flex-1 fit:flex-1 fit:gap-2.5">
           <span className="shrink-0 px-1 text-xs font-semibold text-muted-foreground">{tx("Ki találta el a címet és az előadót?")}</span>
 
           <div
             ref={teamsRef}
-            style={teamsFadeStyle}
-            className="flex min-w-0 flex-1 flex-col gap-1.5 overflow-x-hidden overflow-y-auto pr-0.5"
+            className="flex min-w-0 gap-1.5 overflow-x-auto pb-1 tablet-land:flex-1 tablet-land:flex-col tablet-land:overflow-x-hidden tablet-land:overflow-y-auto fit:flex-1 fit:flex-col fit:overflow-x-hidden fit:overflow-y-auto"
           >
-            {rotatedTeams.map((team, i) => {
+            {rotatedTeams.map((team) => {
               const isSelected = selectedTeamId === team.id;
               return (
                 <button
@@ -212,9 +205,8 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
                       : undefined
                   }
                   className={cn(
-                    "relative flex w-full min-w-0 shrink-0 items-center gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-bold transition-all",
+                    "relative mb-1 flex min-h-11 w-40 shrink-0 items-center gap-2 rounded-md border-2 px-2.5 py-2 text-left text-xs font-bold outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/60 tablet-land:mb-0 tablet-land:w-full fit:mb-0 fit:w-full",
                     !isSelected && "border-border bg-muted/30 opacity-70 hover:opacity-100",
-                    rotatedTeams.length - 1 === i && "mb-1"
                   )}
                 >
                   <TeamDisc team={team} size={22} className="shrink-0" />
@@ -224,7 +216,7 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
                   {isSelected && (
                     <span
                       aria-hidden
-                      className="flex size-4 shrink-0 items-center justify-center rounded-full text-white shadow"
+                      className="flex size-4 shrink-0 animate-pop-in-fast items-center justify-center rounded-full text-white shadow-press-xs shadow-black/25"
                       style={{ backgroundColor: team.color }}
                     >
                       <Check className="size-2.5" strokeWidth={3} />
@@ -235,7 +227,7 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
             })}
           </div>
 
-          <Button type="button" size="lg" data-shortcut="next" onClick={handleNextRound} className="w-full shrink-0">
+          <Button type="button" size="lg" data-shortcut="next" onClick={handleNextRound} className="w-full shrink-0 tv:h-16 tv:text-lg">
             {tx("Következő kör")}
             <SkipForward className="size-5" />
           </Button>

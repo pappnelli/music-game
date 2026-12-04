@@ -20,7 +20,7 @@ export default async function DeckDraftPage({ searchParams }: { searchParams: Pr
   const profiles = process.env.ENABLE_PLAYER_PROFILES !== "false";
   if (!importEnabled && !profiles) notFound();
   const { id } = await searchParams;
-  return <AppShell title={tx("Lejátszási listák")} back={id ? "/paklik" : undefined} backLabel={tx("Vissza a listákhoz")}>
+  return <AppShell title={tx("Lejátszási listák")} back={id ? "/paklik" : undefined} backLabel={tx("Vissza a listákhoz")} width="hub" fill>
     <DeckLibrary profiles={profiles} importEnabled={importEnabled} friends={friendsEnabled()} />
   </AppShell>;
 }

@@ -3,8 +3,7 @@
 import { useState } from "react";
 import ShareResultButton from "@/components/ShareResultButton";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { describeScore, sameDeck } from "@/lib/gameResults";
+import { sameDeck } from "@/lib/gameResults";
 import { messageOf, playerApi, privateKey, saveProgress } from "@/lib/playerClient";
 import { loadSongs } from "@/lib/songLoader";
 import { loadSavedGame, shuffleSongs, startGame, type GameState } from "@/lib/store/gameSlice";
@@ -22,13 +21,8 @@ export default function PartyResultActions() {
   const previousDeck = [...game.usedSongs, ...game.songs];
   const ids = game.deckIds ?? [...new Set(previousDeck.map(song => song.id))];
   if (game.status !== "finished" || !ids.length) return null;
-  const scores = [...game.teams].sort((a, b) => b.cards.length - a.cards.length).map(team => ({
-    name: team.name,
-    cardsWon: Math.max(0, team.cards.length - 1),
-    score: game.completedRounds === undefined
-      ? describeScore(Math.max(0, team.cards.length - 1), undefined, tx)
-      : describeScore(game.hitsByTeam?.[team.id] ?? 0, game.roundsByTeam?.[team.id] ?? 0, tx),
-  }));
+  const scores = [...game.teams].sort((a, b) => b.cards.length - a.cards.length)
+    .map(team => ({ name: team.name, score: tx("{0} szerzett kártya", { "0": Math.max(0, team.cards.length - 1) }) }));
 
   async function rematch() {
     setBusy(true);
@@ -51,15 +45,12 @@ export default function PartyResultActions() {
   }
 
   return (
-    <Card className="gap-3 p-4">
-      <ul className="grid gap-1 text-sm">
-        {scores.map(({ name, score }, index) => <li key={index}><strong>{name}</strong> · {score}</li>)}
-      </ul>
-      <div className="flex flex-wrap gap-3">
+    <div className="flex shrink-0 flex-col gap-2">
+      <div className="flex flex-wrap justify-center gap-3">
         <Button onClick={rematch} disabled={busy}>{tx("Visszavágó ugyanazzal a listával")}</Button>
-        <ShareResultButton scores={scores.map(({ name, cardsWon }) => ({ name, score: tx("{0} szerzett kártya", { "0": cardsWon }) }))} />
+        <ShareResultButton scores={scores} />
       </div>
       {error && <p role="alert">{error}</p>}
-    </Card>
+    </div>
   );
 }

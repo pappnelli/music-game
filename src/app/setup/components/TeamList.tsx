@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { TeamDisc } from "@/components/Disc";
 import { Team } from "@/lib/store/setupSlice";
 import { closestCenter, DndContext, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
@@ -47,7 +47,7 @@ export default function TeamList({ teams, onRemoveTeam, reorderTeams }: TeamList
 
   if (teams.length === 0) {
     return (
-      <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border text-center">
+      <div className="flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-border text-center">
         <Users className="size-8 text-muted-foreground/50" />
         <p className="text-sm font-semibold text-muted-foreground">{tx("Adj hozzá legalább két csapatot az induláshoz.")}</p>
       </div>
@@ -95,35 +95,35 @@ function SortableTeamItem({ team, index, onEditTeam, onRemoveTeam }: SortableTea
   };
 
   return (
+    // The drag moves the outer box; the entrance animation lives on the inner one.
+    <div ref={setNodeRef} style={style}>
     <div
-      ref={setNodeRef}
-      style={style}
       className={cn(
-        "flex items-center gap-2 rounded-xl border-2 border-border bg-muted/40 py-1.5 pr-1.5 pl-2.5 transition-shadow",
-        isDragging ? "cursor-grabbing border-primary shadow-[0_4px_0_0_color-mix(in_oklch,var(--primary),black_25%)]" : "backdrop-blur-sm",
+        "flex flex-wrap items-center gap-1 rounded-md border-2 border-border bg-muted/40 py-1.5 pr-1 pl-2 transition-shadow animate-pop-in-fast sm:gap-2 sm:pr-1.5 sm:pl-2.5",
+        isDragging && "cursor-grabbing border-primary shadow-press-md shadow-primary-deep",
       )}
     >
-      <span className="w-5 shrink-0 text-center text-xs font-black text-muted-foreground">{index + 1}</span>
+      <span className="w-5 shrink-0 text-center text-xs font-black text-muted-foreground max-sm:sr-only">{index + 1}</span>
 
-      <TeamDisc team={team} size={40} />
+      <TeamDisc team={team} size={36} />
 
-      <span className={cn("flex-1 truncate text-sm", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
+      <span title={team.name} className={cn("ml-1 line-clamp-2 min-w-24 flex-1 text-sm leading-tight wrap-anywhere", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
         {team.name}
       </span>
 
-      <Button type="button" variant="ghost" size="icon-sm" onClick={onEditTeam} aria-label={tx("{0} szerkesztése", { "0": team.name })}>
+      {/* The actions wrap under the name together when the column is too narrow for both. */}
+      <div className="ml-auto flex items-center gap-1 sm:gap-2">
+      <IconButton size="icon-sm" onClick={onEditTeam} label={tx("{0} szerkesztése", { "0": team.name })}>
         <Pencil size={15} />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
+      </IconButton>
+      <IconButton
         size="icon-sm"
         onClick={() => onRemoveTeam(team.id)}
-        aria-label={tx("{0} eltávolítása", { "0": team.name })}
+        label={tx("{0} eltávolítása", { "0": team.name })}
         className="hover:bg-destructive/10 hover:text-destructive"
       >
         <Trash2 size={15} />
-      </Button>
+      </IconButton>
       <div
         {...attributes}
         {...listeners}
@@ -131,6 +131,8 @@ function SortableTeamItem({ team, index, onEditTeam, onRemoveTeam }: SortableTea
       >
         <GripVertical size={16} />
       </div>
+      </div>
+    </div>
     </div>
   );
 }

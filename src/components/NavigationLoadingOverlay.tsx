@@ -12,7 +12,7 @@ export default function NavigationLoadingOverlay({ message = msg("Betöltés…"
   const tx = useT();
   return (
     <div className="fixed inset-0 z-[100] flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-      <Disc3 className="size-14 animate-[spin_1.4s_linear_infinite] text-primary" />
+      <Disc3 className="size-14 animate-spin [animation-duration:1.4s] text-primary" />
       <p className="text-sm font-bold tracking-wide text-muted-foreground uppercase">{tx(message)}</p>
     </div>
   );

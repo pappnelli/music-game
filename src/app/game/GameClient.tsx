@@ -7,7 +7,6 @@ import { newId } from "@/lib/newId";
 import { recordResult } from "@/lib/resultRecorder";
 import { builtInDeck } from "@/lib/warmupDeck";
 import { useAppNavigate } from "@/lib/useAppNavigate";
-import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import {
   Active,
   DndContext,
@@ -25,12 +24,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import GameplayTimeline from "./components/GameplayTimeline";
 
 import { describePosition } from "@/lib/timelinePosition";
+import { cn } from "@/lib/utils";
 import { useWakeLock } from "@/lib/device";
-import FullscreenButton from "@/components/pwa/FullscreenButton";
-import AppBackground from "@/components/AppBackground";
-import { Button } from "@/components/ui/button";
-import Disc from "@/components/Disc";
-import ThemeToggle from "@/components/ThemeToggle";
+import RoundEffects from "./components/RoundEffects";
+import AppShell from "@/components/shell/AppShell";
+import { useFullscreenTool, useTvModeTool } from "@/components/shell/headerTools";
 import { LogOut, Settings } from "lucide-react";
 import ActionsPanel from "./components/controldashboard/ActionsPanel";
 import RoundSolutionMedia from "./components/controldashboard/RoundSolutionMedia";
@@ -39,7 +37,6 @@ import AbortGameDialog from "./components/AbortGameDialog";
 import GameSettingsDialog from "./components/GameSettingsDialog";
 import ShortcutsDialog from "./components/ShortcutsDialog";
 import { useGameShortcuts } from "./components/useGameShortcuts";
-import HelpDialog from "@/components/help/HelpDialog";
 import { TokenGhost } from "./components/Token";
 import { useT } from "@/lib/i18n/client";
 
@@ -64,7 +61,7 @@ export default function GameClient() {
   const navigate = useAppNavigate();
   const dispatch = useAppDispatch();
 
-  const { teams, status, currentTeamId, musicMode, tokens, cardPosition, showSolution, currentSong, launch } = useAppSelector((s) => s.game);
+  const { teams, status, currentTeamId, musicMode, tokens, cardPosition, showSolution, currentSong, launch, roundWinnerId } = useAppSelector((s) => s.game);
   const isPlaybackActive = searchParams.get("playback") === "active";
   // A party runs on a shared TV/laptop: keep the screen from dimming between rounds.
   useWakeLock(status === "playing");
@@ -113,6 +110,8 @@ export default function GameClient() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAbortOpen, setIsAbortOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const tvTool = useTvModeTool();
+  const fullscreenTool = useFullscreenTool();
   const openShortcuts = useCallback(() => setIsShortcutsOpen(true), []);
   // Paused during a drag, so a key press cannot change the board under the dragged piece.
   useGameShortcuts({ paused: status !== "playing" || active !== null, onHelp: openShortcuts });
@@ -144,9 +143,6 @@ export default function GameClient() {
     document.addEventListener("pointermove", trackPointer);
     return () => document.removeEventListener("pointermove", trackPointer);
   }, []);
-
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const timelineFadeStyle = useEdgeFadeStyle(timelineRef, "x");
 
   const currentIndex = teams.findIndex((t) => t.id === currentTeamId);
   const reorderedTeams = [...teams.slice(currentIndex), ...teams.slice(0, currentIndex)];
@@ -310,50 +306,27 @@ export default function GameClient() {
         sensors={sensors}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
-        // Horizontal auto-scroll threshold at 0 disables it entirely -- dragging a token near the
-        // left/right edge shouldn't pan the teams list or the timeline sideways. Vertical stays at
-        // dnd-kit's default so the page can still auto-scroll down on small screens.
+        // Horizontal auto-scroll threshold at 0 disables it: dragging near the left/right edge must
+        // not pan the team strip (the timeline scrolls itself). Vertical stays at dnd-kit's default.
         autoScroll={{ threshold: { x: 0, y: 0.2 } }}
       >
-        <div className="relative flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
-          <AppBackground />
-
-          <header className="flex items-center justify-between gap-3 border-b-2 border-border pt-[calc(0.625rem+env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
-            <div className="flex items-center gap-2">
-              <Disc size={22} spin shadow="0 1px 0 0 color-mix(in oklch, var(--primary), black 30%)" />
-              <h1 className="text-base font-black tracking-tight text-foreground sm:text-lg">Music Game</h1>
-            </div>
-
-            <div className="flex items-center gap-1 sm:gap-2">
-              <HelpDialog mode="party" />
-              {!launch && <Button type="button" variant="ghost" size="icon" onClick={() => setIsSettingsOpen(true)} aria-label={tx("Játékbeállítások")}>
-                <Settings className="size-5" />
-              </Button>}
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => setIsAbortOpen(true)}
-                aria-label={tx("Játék befejezése")}
-                aria-haspopup="dialog"
-                className="hover:bg-destructive/10 hover:text-destructive"
-              >
-                <LogOut className="size-5" />
-              </Button>
-
-              <FullscreenButton />
-              <ThemeToggle />
-            </div>
-          </header>
-
-          <main className="flex flex-1 flex-col gap-3 overflow-y-auto p-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:p-4 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:pl-[max(1rem,env(safe-area-inset-left))] lg:overflow-hidden">
-            <div className="h-36 shrink-0 overflow-hidden rounded-2xl border-2 border-primary/25 bg-card/60 shadow-[0_4px_0_0_var(--border)] sm:h-40">
-              <div
-                ref={timelineRef}
-                style={timelineFadeStyle}
-                className="flex h-full items-center overflow-x-auto px-4 pb-3"
-              >
+        <AppShell
+          focus
+          homeLink={false}
+          fill="board"
+          width="full"
+          title="Music Game"
+          help="party"
+          tools={[
+            launch ? null : { id: "settings", icon: Settings, label: tx("Játékbeállítások"), opensDialog: true, onSelect: () => setIsSettingsOpen(true) },
+            tvTool,
+            fullscreenTool,
+            { id: "abort", icon: LogOut, label: tx("Játék befejezése"), opensDialog: true, destructive: true, onSelect: () => setIsAbortOpen(true) },
+          ]}
+          mainClassName="gap-3 py-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:py-4 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:pl-[max(1rem,env(safe-area-inset-left))] tall:overflow-y-auto fit:overflow-hidden"
+        >
+            <div className="relative shrink-0">
+              <div className="rounded-lg border-2 border-primary/25 bg-card/60 shadow-press-md">
                 <GameplayTimeline
                   teamId={currentTeamId}
                   active={active}
@@ -366,12 +339,18 @@ export default function GameClient() {
                   onSlotHover={setHoveredSlotIndex}
                 />
               </div>
+              {/* A bubble over the timeline's edge, so that placing the card does not move the board. */}
+              {!showSolution && cardPosition !== null && (
+                <p className="pointer-events-none absolute -top-2.5 left-1/2 z-10 max-w-[90%] -translate-x-1/2 animate-pop-in-fast truncate rounded-full border-2 border-primary bg-popover px-3 py-0.5 text-xs font-bold shadow-press-xs shadow-primary-deep" role="status">
+                  {tx("A dal helye · {0}", { "0": describePosition(cardPosition, activeCards, tx) })}
+                </p>
+              )}
             </div>
 
-            {!showSolution && cardPosition !== null && <p className="text-xs font-bold" role="status">{tx("A dal helye · {0}", { "0": describePosition(cardPosition, activeCards, tx) })}</p>}
-
-            <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:items-stretch lg:overflow-hidden">
-              <div className="min-h-0 min-w-0 flex-1 lg:h-auto lg:mb-1.5">
+            {/* Phones: answer, teams, actions from top to bottom. A sideways tablet puts the teams
+                above two columns; from a laptop up it is three columns side by side. */}
+            <div className="flex min-h-0 flex-1 flex-col gap-3 tablet-land:grid tablet-land:grid-cols-[minmax(0,1.2fr)_minmax(15rem,1fr)] tablet-land:grid-rows-[auto_minmax(0,1fr)] fit:grid-cols-[minmax(0,1fr)_minmax(18rem,1.15fr)_minmax(15rem,0.75fr)] fit:grid-rows-[minmax(0,1fr)] fit:pb-1.5">
+              <div className="order-2 min-h-0 min-w-0 shrink-0 tablet-land:order-1 tablet-land:col-span-2 fit:col-span-1">
                 <TeamsStatus
                   teams={reorderedTeams}
                   currentTeamId={currentTeamId}
@@ -386,7 +365,8 @@ export default function GameClient() {
                 />
               </div>
 
-              <div className="min-h-0 lg:h-auto lg:mb-1.5 lg:w-60 lg:shrink-0">
+              <div key={showSolution ? `answer-${currentSong?.id}` : "question"}
+                className={cn("order-1 flex min-h-80 min-w-0 flex-1 flex-col rounded-lg tall:min-h-32 tablet-land:order-2 tablet-land:min-h-64 tablet-land:tall:min-h-44", showSolution && !roundWinnerId && "fx-shake fx-flash-bad")}>
                 <RoundSolutionMedia
                   showSolution={showSolution}
                   currentSong={currentSong}
@@ -394,7 +374,7 @@ export default function GameClient() {
                 />
               </div>
 
-              <div className="min-h-0 lg:h-auto lg:mb-1.5 lg:w-60 lg:shrink-0">
+              <div className="order-3 min-h-0 min-w-0 shrink-0">
                 <ActionsPanel
                   showSolution={showSolution}
                   currentSong={currentSong}
@@ -405,8 +385,8 @@ export default function GameClient() {
                 />
               </div>
             </div>
-          </main>
-        </div>
+            <RoundEffects />
+        </AppShell>
 
         {/* Same TokenGhost used by the click-to-place preview below -- one component, so a real
             drag and its two-click alternative are guaranteed to render identically instead of
@@ -414,7 +394,7 @@ export default function GameClient() {
             second dnd-kit draggable source under the same id as the one already being dragged.) */}
         <DragOverlay dropAnimation={null}>
           {active && (
-            <div className="pointer-events-none scale-110 rotate-3 opacity-90 drop-shadow-2xl transition-transform">
+            <div className="pointer-events-none scale-110 rotate-3 opacity-90 transition-transform">
               {active.data.current?.type === "guessing-card" && (
                 <TokenGhost team={teams.find((t) => t.id === currentTeamId)} type="guessing-card" />
               )}
@@ -432,7 +412,7 @@ export default function GameClient() {
       {(selectedToken || selectedCard) && pointerPosition && (
         <div
           aria-hidden
-          className="pointer-events-none fixed z-50 scale-110 rotate-3 opacity-90 drop-shadow-2xl [transition:transform_0.05s_linear]"
+          className="pointer-events-none fixed z-50 scale-110 rotate-3 opacity-90 [transition:transform_0.05s_linear]"
           style={{ left: pointerPosition.x, top: pointerPosition.y, transform: "translate(-50%, -50%)" }}
         >
           {selectedToken && <TokenGhost team={teams.find((t) => t.id === selectedToken.teamId)} type="token" />}

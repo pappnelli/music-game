@@ -2,6 +2,7 @@
 
 import { Download, Share, SquarePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { useInstallOffer } from "@/lib/installPrompt";
 import { useT } from "@/lib/i18n/client";
 
@@ -15,7 +16,7 @@ export default function InstallOffer() {
   if (!mode) return null;
 
   return (
-    <section aria-label={tx("Telepítés")} className="relative flex items-start gap-3 rounded-[1.1rem] border-2 border-accent/60 bg-card p-3 pr-11 text-sm font-semibold backdrop-blur-[14px]">
+    <section aria-label={tx("Telepítés")} className="relative flex items-start gap-3 rounded-lg border-2 border-accent/60 bg-card p-3 pr-11 text-sm font-semibold backdrop-blur-[14px]">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-accent bg-accent/15 text-accent-foreground dark:text-accent">
         <Download className="size-4" aria-hidden />
       </span>
@@ -32,9 +33,9 @@ export default function InstallOffer() {
           </p>
         )}
       </div>
-      <Button variant="ghost" size="icon" className="absolute top-1.5 right-1.5 size-9" aria-label={tx("Telepítési ajánlat elrejtése")} onClick={dismiss}>
+      <IconButton size="icon-sm" className="absolute top-1.5 right-1.5" label={tx("Telepítési ajánlat elrejtése")} onClick={dismiss}>
         <X className="size-4" />
-      </Button>
+      </IconButton>
     </section>
   );
 }

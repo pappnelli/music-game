@@ -2,6 +2,7 @@ import Link from "next/link";
 import HelpContent from "@/components/help/HelpContent";
 import { helpModes, type HelpMode } from "@/components/help/helpModes";
 import AppShell from "@/components/shell/AppShell";
+import ReadingLayout from "@/components/layout/reading-layout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { navFlags } from "@/lib/server/navFlags";
@@ -32,28 +33,21 @@ export default async function HelpPage() {
     .filter(mode => (mode !== "duel" || flags.duels) && (mode !== "room" || flags.rooms));
 
   return (
-    <AppShell title={tx("Hogyan játssz?")} back="/" backLabel={tx("Vissza a főoldalra")}>
-      <nav aria-label={tx("Játékmódok")}>
-        <ul className="flex flex-wrap gap-2">
-          {modes.map(mode => (
-            <li key={mode}>
-              <Button asChild variant="outline" className="min-h-10"><a href={`#${mode}`}>{tx(helpModes[mode].title)}</a></Button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {modes.map(mode => (
-        <section key={mode} id={mode} aria-labelledby={`${mode}-title`} className="scroll-mt-[calc(5rem+env(safe-area-inset-top))]">
-          <Card className="gap-3 p-5">
-            <h2 id={`${mode}-title`} className="text-xl font-black">{tx(helpModes[mode].title)}</h2>
-            <HelpContent mode={mode} />
-            <Button asChild className="w-fit"><Link href={starts[mode].href}>{tx(starts[mode].label)}</Link></Button>
-          </Card>
-        </section>
-      ))}
-      <p className="text-sm font-semibold">
-        {tx("Hangerő, rezgés és animációk:")}{" "}<Link href="/beallitasok" className="text-primary underline underline-offset-4">{tx("Beállítások")}</Link>.
-      </p>
+    <AppShell title={tx("Hogyan játssz?")} back="/" backLabel={tx("Vissza a főoldalra")} width="hub" fill>
+      <ReadingLayout>
+        {modes.map(mode => (
+          <section key={mode} id={mode} data-toc aria-labelledby={`${mode}-title`}>
+            <Card className="gap-3 p-5">
+              <h2 id={`${mode}-title`} className="text-xl font-black">{tx(helpModes[mode].title)}</h2>
+              <div className="max-w-[65ch]"><HelpContent mode={mode} /></div>
+              <Button asChild className="w-fit"><Link href={starts[mode].href}>{tx(starts[mode].label)}</Link></Button>
+            </Card>
+          </section>
+        ))}
+        <p className="text-sm font-semibold">
+          {tx("Hangerő, rezgés és animációk:")}{" "}<Link href="/beallitasok" className="text-primary underline underline-offset-4">{tx("Beállítások")}</Link>.
+        </p>
+      </ReadingLayout>
     </AppShell>
   );
 }

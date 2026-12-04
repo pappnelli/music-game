@@ -24,7 +24,7 @@ export default function QRCodeDisplay({ spotifyId, color = "var(--primary)" }: P
 
   if (!scanUrl) {
     return (
-      <div className="flex aspect-square w-full max-w-32 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border text-center">
+      <div className="flex aspect-square w-full max-w-32 shrink-0 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border text-center">
         <QrCode className="size-8 text-muted-foreground/50" />
         <p className="px-2 text-xs font-semibold text-muted-foreground">{tx("Ehhez a dalhoz nincs lejátszási link.")}</p>
       </div>
@@ -51,7 +51,8 @@ function QRCodeCard({ scanUrl, color }: { scanUrl: string; color: string }) {
   // scanning reliably in both themes.
   return (
     <div
-      className="relative mt-4 w-full shrink-0 rounded-3xl border-2 p-4 pt-5 mb-2"
+      // As large as the slot allows in width and height (100cqh: the box it is shown in).
+      className="relative mt-4 mb-2 w-full max-w-[min(100%,24rem,max(8rem,calc(100cqh-5.5rem)))] shrink-0 rounded-xl border-2 p-3 pt-5 sm:p-4 sm:pt-5 tv:max-w-[min(100%,36rem,max(8rem,calc(100cqh-5.5rem)))]"
       style={{
         borderColor: `color-mix(in oklch, ${color}, transparent 50%)`,
         background: `linear-gradient(165deg, color-mix(in oklch, ${color}, var(--background) 85%), var(--background) 50%)`,

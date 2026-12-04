@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import AppShell from "@/components/shell/AppShell";
+import ReadingLayout from "@/components/layout/reading-layout";
 import { Card } from "@/components/ui/card";
 import { legalFields, legalLinks, legalStatus, type LegalFieldKey } from "@/lib/legalConfig";
 import { getT } from "@/lib/i18n/server";
@@ -20,8 +21,9 @@ export function Field({ k, label }: { k: LegalFieldKey; label: string }) {
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <section className="grid gap-3">
+    <section id={id} data-toc className="grid max-w-[65ch] gap-3">
       <h2 className="text-lg font-black">{title}</h2>
       {children}
     </section>
@@ -35,9 +37,10 @@ export function List({ items }: { items: ReactNode[] }) {
 export default async function LegalPage({ title, path, children }: { title: string; path: string; children: ReactNode }) {
   const tx = await getT();
   return (
-    <AppShell title={title} back="/" backLabel={tx("Vissza a főoldalra")}>
+    <AppShell title={title} back="/" backLabel={tx("Vissza a főoldalra")} width="hub" fill>
+      <ReadingLayout>
       {!legalStatus.approved && (
-        <div role="note" className="flex gap-3 rounded-[1.1rem] border-2 border-primary bg-primary/10 p-4 text-sm font-semibold shadow-[0_4px_0_0_color-mix(in_oklch,var(--primary),black_25%)]">
+        <div role="note" className="flex gap-3 rounded-lg border-2 border-primary bg-primary/10 p-4 text-sm font-semibold shadow-press-md shadow-primary-deep">
           <TriangleAlert className="size-5 shrink-0 text-primary" aria-hidden />
           <p><strong className="font-black">{tx("Jóváhagyásra váró vázlat ({0}).", { "0": legalStatus.draftDate })}</strong>{" "}{tx("A szöveg még nem hatályos, és nem jogi tanácsadás. Éles kiadás előtt ki kell egészíteni, és szakemberrel ellenőriztetni kell.")}</p>
         </div>
@@ -52,6 +55,7 @@ export default async function LegalPage({ title, path, children }: { title: stri
             <li key={link.href}><Link className="text-primary underline underline-offset-4" href={link.href}>{tx(link.label)}</Link></li>)}
         </ul>
       </nav>
+      </ReadingLayout>
     </AppShell>
   );
 }

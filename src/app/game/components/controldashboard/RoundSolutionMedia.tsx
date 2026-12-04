@@ -1,6 +1,7 @@
 import SongReportForm from "@/components/SongReportForm";
 import ClipPlayer from "@/components/ClipPlayer";
 import RevealMemory from "@/components/RevealMemory";
+import FlipReveal from "@/components/game-fx/FlipReveal";
 import { Card } from "@/components/ui/card";
 import type { Song } from "@/lib/store/gameSlice";
 import { useAppSelector } from "@/lib/store/hooks";
@@ -28,18 +29,19 @@ export default function RoundSolutionMedia({ showSolution, currentSong, teamColo
   const fadeStyle = useEdgeFadeStyle(ref, "y");
 
   return (
-    <Card className="relative h-full min-h-0 p-4">
+    <Card className="relative min-h-32 flex-1 p-2 tablet-land:h-full tablet-land:p-3 fit:h-full fit:p-4" data-reveal="">
       <div
         ref={ref}
         style={fadeStyle}
-        className="flex h-full min-h-0 flex-col items-center justify-center gap-3 overflow-y-auto text-center overflow-x-hidden"
+        // "safe": a tall answer starts at the top instead of being cut off at both ends.
+        className="flex min-h-0 flex-1 flex-col items-center gap-3 [container-type:size] overflow-x-hidden overflow-y-auto px-1 pb-2 text-center [justify-content:safe_center]"
       >
         {!showSolution && currentSong?.audioSrc ? (
           <ClipPlayer key={currentSong.id} src={currentSong.audioSrc} hotkey />
         ) : !showSolution ? (
           <>
             <span className="flex shrink-0 items-center gap-1.5 text-xs font-black tracking-wide text-primary uppercase">
-              <Volume2 className="size-4 [animation:wiggle_1.6s_ease-in-out_infinite]" />
+              <Volume2 className="size-4 animate-wiggle [--anim-duration:1.6s]" />
               {tx("Olvasd be a lejátszáshoz")}
             </span>
             <QRCodeDisplay spotifyId={spotifyId} color={teamColor} />
@@ -51,7 +53,7 @@ export default function RoundSolutionMedia({ showSolution, currentSong, teamColo
                 <Sparkles className="size-4" />
                 {tx("Megfejtés")}
               </span>
-              <SongCard song={currentSong} />
+              <FlipReveal><SongCard song={currentSong} /></FlipReveal>
               {currentSong.album && <p className="text-xs font-bold wrap-anywhere">{tx("Album · {0}", { "0": currentSong.album })}</p>}
               {launch && <RevealMemory party key={currentSong.id} id={launch.id} song={currentSong.id} />}
               <RoundWinner />

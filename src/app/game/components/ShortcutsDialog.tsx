@@ -12,12 +12,12 @@ export default function ShortcutsDialog({ open, onClose }: { open: boolean; onCl
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--primary),black_25%)]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-press-sm shadow-primary-deep">
               <Keyboard className="size-4 text-primary" aria-hidden />
             </span>
             {tx("Billentyűparancsok")}
           </DialogTitle>
-          <DialogDescription className="font-medium">
+          <DialogDescription className="font-semibold">
             {tx("Szövegmezőben és nyitott ablakban nem működnek. Ha Tabbal egy gombra léptél, a Szóköz és az Enter azt a gombot nyomja meg.")}
           </DialogDescription>
         </DialogHeader>

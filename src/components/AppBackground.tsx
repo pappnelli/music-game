@@ -15,11 +15,11 @@ export default function AppBackground() {
       aria-hidden
       className="pointer-events-none absolute inset-0 -z-10 overflow-hidden bg-[linear-gradient(150deg,color-mix(in_oklch,var(--secondary),var(--background)_78%)_0%,color-mix(in_oklch,var(--accent),var(--background)_82%)_45%,color-mix(in_oklch,var(--primary),var(--background)_76%)_100%)]"
     >
-      <Disc3 className="absolute -left-10 top-16 size-40 animate-[spin_18s_linear_infinite] text-primary/10" />
-      <Music2 className="absolute right-6 top-24 size-16 rotate-12 text-secondary/20 [animation:token-float_4s_ease-in-out_infinite]" />
-      <Radio className="absolute bottom-16 left-10 size-20 -rotate-12 text-accent/20 [animation:token-float_5s_ease-in-out_infinite] [animation-delay:0.6s]" />
-      <Sparkles className="absolute right-16 bottom-28 size-10 text-primary/25 [animation:pop-in_2.4s_ease-in-out_infinite]" />
-      <Music2 className="absolute top-1/2 left-8 size-8 -rotate-6 text-primary/15 [animation:token-float_3.6s_ease-in-out_infinite] [animation-delay:1.2s]" />
+      <Disc3 className="absolute -left-10 top-16 size-40 animate-spin [animation-duration:18s] text-primary/10" />
+      <Music2 className="absolute right-6 top-24 size-16 rotate-12 text-secondary/20 animate-float [--anim-duration:4s]" />
+      <Radio className="absolute bottom-16 left-10 size-20 -rotate-12 text-accent/20 animate-float [--anim-duration:5s] [animation-delay:0.6s]" />
+      <Sparkles className="absolute right-16 bottom-28 size-10 text-primary/25 animate-twinkle [--anim-duration:2.4s]" />
+      <Music2 className="absolute top-1/2 left-8 size-8 -rotate-6 text-primary/15 animate-float [--anim-duration:3.6s] [animation-delay:1.2s]" />
     </div>
   );
 }

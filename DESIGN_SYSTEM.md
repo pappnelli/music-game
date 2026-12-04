@@ -57,7 +57,9 @@ All colors are CSS custom properties, redefined per theme under `:root` (light) 
 
 ## Typography
 
-Font: **Sora Variable** everywhere, loaded from Google Fonts. Never a thin/regular-weight moment in the UI — body copy is 600, everything else is 700–900.
+Font: **Sora Variable** everywhere, bundled with the app (`@fontsource-variable/sora`). Never a thin or
+regular-weight moment in the UI: body copy is 600 (`font-semibold`), everything else 700–900. The
+smallest text is 0.65rem.
 
 | Role | Size / weight |
 |---|---|
@@ -71,12 +73,25 @@ Font: **Sora Variable** everywhere, loaded from Google Fonts. Never a thin/regul
 
 ## Radius scale
 
-| Token | Value | Used for |
-|---|---|---|
-| `radius-sm` | `.6rem` | chips, handles |
-| `radius-lg` | `1.1rem` | cards, inputs |
-| `radius-xl` | `1.6rem` | dialogs, hero elements |
-| `full` | `999px` | buttons, badges, tokens, discs |
+| Token | Class | Value | Used for |
+|---|---|---|---|
+| `radius-sm` | `rounded-sm` | `.6rem` | chips, handles |
+| `radius-md` | `rounded-md` | `.85rem` | rows inside a card |
+| `radius-lg` | `rounded-lg` | `1.1rem` | cards, inputs, floating lists |
+| `radius-xl` | `rounded-xl` | `1.6rem` | dialogs, hero elements |
+| `full` | `rounded-full` | `999px` | buttons, badges, tokens, discs |
+
+No other radius values; do not write `rounded-[…]`.
+
+## Tokens (globals.css)
+
+- **Press shadows:** `shadow-press-xs|sm|md|lg|xl` (2/3/4/6/8px). Neutral by default; tint with `shadow-primary-deep`, `shadow-secondary-deep`, `shadow-accent-deep` or `shadow-destructive-deep`. Team-colored shadows stay inline.
+- **Motion:** `animate-pop-in-fast|pop-in|pop-in-slow` for entrances; `animate-float`, `animate-wiggle`, `animate-twinkle` for loops, speed via `[--anim-duration:4s]`. Easings `ease-pop|out|in-out`, durations `--dur-1…4`. No inline `[animation:…]`.
+- **Page changes:** `app/template.tsx` wraps each page in React's `<ViewTransition>`.
+- **Type roles:** `t-display`, `t-h1`, `t-section`, `t-caption`.
+- **Stacking:** `--z-header`, `--z-tabbar`, `--z-overlay`, `--z-popover`, `--z-toast`, `--z-drag`.
+- **Scale:** the root font size grows from 16px to 18px with the window; size in `rem`, not `px`.
+- **TV mode:** `html[data-tv]` (Tailwind variant `tv:`), chosen by hand, automatic only in TV browsers.
 
 ## Shadow system
 
@@ -134,6 +149,8 @@ The first layer is the diagonal split: one half tinted lighter, one half tinted 
 
 **Where it spins:** `.icon-disc` (header brand mark, 22px) spins 6s/rotation; `.home-disc .ring` (Home screen logo, 48px inside an 88px floating badge) spins 5s/rotation. `.song-disc` (song-card badge, straddling the top edge of small/medium/large song cards) and `.team-disc` (team list row, 40px) never spin — they're read as static identity badges, not as "currently playing" indicators.
 
+**Player avatar** — `PlayerAvatar`: the disc in the player's colour with up to three chosen emoji on a cream label (`#fdf6ff`) that does not spin. Below 40px only the first emoji shows.
+
 **Team disc** — same groove + diagonal-split + white-ring-and-label treatment as `.song-disc`, but the two groove colors are the team's own color and a 25%-darkened version of it (`var(--td-color)` / `color-mix(in oklch, var(--td-color), black 25%)`) instead of primary/secondary, and the resting shadow is tinted to the team color too (`0 2px 0 0 color-mix(in oklch, var(--td-color), black 35%)`).
 
 ## Token (the diagonally-split action piece)
@@ -170,13 +187,69 @@ All three carry a hard press shadow tinted to the team's dark half, plus a `0 0 
 
 ## Components (quick reference)
 
-- **Buttons** — full-radius pill, hard press shadow (`btn-default`), collapses to flat + translateY on `:active`. Variants: default (primary fill), secondary, outline, ghost, destructive.
-- **Badges / pills** — full-radius, small, bold uppercase-ish label. Selector pills (genre/rules toggles) get a `.selected` state: primary border + tinted primary background, no shadow (list-item rule).
-- **Inputs** — `radius-lg`, 2px border, tinted `--input` background.
-- **Checkbox** — squared up to `.6rem` radius (was the one leftover sharp shadcn default), checked state = primary fill + a *soft ring* (`box-shadow:0 0 0 4px color-mix(...,transparent 80%)`) — this is the one intentional exception to "no glow," used only as a focus/checked ring, not a drop shadow.
-- **Switch** — pill track, white thumb, hard shadow when off, primary-tinted hard shadow when on.
-- **Radio options** — flat at rest, primary border + tinted background when `.selected`, no shadow (list-item rule).
-- **Stepper** — circular +/- buttons flanking a numeric input, used for song/round counts.
+All controls live in `src/components/ui/`. Use them; never a native `<select>`, checkbox, range input or `<details>`. Every state is visible at `/demo/ui` (development only).
+
+| Need | Component | Notes |
+|---|---|---|
+| Button | `button`, `icon-button` | pill with press shadow; sizes `sm` 36, default 44, `lg` 52, `xl` 60px; `IconButton` needs a `label` and shows it as a tooltip |
+| Label, hint, error | `field` | wraps `Input`, `Textarea`, `Select`, `Slider` and connects the accessible names |
+| Drop-down | `select` | data driven (`options`, groups, colour dots); searchable above 8 items; bottom sheet on phones |
+| Numbers | `stepper`, `slider` | the slider takes one or two handles |
+| Yes / no | `switch`, `checkbox` (`CheckboxField`) | |
+| One of few | `segmented-control` (2–4 short), `radio-cards` (with explanation) | selected row: primary border and tint |
+| Many of many | `chip` (`Chip`, `ChipGroup`) | flat, no shadow |
+| Sections | `tabs`, `collapsible` | |
+| Layers | `dialog`, `sheet` (bottom sheet drags to close), `dropdown-menu`, `popover`, `tooltip`, `toast()` | |
+| Display | `card` (`panel`, `interactive`, `hero`, `inset`), `badge`, `CountBadge`, `StatTile`, `CountUp`, `Progress`, `Skeleton`, `EmptyState` | |
+
+Moving indicators use `motion` (`m.*` with the shared `spring`), simple entrances stay in CSS.
+
+## Timeline and boards
+
+- `components/timeline/Timeline` is the only timeline: **one row, never wrapped**. Cards share the
+  width and shrink to their minimum (board 5.5rem: year, artist and title always shown; mini 3.5rem:
+  the text drops to the year), then the row scrolls with an edge fade. `slot(index)` draws the places,
+  `focus` brings one to the middle. `enlarge` makes cards buttons; leave it off where the row is a
+  guessing group, so the places are its only buttons.
+- `GuessSlot` is the place in solo, warm-up and duel; the party keeps its droppable `TimelineSlot`.
+- `TimelineFrame` and `MysteryCard` (`timeline/Board`) are shared by every game board.
+- Game effects live in `components/game-fx` (`Confetti`, `FlipReveal`, `Streak`, `flyToken`) and the
+  `fx-*` classes. All are decoration and are off or at their end state with reduced motion.
+- Board layout variants: stacked by default, `tablet-land:` two columns with the teams as a strip,
+  `fit:` three columns without page scrolling. `tall:` (≥36rem) keeps a phone board on one screen.
+
+## Frame and navigation
+
+Every screen sits in `components/shell/AppShell`; no screen draws its own header. Game screens pass `focus` (no navigation) and describe their header controls as `tools`, which fold into a "⋯" menu on phones. `fill` makes a screen exactly one window high from a laptop up.
+
+| Screen | Navigation | Variant |
+|---|---|---|
+| upright phone or tablet | bottom tab bar | (default) |
+| phone held sideways | icon strip | `nav-side:` |
+| tablet sideways, laptop | rail with short labels | `nav-rail:` |
+| monitor (≥1440), TV mode | full sidebar with account, language and theme | `nav-wide:` |
+
+Further variants: `short:` (phone held sideways), `fit:` (room for a screen without page scrolling). Page padding and block gap are `--page-x` and `--page-gap`. Layout pieces in `components/layout/`: `PageHeader`, `Section` / `SectionTitle`, `ResponsiveGrid`, `SplitView`, `StickyActionBar`. Icon-only controls use `IconButton`, which shows its name as a tooltip.
+
+## Setup and party room
+
+- **Setup**: from a tablet up the settings are cards in view (`SettingsPanel`); on a phone, upright or
+  sideways, each is a summary row that opens a bottom sheet, with the teams first.
+- Year ranges use the two-handled `Slider`, genres a `ChipGroup` with "all / none" kept together.
+- **Party room, shared display**: a game board (large code and team discs in the lobby; title, media,
+  live team status, timeline and a bottom action bar in play).
+- **Party room, phone**: one-handed; the step's own button sits in the bottom bar.
+- Places in the room's timeline are `RoomSlot`s: the same text on every device.
+
+## Hub pages
+
+Home, profile, friends, playlists, settings, help, legal and error screens.
+
+- `<AppShell width="hub" fill>`: wide on monitors and TV; from a laptop up the page does not scroll, its columns do.
+- `components/layout/split-view.tsx`: `scrollColumn` (a column that scrolls on its own), `fillColumns` (the row of them), `stagger(i)` with `animate-item-in` (list entrance), `SplitView` (list and detail). Every page with `fill` needs its content inside a `scrollColumn`, otherwise it is cut off.
+- `components/layout/reading-layout.tsx`: table of contents plus panel; each part is a `section[data-toc]` with an `h2`.
+- `components/VirtualList.tsx`: long lists with rows of one fixed height. No "show more" buttons.
+- `ModePreview` (large home tiles), `ScratchedDisc` (error screens).
 
 ## Dialogs
 
@@ -194,9 +267,11 @@ The body content is never dialog-specific markup — it reuses the exact same fi
 
 ## Screen-level patterns
 
-- **Header** — every screen with a header uses the same left-aligned `.icon-disc` brand mark + title. Right side: plain ghost icon buttons for Settings and End/Leave (destructive-tinted hover on End), then the theme toggle as the one bordered circular control — it's the only always-visible control, so it gets its own visual weight.
-- **Home** — hero-centered `.home-disc` logo (a bigger frame around the same `.icon-disc`/`.song-disc` groove-and-label face), gradient-text title, then stacked full-width action buttons over the `.app-bg` background.
-- **Setup** — three grouped `.card`s (Music, Rules, Teams), not one card per field. Music playback simplifies to a single Spotify on/off switch (off falls back to QR-code play). Final round rule shows real radio dots instead of a hidden/disabled input. Team list items: drag handle, `.team-disc`, `.team-name`, edit, delete — new-team input has an inline add button.
+- **Header** — one header for every screen, drawn by `AppShell` (see Frame and navigation).
+- **Home** — two columns from a laptop up: the logo, title and the party button on one side, the other
+  game modes as large tiles on the other. Stacked on a phone.
+- **Setup** — three grouped `.card`s (Music, Rules, Teams), not one card per field. In TV mode they
+  share the width by proportion (5 : 3 : 3); a team row's actions wrap under the name when narrow.
 - **Game** — three-column layout (Teams status | Scan-for-audio / Revealed song | Round actions), with a big drag-and-drop timeline strip above it holding `.token` pieces in timeline slots.
   - **Teams status** — active team gets the shadow + primary border + "now playing" tag; every other row is flat (border + tint only), per the box-unification rule.
   - **Scan for audio** — a songcard-styled QR panel (`--qr-color` tinted, defaults to primary or the current team's color), fixed cream/ink scan surface that never theme-tokenizes (must keep scanning reliably in both themes).
@@ -204,18 +279,20 @@ The body content is never dialog-specific markup — it reuses the exact same fi
 - **Game — after reveal** (new state, same screen) — three things swap: the open timeline slot fills with the revealed card, the QR panel becomes the large song card + `.round-winner` call-out (or the "no one called it" empty state), and Round actions becomes "who called it right" (team-pick list reusing the disc+name treatment, plus a fix-the-database link and a primary "next round" button). Teams panel loses its mystery-card/steal-token corner badges — nothing left to place or steal this round.
 - **End** — `.winner-card` hero: circular trophy badge, team disc + name, "won!" line, Back to Home button inside the card. Below it, the team summary list reuses the disc+name+counts row from the Teams panel but swaps the mini-timeline for the full big-timeline treatment (every card the team collected) and drops the action-token corner badge (nothing left to steal/reveal).
 
-## Implementation status
+## Low screens
 
-**Done, live in the real app:**
-- `--shadow-glow` and the whole `--glow` family removed from `globals.css`; every component that referenced them uses the hard-shadow recipe.
-- Shared `Disc` primitive (`src/components/Disc.tsx`, props: size, spin, colorA/colorB, shadow, label) backs the header mark, Home logo, song-card badge, QR panel badge and — via the `TeamDisc` wrapper — every team identity instance (Teams status, "who called it right", Final standings, the winner card, Team list, the Edit Team color picker).
-- `Token.tsx` rebuilt around the `conic-gradient` diagonal split for both the static badge and the draggable mystery-card/steal-token variants; reserved strictly for the two actionable pieces now, not team identity.
-- `SongCard.tsx` and `QRCodeDisplay.tsx` redesigned to the opaque tinted-body + Disc-badge recipe; the medium song card shows the title.
-- `AppBackground.tsx` (gradient + 5 floating icons) shared across Home, Setup, Game and End — previously only Home had it.
-- Box-unification shadow fixes landed in `TeamsStatus.tsx`, `ActionsPanel.tsx`, `TeamList.tsx`, `TeamSummary.tsx`, `WinnerView.tsx`.
-- Timeline rails (`GameplayTimeline.tsx`, the mini-timeline in `TeamsStatus.tsx`, the big-timeline row in `TeamSummary.tsx`) now tint to the relevant team's color.
-- Dialogs: `dialog.tsx`/`EditTeamDialog.tsx`/`GameSettingsDialog.tsx` already carried the hard-shadow + gradient-bar + icon-badge treatment from the earlier shadow-system pass. `GameSettingsDialog.tsx` is now the two-column layout documented above — Music configuration and Gameplay rules as two `Card`s side by side (`sm:grid-cols-2`, dialog widened to `sm:max-w-2xl`), stacking to one column on small screens.
+A TV at 1280×720 has about 36rem of height once TV mode enlarges the root font. Boards must still fit:
+use `[@media(max-height:50rem)]:` to shrink headings, drop explanations and decorative discs, and give
+the scan code a size that follows the window height. Check new game screens at 1280×720 in TV mode.
 
-**Still using pre-redesign styling (not yet touched):** the smaller Setup selector components not covered above (`GenreSelector`, `MusicModeSelector`, `SongsPerYearSelector`, `StartTokenSelector`, `WinnerCardsSelector`, `YearRangeSelector`) — these weren't part of any explicit mockup pass, so they were left as-is rather than guessed at. `TimelineSlot.tsx`'s open-slot sizing also wasn't restructured to the mockup's bigger dashed-box treatment, to avoid touching drag-and-drop hit-testing without a clear spec. `StatusBar.tsx` is dead code (not imported anywhere) and was left alone.
+## Backstage
 
-**Verification:** `tsc --noEmit` and `eslint` both pass clean across `src/app`, `src/components`, `src/lib` as of the latest change. `next build` itself hasn't been run from this side (sandbox is missing the Linux SWC binary) — worth one more local `npm run build` to confirm.
+`/backstage` and `/backstage/reports` use `AppShell focus` like every other screen. The song catalogue is
+a virtualised table from `lg` up and a card list with one fixed row height below.
+
+## Keeping it consistent
+
+`scripts/ui-consistency.test.ts` (part of `npm test`) fails on native form controls outside
+`components/ui`, radius values outside the scale, hand-written or blurred shadows, weights below
+semibold, inline animations and text under 0.65rem. A deliberate exception goes on the rule's `allow`
+list with its reason.

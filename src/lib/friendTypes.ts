@@ -3,6 +3,7 @@ export interface Friend {
   name: string;
   handle: string;
   avatar: "primary" | "secondary" | "accent";
+  icons: string[];
 }
 
 export interface FriendsView {

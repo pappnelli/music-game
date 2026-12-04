@@ -135,7 +135,7 @@ export default function SongFormDialog({ target, allGenres, onClose, onSaved }: 
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-[0_3px_0_0_color-mix(in_oklch,var(--primary),black_25%)]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-press-sm shadow-primary-deep">
               {isEditing ? <Pencil className="size-4 text-primary" /> : <Plus className="size-4 text-primary" />}
             </span>
             {isEditing ? tx("Dal szerkesztése") : tx("Dal hozzáadása")}

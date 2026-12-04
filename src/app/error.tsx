@@ -3,7 +3,8 @@
 import AppBackground from "@/components/AppBackground";
 import { Button } from "@/components/ui/button";
 import { useAppNavigate } from "@/lib/useAppNavigate";
-import { AlertTriangle, Home, RotateCw } from "lucide-react";
+import { Home, RotateCw } from "lucide-react";
+import ScratchedDisc from "@/components/ScratchedDisc";
 import { useEffect } from "react";
 import { useT } from "@/lib/i18n/client";
 import { reportError } from "@/lib/monitoring/report";
@@ -26,13 +27,11 @@ export default function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
     <div className="relative flex min-h-dvh flex-col items-center justify-center gap-5 overflow-hidden px-6 text-center">
       <AppBackground />
 
-      <span className="relative z-10 flex size-16 items-center justify-center rounded-full border-2 border-secondary bg-secondary/10 shadow-[0_4px_0_0_color-mix(in_oklch,var(--secondary),black_25%)]">
-        <AlertTriangle className="size-8 text-secondary [animation:wiggle_2s_ease-in-out_infinite]" />
-      </span>
+      <ScratchedDisc />
 
       <div className="relative z-10 flex max-w-sm flex-col gap-2">
         <h1 className="text-2xl font-black tracking-tight text-foreground">{tx("Hiba történt")}</h1>
-        <p className="text-sm font-medium text-muted-foreground">
+        <p className="text-sm font-semibold text-muted-foreground">
           {tx("Váratlan hiba szakította meg a játékot. Próbáld újra, vagy térj vissza a főoldalra.")}
         </p>
       </div>

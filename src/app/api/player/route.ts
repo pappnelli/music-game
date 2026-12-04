@@ -15,7 +15,7 @@ export function GET(request: NextRequest) {
     if (!hasPlayerSession(request) && !grants.length) return reply({ profile: null, presets: [], decks: [] });
     return db.transaction(async tx => {
       const id = await identity(tx, request);
-      const [profile] = id ? await tx.select({ name: players.name, handle: players.handle, email: players.email, avatar: players.avatar, genres: players.genres, eras: players.eras,
+      const [profile] = id ? await tx.select({ name: players.name, handle: players.handle, email: players.email, avatar: players.avatar, icons: players.icons, genres: players.genres, eras: players.eras,
         hasPassword: exists(tx.select().from(playerAccounts).where(and(eq(playerAccounts.userId, players.id), eq(playerAccounts.providerId, "credential")))).mapWith(Boolean) })
         .from(players).where(eq(players.id, id)) : [];
       const saved = id ? await tx.select({ name: presets.name, rules: presets.rules }).from(presets).where(eq(presets.player, id)) : [];

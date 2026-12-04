@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import { useT } from "@/lib/i18n/client";
 import { msg } from "@/lib/i18n/core";
 import { leaveProfile, messageOf, playerApi } from "@/lib/playerClient";
@@ -107,14 +109,14 @@ export function PlayerSignIn({ resetToken, invalidLink, googleFailed, google, ma
       <p className="text-center text-sm text-muted-foreground">{tx("vagy e-mail-címmel és jelszóval")}</p>
     </>}
     {reset ? <h2 className="text-xl font-black">{tx("Új jelszó beállítása")}</h2> :
-      <label className="grid gap-1">{tx("Fiókművelet")}
-        <select className="min-h-11 rounded-lg border-2 border-border bg-background px-3" value={mode}
-          disabled={busy} onChange={event => { setMode(event.target.value as Mode); setNotice(""); setError(""); }}>
-          <option value="login">{tx("Bejelentkezés")}</option>
-          <option value="register">{tx("Regisztráció")}</option>
-          <option value="recover">{tx("Fiók helyreállítása")}</option>
-        </select>
-      </label>}
+      <Field label={tx("Fiókművelet")}>
+        <Select value={mode} disabled={busy} onValueChange={next => { setMode(next as Mode); setNotice(""); setError(""); }}
+          options={[
+            { value: "login", label: tx("Bejelentkezés") },
+            { value: "register", label: tx("Regisztráció") },
+            { value: "recover", label: tx("Fiók helyreállítása") },
+          ]} />
+      </Field>}
     {!reset && <label>{tx("Privát e-mail-cím")}<Input name="email" type="email" required maxLength={254} autoComplete="email" /></label>}
     {!reset && mode === "register" && <label>{tx("Játékosnév")}<Input name="name" required minLength={2} maxLength={32} autoComplete="nickname" /></label>}
     {(reset || mode !== "recover") && <label>{reset ? tx("Új jelszó") : tx("Jelszó")}

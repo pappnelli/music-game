@@ -4,14 +4,12 @@ import { cn } from "@/lib/utils";
 import { useSelector } from "react-redux";
 import { SelectedCard, SelectedToken } from "../../GameClient";
 import Token from "../Token";
-import { Active } from "@dnd-kit/core";
+import { Active, useDroppable } from "@dnd-kit/core";
 import { useT } from "@/lib/i18n/client";
 
 interface SlotProps {
   index: number;
-  isOver: boolean;
   active?: Active | null;
-  ref: (element: HTMLElement | null) => void;
   selectedToken: SelectedToken | null;
   selectedCard: SelectedCard | null;
   /** Whether the cursor is currently over this slot while something is armed for click-to-place. */
@@ -34,9 +32,7 @@ interface GameState {
 
 export default function TimelineSlot({
   index,
-  isOver,
   active,
-  ref,
   selectedToken,
   selectedCard,
   isHovered,
@@ -46,6 +42,7 @@ export default function TimelineSlot({
   onSlotHover,
 }: SlotProps) {
   const tx = useT();
+  const { setNodeRef, isOver } = useDroppable({ id: `slot-${index}`, data: { type: "slot", index } });
   const teams = useSelector((state: GameState) => state.game.teams ?? []);
   const currentTeamId = useSelector((state: GameState) => state.game.currentTeamId);
   const cardPosition = useSelector((state: GameState) => state.game.cardPosition);
@@ -98,22 +95,15 @@ export default function TimelineSlot({
   const isHighlighted = isCardOver || isTokenOver || isSelectedAndHovered;
   const isFilled = isCardPlaced || isTokenPlaced;
 
-  const baseClasses = "h-full min-h-16 rounded-lg transition-all duration-200 flex items-center justify-center relative shrink-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
-
-  const stateClasses = isHighlighted || isFilled
-    ? "w-16"
-    : "w-11 before:absolute before:h-3/4 before:w-1 before:rounded-full before:bg-border/60";
-
-  const slotClasses = isHighlighted
-    ? "w-14 h-3/4 border-2 border-dashed border-primary bg-primary/15 animate-pulse"
-    : isFilled
-      ? "w-14 h-3/4 border-none bg-transparent"
-      : "w-4 h-3/4";
+  // While something is in hand, the free places "breathe" to show where it can go.
+  const inHand = isDraggingCard || isDraggingToken || !!selectedCard || !!selectedToken;
+  const isFree = !showSolution && !isFilled && !isHighlighted;
 
   return (
     <div
-      ref={ref}
+      ref={setNodeRef}
       data-token-ui=""
+      data-timeline-key={`slot-${index}`}
       role={!showSolution && !isFilled ? "button" : undefined}
       tabIndex={!showSolution && !isFilled ? 0 : undefined}
       aria-label={!showSolution && !isFilled ? tx("Helyezd ide: {0}", { "0": describePosition(index, cards, tx) }) : undefined}
@@ -126,12 +116,19 @@ export default function TimelineSlot({
       onClick={() => onSlotClick(index)}
       onMouseEnter={() => isSelectable && onSlotHover(index)}
       onMouseLeave={() => isSelectable && onSlotHover(null)}
-      className={cn(baseClasses, stateClasses, isSelectable && "cursor-pointer")}
+      className={cn(
+        "group/slot relative z-1 flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none transition-[width] duration-200 ease-out focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
+        isHighlighted || isFilled ? "w-16" : showSolution ? "w-3" : "w-10 sm:w-11",
+        isSelectable && "cursor-pointer",
+      )}
     >
       <div
         className={cn(
-          "h-full min-h-16 rounded-lg transition-all duration-200 flex items-center justify-center relative shrink-0",
-          slotClasses,
+          "relative flex h-4/5 shrink-0 items-center justify-center rounded-md transition-all duration-200",
+          isHighlighted ? "w-14 animate-pulse border-2 border-dashed border-primary bg-primary/15"
+            : isFilled ? "w-14 animate-pop-in"
+            : isFree && "w-5 border-2 border-dashed border-primary/45 bg-background/80 group-hover/slot:border-primary",
+          isFree && inHand && "fx-breathe border-primary/70",
         )}
       >
         {isCardPlaced && (

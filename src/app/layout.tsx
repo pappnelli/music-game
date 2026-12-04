@@ -4,11 +4,13 @@ import ProfileBoundary from "@/components/ProfileBoundary";
 import SettingsSync from "@/components/SettingsSync";
 import ProfileSettingsSync from "@/components/ProfileSettingsSync";
 import OfflineBanner from "@/components/pwa/OfflineBanner";
+import OfflineReady from "@/components/pwa/OfflineReady";
 import ThemeColorSync from "@/components/pwa/ThemeColorSync";
 import { NavFlagsProvider } from "@/components/shell/NavFlagsProvider";
 import { navFlags } from "@/lib/server/navFlags";
 import { ToastProvider } from "@/components/ui/toast";
 import { Toaster } from "@/components/ui/toaster";
+import { MotionProvider } from "@/components/ui/motion";
 import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
 import { siteUrl } from "@/lib/siteUrl";
@@ -56,11 +58,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           {navFlags().profiles && <ProfileSettingsSync />}
           <ThemeColorSync />
           <OfflineBanner />
+          <OfflineReady />
           <NavFlagsProvider flags={navFlags()}>
             <NavigationLoadingProvider>
               <ToastProvider>
-                {children}
-                <Toaster />
+                <MotionProvider>
+                  {children}
+                  <Toaster />
+                </MotionProvider>
               </ToastProvider>
             </NavigationLoadingProvider>
           </NavFlagsProvider>

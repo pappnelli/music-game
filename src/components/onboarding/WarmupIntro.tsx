@@ -39,7 +39,7 @@ export default function WarmupIntro() {
   const last = step === steps.length - 1;
 
   return (
-    <Card role="region" aria-label={tx("Rövid bevezető")} className="gap-3 border-primary p-5 shadow-[0_6px_0_0_color-mix(in_oklch,var(--primary),black_25%)]">
+    <Card role="region" aria-label={tx("Rövid bevezető")} className="gap-3 border-primary p-5 shadow-press-lg shadow-primary-deep">
       <p className="text-xs font-black tracking-wide text-muted-foreground uppercase">{tx("Mi jön ezután? · {0} / {1}", { "0": step + 1, "1": steps.length })}</p>
       <div aria-live="polite" className="grid gap-2">
         <h2 className="flex items-center gap-2 text-lg font-black"><Icon className="size-5 text-primary" aria-hidden />{tx(title)}</h2>

@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import DeckShelfOptions from "@/components/DeckShelfOptions";
+import { useShelfOptions } from "@/components/shelfOptions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { loadCatalog } from "@/lib/songLoader";
 import { startSolo, type SoloGame } from "@/lib/soloGame";
 import { shuffleSongs, type Song } from "@/lib/store/gameSlice";
@@ -46,6 +49,7 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
   const [privateDeck, setPrivateDeck] = useState<DeckView>();
   const [notice, setNotice] = useState("");
   const [restoring, setRestoring] = useState(true);
+  const shelfChoices = useShelfOptions(shelf);
   // An active round is a game screen: no tab bar or menu while it runs.
   useShellFocus(!!game);
   useEffect(() => {
@@ -113,7 +117,6 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
   const songs = available.filter((song) =>
     (!genre || song.genres.includes(genre)) && (!from || song.year >= Number(from)) && (!to || song.year <= Number(to)),
   );
-  const field = "min-h-11 w-full rounded-lg border-2 border-border bg-background px-3";
 
   return (
     <>
@@ -123,39 +126,32 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
       {restoring ? <p>{tx("Mentés betöltése…")}</p> : game ? <TimelineGame game={game} update={update} reset={() => update(null)} /> : (
         <Card className="gap-4 p-5">
           <h2 className="text-xl font-black">{tx("Válassz listát")}</h2>
-          <label className="grid gap-1 text-sm font-bold">
-            {tx("Lejátszási lista")}
-            <select className={field} value={deck} onChange={(event) => {
-              const selected = event.target.value;
+          <Field label={tx("Lejátszási lista")}>
+            <Select value={deck} options={[
+              { group: tx("Kiemeltek"), options: [
+                { value: "warmup", label: tx("Klasszikus mintalista") },
+                ...(catalogEnabled ? [{ value: "catalog", label: tx("Teljes katalógus") }] : []),
+              ] },
+              ...shelfChoices,
+            ]} onValueChange={(selected) => {
               setDeck(selected);
               setGenre("");
               setFrom("");
               setTo("");
               if (selected === "catalog" && !catalog && !loading) void fetchCatalog();
-            }}>
-              <optgroup label={tx("Kiemeltek")}>
-                <option value="warmup">{tx("Klasszikus mintalista")}</option>
-                {catalogEnabled && <option value="catalog">{tx("Teljes katalógus")}</option>}
-              </optgroup>
-              <DeckShelfOptions decks={shelf} />
-            </select>
-          </label>
-          <label className="grid gap-1 text-sm font-bold">
-            {tx("Műfaj")}
-            <select className={field} value={genre} onChange={(event) => setGenre(event.target.value)}>
-              <option value="">{tx("Minden műfaj")}</option>
-              {genres.map((name) => <option key={name}>{name}</option>)}
-            </select>
-          </label>
+            }} />
+          </Field>
+          <Field label={tx("Műfaj")}>
+            <Select value={genre} onValueChange={setGenre}
+              options={[{ value: "", label: tx("Minden műfaj") }, ...genres.map((name) => ({ value: name, label: name }))]} />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm font-bold">
-              {tx("Ettől az évtől")}
-              <input className={field} type="number" value={from} onChange={(event) => setFrom(event.target.value)} />
-            </label>
-            <label className="grid gap-1 text-sm font-bold">
-              {tx("Eddig az évig")}
-              <input className={field} type="number" value={to} onChange={(event) => setTo(event.target.value)} />
-            </label>
+            <Field label={tx("Ettől az évtől")}>
+              <Input type="number" inputMode="numeric" value={from} onChange={(event) => setFrom(event.target.value)} />
+            </Field>
+            <Field label={tx("Eddig az évig")}>
+              <Input type="number" inputMode="numeric" value={to} onChange={(event) => setTo(event.target.value)} />
+            </Field>
           </div>
           {deck === "catalog" && loading && <p role="status">{tx("Daltár betöltése…")}</p>}
           {deck === "catalog" && loadError && (

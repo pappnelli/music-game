@@ -109,7 +109,7 @@ export default async function PrivacyPage() {
         <p>{tx("Az app a működéshez szükséges sütiket használ. Analitikai vagy hirdetési sütit nem helyez el, ezért nincs süti-sáv.")}</p>
         <ul className="grid gap-2">
           {cookies.map(cookie => (
-            <li key={cookie.name} className="rounded-[1.1rem] border-2 border-border bg-muted/40 p-3">
+            <li key={cookie.name} className="rounded-lg border-2 border-border bg-muted/40 p-3">
               <p className="font-black">{tx(cookie.name)}</p>
               <p>{tx(cookie.what)}</p>
               <p className="text-muted-foreground">{tx("Mikor: {0}. Élettartam: {1}.", { "0": tx(cookie.when), "1": tx(cookie.until) })}</p>

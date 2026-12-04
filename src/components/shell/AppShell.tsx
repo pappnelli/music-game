@@ -1,174 +1,30 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, CircleHelp, CircleUserRound, Download, Gamepad2, Library, LogIn, LogOut, Settings, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CircleHelp, Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
 import AppBackground from "@/components/AppBackground";
 import Disc from "@/components/Disc";
 import ThemeToggle from "@/components/ThemeToggle";
-import HelpDialog from "@/components/help/HelpDialog";
-import type { HelpMode } from "@/components/help/helpModes";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useInstallOffer } from "@/lib/installPrompt";
-import { legalLinks } from "@/lib/legalConfig";
-import type { NavFlags } from "@/lib/notificationTypes";
-import { leaveProfile, playerApi } from "@/lib/playerClient";
-import { useNotifications, type NotificationState } from "@/lib/useNotifications";
-import { cn } from "@/lib/utils";
-import { useNavFlags } from "./NavFlagsProvider";
-import { useT } from "@/lib/i18n/client";
-import { msg, type Translate } from "@/lib/i18n/core";
 import LanguageToggle from "@/components/LanguageToggle";
-import { dropBrowserSubscription } from "@/lib/pushClient";
-
-type BadgeKey = "duels" | "friendRequests";
-interface NavItem { href: string; label: string; icon: LucideIcon; badge?: BadgeKey; match: string[] }
-
-/** Routes that belong to the "Játék" tab: the home hub and every game mode's lobby. */
-const GAME_ROUTES = ["/", "/solo", "/demo", "/zeneparbaj", "/buliszoba", "/setup", "/end"];
-
-function navItems(flags: NavFlags): NavItem[] {
-  return [
-    { href: "/", label: msg("Játék"), icon: Gamepad2, badge: flags.duels ? "duels" : undefined, match: GAME_ROUTES },
-    ...(flags.decks ? [{ href: "/paklik", label: msg("Lejátszási listák"), icon: Library, match: ["/paklik"] }] : []),
-    ...(flags.friends ? [{ href: "/baratok", label: msg("Barátok"), icon: Users, badge: "friendRequests" as const, match: ["/baratok"] }] : []),
-    ...(flags.profiles ? [{ href: "/profil", label: msg("Profil"), icon: CircleUserRound, match: ["/profil"] }] : []),
-  ];
-}
-
-function isActive(item: NavItem, pathname: string) {
-  return item.match.some(route => route === "/" ? pathname === "/" : pathname === route || pathname.startsWith(route + "/"));
-}
-
-function CountBadge({ count, className }: { count: number; className?: string }) {
-  if (!count) return null;
-  return (
-    <span className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-primary px-1 text-[0.65rem] leading-none font-black text-primary-foreground", className)}>
-      {count > 9 ? "9+" : count}
-    </span>
-  );
-}
-
-const badgeText = (tx: Translate, key: BadgeKey, count: number) =>
-  tx(key === "duels" ? msg("{0} rád váró párbaj") : msg("{0} új barátkérés"), { "0": count });
-
-function DesktopNav({ items, pathname, notes }: { items: NavItem[]; pathname: string; notes: NotificationState }) {
-  const tx = useT();
-  return (
-    <nav aria-label={tx("Fő navigáció")} className="hidden md:block">
-      <ul className="flex items-center gap-1">
-        {items.map(item => {
-          const active = isActive(item, pathname);
-          const count = item.badge ? notes[item.badge] : 0;
-          return (
-            <li key={item.href}>
-              <Link href={item.href} aria-current={active ? "page" : undefined}
-                className={cn("relative flex h-10 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm font-black transition-colors",
-                  active ? "border-primary bg-primary/10 text-primary" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground")}>
-                <item.icon className="size-4" aria-hidden />
-                {tx(item.label)}
-                {count > 0 && <><CountBadge count={count} /><span className="sr-only">, {badgeText(tx, item.badge!, count)}</span></>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-function TabBar({ items, pathname, notes }: { items: NavItem[]; pathname: string; notes: NotificationState }) {
-  const tx = useT();
-  return (
-    <nav aria-label={tx("Fő navigáció")} className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
-      <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map(item => {
-          const active = isActive(item, pathname);
-          const count = item.badge ? notes[item.badge] : 0;
-          return (
-            <li key={item.href}>
-              <Link href={item.href} aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-[0.7rem] font-black transition-colors",
-                  active ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-                <span className={cn("relative flex h-8 w-12 items-center justify-center rounded-full border-2 transition-colors",
-                  active ? "border-primary/50 bg-primary/15" : "border-transparent")}>
-                  <item.icon className="size-5" aria-hidden />
-                  <CountBadge count={count} className="absolute -top-1.5 -right-1" />
-                </span>
-                {tx(item.label)}
-                {count > 0 && <span className="sr-only">, {badgeText(tx, item.badge!, count)}</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
-function AccountMenu({ flags, notes }: { flags: NavFlags; notes: NotificationState }) {
-  const tx = useT();
-  const [busy, setBusy] = useState(false);
-  const install = useInstallOffer();
-  if (!flags.profiles || !notes.loaded) return flags.profiles ? <div className="size-10 shrink-0" aria-hidden /> : null;
-  if (!notes.profile) {
-    return (
-      <Button asChild variant="outline" className="h-10 px-3.5">
-        <Link href="/profil"><LogIn className="size-4" aria-hidden /><span className="hidden sm:inline">{tx("Belépés")}</span><span className="sr-only sm:hidden">{tx("Belépés a játékprofilba")}</span></Link>
-      </Button>
-    );
-  }
-  const { name, avatar } = notes.profile;
-  const alerts = (flags.friends ? notes.friendRequests : 0);
-  async function logout() {
-    setBusy(true);
-    try {
-      await playerApi("player", { action: "logout" });
-      await dropBrowserSubscription();
-      leaveProfile("/");
-    } catch {
-      setBusy(false);
-    }
-  }
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={tx("Fiókmenü · {0}{1}", { "0": name, "1": alerts ? `, ${badgeText(tx, "friendRequests", alerts)}` : "" })}
-          className="relative flex h-10 max-w-48 shrink-0 items-center gap-2 rounded-full border-2 border-primary/30 bg-card pr-1 pl-1 text-sm font-black transition-colors hover:border-primary md:pr-3 data-[state=open]:border-primary">
-          <Disc size={28} colorA={`var(--${avatar})`} />
-          <span className="hidden truncate md:inline">{name}</span>
-          <CountBadge count={alerts} className="absolute -top-1.5 -right-1.5" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="truncate font-black">{name}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="min-h-10 font-bold"><Link href="/profil"><CircleUserRound />{" "}{tx("Profil")}</Link></DropdownMenuItem>
-        {flags.friends && <DropdownMenuItem asChild className="min-h-10 font-bold">
-          <Link href="/baratok"><Users />{" "}{tx("Barátok")}<CountBadge count={notes.friendRequests} className="ml-auto" /></Link>
-        </DropdownMenuItem>}
-        {install.mode === "prompt" && <DropdownMenuItem className="min-h-10 font-bold" onSelect={() => void install.install()}>
-          <Download />{" "}{tx("Alkalmazás telepítése")}
-        </DropdownMenuItem>}
-        <DropdownMenuItem asChild className="min-h-10 font-bold"><Link href="/beallitasok"><Settings />{" "}{tx("Beállítások")}</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild className="min-h-10 font-bold"><Link href="/sugo"><CircleHelp />{" "}{tx("Súgó")}</Link></DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="min-h-10 font-bold" disabled={busy} onSelect={e => { e.preventDefault(); void logout(); }}>
-          <LogOut />{" "}{tx("Kijelentkezés")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
+import HelpDialog from "@/components/help/HelpDialog";
+import { helpModes, type HelpMode } from "@/components/help/helpModes";
+import PageHeader from "@/components/layout/page-header";
+import { IconButton } from "@/components/ui/icon-button";
+import { legalLinks } from "@/lib/legalConfig";
+import { useNotifications } from "@/lib/useNotifications";
+import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
+import { useNavFlags } from "./NavFlagsProvider";
+import { ToolButtons, ToolMenu, type HeaderTool } from "./headerTools";
+import { AccountMenu, appLinks, navItems, SideNav, TabBar } from "./Navigation";
 
 const FocusContext = createContext<(on: boolean) => void>(() => {});
 
 /**
- * Switches the surrounding shell into its focused game layout (no tab bar, menu or footer) while
+ * Switches the surrounding shell into its focused game layout (no navigation or footer) while
  * `on` is true -- e.g. during an active Solo round or an unfinished Music Duel.
  */
 export function useShellFocus(on: boolean) {
@@ -180,85 +36,135 @@ export function useShellFocus(on: boolean) {
 }
 
 export interface AppShellProps {
-  /** Page heading shown in the header. Omit on the home page, which brings its own hero heading. */
+  /** Page heading shown in the header. Omit where the page brings its own h1 (home, end). */
   title?: string;
   /** Where the back arrow leads. Omit on top-level destinations; the logo always leads home. */
   back?: string;
   backLabel?: string;
   /** Game screens: header only, no navigation chrome. */
   focus?: boolean;
-  /** Extra header controls, placed before the theme toggle. */
+  /** false where leaving by a stray tap on the logo would be wrong (a running party). */
+  homeLink?: boolean;
+  /** Extra header content, such as a labelled button. */
   actions?: ReactNode;
-  /** Game screens: adds the "?" button that explains this mode without leaving the page. */
+  /** Icon controls of the header; on a phone they fold into a "⋯" menu. */
+  tools?: (HeaderTool | null)[];
+  /** Game screens: adds the "?" control that explains this mode without leaving the page. */
   help?: HelpMode;
-  width?: "default" | "wide";
+  /** Content width: "default" for forms and reading, "wide" for dashboards, "hub" for the multi-column
+   * overview pages, "full" for boards. */
+  width?: "default" | "wide" | "hub" | "full";
+  /** From a laptop up the page is exactly one screen high: only boxes inside it scroll. "board"
+   * does so on every screen tall enough, phones included (the game board). */
+  fill?: boolean | "board";
   mainClassName?: string;
+  mainRef?: Ref<HTMLElement>;
+  mainStyle?: CSSProperties;
+  /** Rendered under the content, e.g. a StickyActionBar. */
+  bottomBar?: ReactNode;
   children: ReactNode;
 }
 
-/** The common frame of every non-game page: header, desktop menu, mobile tab bar and footer. */
-export default function AppShell({ title, back, backLabel, focus: focusProp, actions, help, width = "default", mainClassName, children }: AppShellProps) {
+const widths = { default: "max-w-3xl", wide: "max-w-5xl", hub: "max-w-6xl 2xl:max-w-[100rem] tv:max-w-[110rem]", full: "max-w-none" };
+
+/** The one frame of every screen: header, navigation (bottom or side) and footer. */
+export default function AppShell({
+  title, back, backLabel, focus: focusProp, homeLink = true, actions, tools, help,
+  width = "default", fill, mainClassName, mainRef, mainStyle, bottomBar, children,
+}: AppShellProps) {
   const tx = useT();
   const flags = useNavFlags();
   const pathname = usePathname();
+  const { resolvedTheme, setTheme } = useTheme();
   const [childFocus, setChildFocus] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const setFocus = useCallback((on: boolean) => setChildFocus(on), []);
   const focus = focusProp || childFocus;
   const notes = useNotifications(flags.profiles);
   const items = navItems(flags);
   const showNav = !focus && items.length > 1;
-  const Heading = title ? "h1" : "span";
 
-  // Lets fixed elements outside the shell (toasts) clear the mobile tab bar.
+  // Lets fixed elements outside the shell (toasts) clear the bottom tab bar.
   useEffect(() => {
     if (!showNav) return;
     document.documentElement.setAttribute("data-tabbar", "");
     return () => document.documentElement.removeAttribute("data-tabbar");
   }, [showNav]);
 
+  const headerTools: HeaderTool[] = [
+    ...(help ? [{
+      id: "help", icon: CircleHelp, opensDialog: true, onSelect: () => setHelpOpen(true),
+      label: tx("Súgó · {0}", { "0": tx(helpModes[help].title) }),
+    }] : []),
+    ...(tools ?? []).filter(tool => tool !== null),
+  ];
+  // Game screens fold their controls on phones; the theme switch goes along, to leave room for the title.
+  const fold = focus && headerTools.length > 1;
+  const themeTool: HeaderTool = {
+    id: "theme", icon: resolvedTheme === "dark" ? Sun : Moon, label: tx("Világos és sötét téma váltása"),
+    onSelect: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
+  };
+  // The way out of a game stays last in the menu.
+  const menuTools = [...headerTools.filter(tool => !tool.destructive), themeTool, ...headerTools.filter(tool => tool.destructive)];
+
+  const mark = <Disc size={26} spin spinDuration="6s" shadow="0 2px 0 0 color-mix(in oklch, var(--primary), black 30%)" />;
+  // The side bar carries the logo itself, so the header drops it there.
+  const logoClass = cn("shrink-0 rounded-full p-1", showNav && "nav-side:hidden");
+  const emptyOnWide = showNav && !title && !back && !actions && headerTools.length === 0;
+
   return (
     <FocusContext.Provider value={setFocus}>
-      <div className={cn("relative flex min-h-dvh flex-col", showNav && "pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0")}>
+      <div className={cn("relative flex min-h-dvh", fill === "board" ? "tall:h-dvh tall:overflow-hidden" : fill && "fit:h-dvh fit:overflow-hidden")}>
         <AppBackground />
-        <header className="sticky top-0 z-30 border-b-2 border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-          <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 pr-[max(0.75rem,env(safe-area-inset-right))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(1.5rem,env(safe-area-inset-right))] sm:pl-[max(1.5rem,env(safe-area-inset-left))]">
-            {back && (
-              <Button asChild variant="ghost" size="icon" className="size-10 shrink-0">
-                <Link href={back} aria-label={backLabel ?? tx("Vissza")}><ArrowLeft className="size-5" /></Link>
-              </Button>
-            )}
-            <Link href="/" aria-label={tx("Music Game – főoldal")} className="shrink-0 rounded-full p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-              <Disc size={26} spin spinDuration="6s" shadow="0 2px 0 0 color-mix(in oklch, var(--primary), black 30%)" />
-            </Link>
-            <Heading className="min-w-0 truncate text-lg font-black tracking-tight sm:text-xl">{title ?? "Music Game"}</Heading>
-            <div className="ml-auto flex items-center gap-2">
-              {showNav && <DesktopNav items={items} pathname={pathname} notes={notes} />}
+        {showNav && <SideNav items={items} pathname={pathname} notes={notes} flags={flags} />}
+        <div className={cn("relative flex min-w-0 flex-1 flex-col", showNav && "pb-[calc(4rem+env(safe-area-inset-bottom))] nav-side:pb-0")}>
+          <PageHeader
+            className={cn(emptyOnWide && "nav-wide:hidden")}
+            innerClassName={showNav ? widths[width] : "max-w-none"}
+            heading={title ? "h1" : "span"}
+            title={title ?? "Music Game"}
+            leading={<>
+              {back && (
+                <IconButton asChild label={backLabel ?? tx("Vissza")} side="bottom" className="size-10 shrink-0">
+                  <Link href={back}><ArrowLeft className="size-5" aria-hidden /></Link>
+                </IconButton>
+              )}
+              {homeLink
+                ? <Link href="/" aria-label={tx("Music Game – főoldal")} className={cn(logoClass, "outline-none focus-visible:ring-3 focus-visible:ring-ring/50", back && "max-sm:hidden")}>{mark}</Link>
+                : <span className={logoClass}>{mark}</span>}
+            </>}
+            actions={<>
               {actions}
-              {help && <HelpDialog mode={help} />}
-              {!focus && <LanguageToggle />}
-              <ThemeToggle />
-              {!focus && <AccountMenu flags={flags} notes={notes} />}
-            </div>
-          </div>
-        </header>
-        <main className={cn("relative mx-auto flex w-full flex-1 flex-col gap-5 px-4 py-6 sm:px-6", focus && "pb-[calc(1.5rem+env(safe-area-inset-bottom))]", width === "wide" ? "max-w-5xl" : "max-w-3xl", mainClassName)}>
-          {children}
-        </main>
-        {!focus && <AppFooter />}
+              {headerTools.length > 0 && <ToolButtons tools={headerTools} className={cn(fold && "max-sm:hidden")} />}
+              {fold && <ToolMenu tools={menuTools} className="sm:hidden" />}
+              <div className={cn("flex items-center gap-2", fold && "max-sm:hidden", showNav && "nav-wide:hidden")}>
+                {!focus && <LanguageToggle />}
+                <ThemeToggle />
+                {!focus && <AccountMenu flags={flags} notes={notes} />}
+              </div>
+            </>}
+          />
+          <main ref={mainRef} style={mainStyle}
+            className={cn("relative mx-auto flex w-full flex-1 flex-col gap-5 py-6 pr-[max(var(--page-x),env(safe-area-inset-right))] pl-[max(var(--page-x),env(safe-area-inset-left))] short:py-3",
+              focus && !bottomBar && "pb-[calc(1.5rem+env(safe-area-inset-bottom))]", fill === "board" ? "tall:min-h-0" : fill && "fit:min-h-0", widths[width], mainClassName)}>
+            {children}
+          </main>
+          {bottomBar}
+          {!focus && <AppFooter className={cn(showNav && "nav-side:hidden")} />}
+        </div>
         {showNav && <TabBar items={items} pathname={pathname} notes={notes} />}
       </div>
+      {help && <HelpDialog mode={help} open={helpOpen} onOpenChange={setHelpOpen} />}
     </FocusContext.Provider>
   );
 }
 
-const appLinks = [{ href: "/sugo", label: msg("Súgó") }, { href: "/beallitasok", label: msg("Beállítások") }];
-
-/** Footer: credit plus the help, settings, legal and contact links, on every non-game page (mobile included). */
-export function AppFooter({ links = legalLinks }: { links?: { href: string; label: string }[] }) {
+/** Footer: credit plus the help, settings, legal and contact links, where no side bar carries them. */
+export function AppFooter({ links = legalLinks, className }: { links?: { href: string; label: string }[]; className?: string }) {
   const tx = useT();
   return (
-    <footer className="relative border-t-2 border-border bg-background/60 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-4 text-xs md:pb-[calc(1rem+env(safe-area-inset-bottom))] font-bold text-muted-foreground sm:px-6">
+    <footer className={cn("relative border-t-2 border-border bg-background/60 backdrop-blur-xl", className)}>
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-xs font-bold text-muted-foreground sm:px-6">
         <span className="flex items-center gap-2"><Disc size={16} /> Music Game by Nelli</span>
         <nav aria-label={tx("Súgó és beállítások")}>
           <ul className="flex flex-wrap gap-x-4">

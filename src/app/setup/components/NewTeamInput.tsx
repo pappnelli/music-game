@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
@@ -40,11 +40,12 @@ export default function NewTeamInput({ onAddTeam }: NewTeamInputProps) {
           }
         }}
         aria-label={tx("Új csapat neve")}
+        className="min-w-0 flex-1"
       />
 
-      <Button type="button" size="icon" onClick={handleAdd} disabled={!teamName.trim()} aria-label={tx("Csapat hozzáadása")}>
+      <IconButton variant="default" onClick={handleAdd} disabled={!teamName.trim()} label={tx("Csapat hozzáadása")}>
         <Plus size={18} />
-      </Button>
+      </IconButton>
     </div>
   );
 }

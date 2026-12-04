@@ -36,7 +36,215 @@
   --color-teams-lime: var(--team-lime);
   --color-teams-white: var(--team-white);
 
+  /* Radius scale: sm chips, md rows, lg cards and inputs, xl dialogs and hero panels, full pills.
+     2xl and 3xl are aliases so third-party classes cannot introduce a fifth size. */
+  --radius-sm: 0.6rem;
+  --radius-md: 0.85rem;
   --radius-lg: var(--radius);
+  --radius-xl: 1.6rem;
+  --radius-2xl: var(--radius);
+  --radius-3xl: 1.6rem;
+
+  /* Hard press shadows. Neutral by default; tint with shadow-primary-deep and friends. */
+  --shadow-press-xs: 0 2px 0 0 var(--border);
+  --shadow-press-sm: 0 3px 0 0 var(--border);
+  --shadow-press-md: 0 4px 0 0 var(--border);
+  --shadow-press-lg: 0 6px 0 0 var(--border);
+  --shadow-press-xl: 0 8px 0 0 var(--border);
+  --color-primary-deep: color-mix(in oklch, var(--primary), black 25%);
+  --color-secondary-deep: color-mix(in oklch, var(--secondary), black 25%);
+  --color-accent-deep: color-mix(in oklch, var(--accent), black 25%);
+  --color-destructive-deep: color-mix(in oklch, var(--destructive), black 25%);
+
+  /* Motion. Looping ones take their speed from --anim-duration, so neighbours can be desynced. */
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --animate-pop-in-fast: pop-in 0.2s var(--ease-out) backwards;
+  --animate-pop-in: pop-in 0.4s var(--ease-pop) backwards;
+  --animate-pop-in-slow: pop-in 0.6s var(--ease-pop) backwards;
+  --animate-twinkle: pop-in var(--anim-duration, 2.2s) ease-in-out infinite;
+  --animate-float: token-float var(--anim-duration, 3s) ease-in-out infinite;
+  --animate-wiggle: wiggle var(--anim-duration, 2s) ease-in-out infinite;
+
+  /* Entrance of list rows (stagger them with a delay), a drawn tick and the skeleton sweep. */
+  --animate-item-in: item-in var(--dur-3) var(--ease-out) backwards;
+  --animate-draw: draw var(--dur-3) var(--ease-out) backwards;
+  --animate-shimmer: shimmer 1.6s var(--ease-in-out) infinite;
+
+  --breakpoint-3xl: 120rem;
+}
+
+/* TV mode is a state of the page (html[data-tv]), not a screen width. */
+@custom-variant tv (&:where([data-tv] *));
+
+/* A two-column screen with height to spare, or a TV: room for a decoration on its own row. */
+@custom-variant roomy {
+  @media (min-width: 64rem) and (min-height: 52rem) {
+    @slot;
+  }
+  @media (min-width: 64rem) {
+    &:where([data-tv] *) {
+      @slot;
+    }
+  }
+}
+
+/* The shape of the navigation (components/shell). Upright screens keep the bottom bar; sideways ones
+   and monitors get a side bar: icons only on a phone, icons with labels from a tablet up, and the
+   full sidebar on a monitor or in TV mode. Defined in this order so the later ones win. */
+@custom-variant nav-side {
+  @media (min-width: 30rem) and (orientation: landscape), (min-width: 90rem) {
+    @slot;
+  }
+}
+@custom-variant nav-rail {
+  @media (min-width: 30rem) and (min-height: 31.3125rem) and (orientation: landscape), (min-width: 90rem) and (min-height: 31.3125rem) {
+    @slot;
+  }
+}
+@custom-variant nav-wide {
+  @media (min-width: 90rem) and (min-height: 31.3125rem) {
+    @slot;
+  }
+  &:where([data-tv] *) {
+    @media (min-width: 64rem) {
+      @slot;
+    }
+  }
+}
+/* A phone held sideways. */
+@custom-variant short {
+  @media (max-height: 31.25rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+/* The game board on a sideways tablet: two columns, the teams in a strip. Defined before fit, which wins. */
+@custom-variant tablet-land {
+  @media (min-width: 48rem) and (orientation: landscape) {
+    @slot;
+  }
+}
+/* Tall enough to hold the game board without page scrolling, at any width. */
+@custom-variant tall {
+  @media (min-height: 36rem) {
+    @slot;
+  }
+}
+/* Room for a whole screen without page scrolling; below it the page scrolls as usual. */
+@custom-variant fit {
+  @media (min-width: 64rem) and (min-height: 36rem) {
+    @slot;
+  }
+}
+
+/* Everything is sized in rem, so the root size scales the whole interface: 16px up to a laptop,
+   18px on a large monitor, and considerably bigger in TV mode (read from across a room). */
+html {
+  font-size: clamp(100%, 75% + 0.3125vw, 112.5%);
+}
+html[data-tv] {
+  font-size: clamp(125%, 1.25vw, 250%);
+}
+
+:root {
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  --dur-4: 600ms;
+
+  /* Page padding and the gap between page blocks. */
+  --page-x: clamp(1rem, 0.5rem + 1.5vw, 2rem);
+  --page-gap: clamp(0.75rem, 0.5rem + 0.6vw, 1.25rem);
+
+  /* Stacking order. */
+  --z-header: 30;
+  --z-tabbar: 40;
+  --z-overlay: 50;
+  --z-popover: 60;
+  --z-toast: 70;
+  --z-drag: 80;
+}
+
+/* The shared type roles of DESIGN_SYSTEM.md. */
+@utility t-display {
+  font-size: 2.5rem;
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+@utility t-h1 {
+  font-size: 1.8rem;
+  line-height: 1.2;
+  font-weight: 900;
+}
+@utility t-section {
+  font-size: 0.85rem;
+  line-height: 1.4;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+@utility t-caption {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+/* Page changes (app/template.tsx): the old page fades away, the new one rises into place. */
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+::view-transition-old(.page-exit) {
+  animation: page-out var(--dur-1) ease-in both;
+}
+::view-transition-new(.page-enter) {
+  animation: page-in var(--dur-3) cubic-bezier(0.22, 1, 0.36, 1) var(--dur-1) both;
+}
+/* The frame stays put while the page inside it changes; the marker of the current navigation item
+   slides over to the next one. */
+::view-transition-group(site-header),
+::view-transition-group(site-sidebar),
+::view-transition-group(site-tabbar),
+::view-transition-new(site-header),
+::view-transition-new(site-sidebar),
+::view-transition-new(site-tabbar),
+::view-transition-new(nav-pill-side),
+::view-transition-new(nav-pill-bottom) {
+  animation: none;
+}
+::view-transition-old(site-header),
+::view-transition-old(site-sidebar),
+::view-transition-old(site-tabbar),
+::view-transition-old(nav-pill-side),
+::view-transition-old(nav-pill-bottom) {
+  display: none;
+}
+::view-transition-group(nav-pill-side),
+::view-transition-group(nav-pill-bottom) {
+  animation-duration: var(--dur-3);
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion]::view-transition-group(*),
+html[data-reduce-motion]::view-transition-old(*),
+html[data-reduce-motion]::view-transition-new(*) {
+  animation: none !important;
 }
 
 :root {
@@ -128,11 +336,11 @@
   --team-white: #f6f0ff;
 }
 
-/* The mobile tab bar (AppShell) sets html[data-tabbar]; floating toasts lift above it. */
+/* The bottom tab bar (AppShell) sets html[data-tabbar]; floating toasts lift above it. */
 html[data-tabbar] {
   --tabbar-offset: 4rem;
 }
-@media (min-width: 48rem) {
+@media (min-width: 30rem) and (orientation: landscape), (min-width: 90rem) {
   html[data-tabbar] {
     --tabbar-offset: 0px;
   }
@@ -242,6 +450,25 @@ html[data-tabbar] {
   }
 }
 
+@keyframes item-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.4rem;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    translate: 200% 0;
+  }
+}
+
 /* A soft "notice me, tap me" cue for a ready-to-press CTA -- a slow, barely-there bob, not a
    radar-style pulse. */
 @keyframes invite-bounce {
@@ -341,5 +568,189 @@ html[data-reduce-motion] *::after {
 @media (prefers-reduced-motion: reduce) {
   .help-drop {
     animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Game effects (components/game-fx and the boards). All of them are decoration:
+   reduced motion shows the end state.
+   --------------------------------------------------------------------------- */
+.fx-flip-stage {
+  perspective: 60rem;
+}
+.fx-flip {
+  transform-style: preserve-3d;
+  animation: fx-flip 700ms var(--ease-in-out) both;
+}
+.fx-flip-face,
+.fx-flip-back {
+  backface-visibility: hidden;
+}
+.fx-flip-face {
+  display: flex;
+  justify-content: center;
+}
+.fx-flip-back {
+  transform: rotateY(180deg);
+}
+@keyframes fx-flip {
+  from {
+    transform: rotateY(-180deg) scale(0.92);
+  }
+}
+
+.fx-confetti {
+  position: absolute;
+  top: -2rem;
+  animation: fx-fall 1.8s cubic-bezier(0.3, 0.2, 0.7, 1) both;
+}
+@keyframes fx-fall {
+  to {
+    transform: translate(var(--fx-drift), 105dvh) rotate(var(--fx-turn));
+    opacity: 0.2;
+  }
+}
+
+.fx-token {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+  border-radius: 999px;
+  border: 3px solid var(--card);
+  background: radial-gradient(circle, #fdf6ff 0 22%, transparent 24%),
+    repeating-radial-gradient(circle, var(--fx-color) 0 2px, color-mix(in oklch, var(--fx-color), black 25%) 3px 4px);
+}
+
+/* A wrong answer: the card shudders and the frame flashes red. */
+.fx-shake {
+  animation: fx-shake 500ms ease-in-out 600ms both;
+}
+@keyframes fx-shake {
+  20%,
+  60% {
+    translate: -0.6rem 0;
+  }
+  40%,
+  80% {
+    translate: 0.6rem 0;
+  }
+}
+.fx-flash-bad {
+  animation: fx-flash-bad 900ms ease-out 600ms;
+}
+@keyframes fx-flash-bad {
+  25% {
+    box-shadow: inset 0 0 0 4px var(--destructive), 0 0 0 3px var(--destructive);
+    background-color: color-mix(in oklch, var(--destructive), transparent 82%);
+  }
+}
+
+/* Both at once need one list: each class alone sets the whole `animation` property. */
+.fx-shake.fx-flash-bad {
+  animation: fx-shake 500ms ease-in-out 600ms both, fx-flash-bad 900ms ease-out 600ms;
+}
+
+/* A stolen card: a bolt flashes over the board. */
+.fx-bolt {
+  animation: fx-bolt 1100ms var(--ease-pop) 200ms both;
+}
+@keyframes fx-bolt {
+  0% {
+    opacity: 0;
+    scale: 0.3;
+    rotate: -25deg;
+  }
+  30%,
+  65% {
+    opacity: 1;
+    scale: 1.1;
+    rotate: 0deg;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.4;
+  }
+}
+
+/* "Now: <team>" sweeps across at the start of a round. */
+.fx-ribbon {
+  animation: fx-ribbon 1600ms var(--ease-in-out) both;
+}
+@keyframes fx-ribbon {
+  0% {
+    translate: -110% 0;
+  }
+  22%,
+  72% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 110% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-ribbon,
+  .fx-bolt {
+    display: none;
+  }
+  .fx-flip,
+  .fx-shake,
+  .fx-flash-bad,
+  .fx-breathe,
+  .fx-rise,
+  .fx-drop {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion] .fx-ribbon,
+html[data-reduce-motion] .fx-bolt {
+  display: none;
+}
+
+/* Free places "breathe" while a card or token is in hand. */
+.fx-breathe {
+  animation: fx-breathe 1.4s ease-in-out infinite;
+}
+@keyframes fx-breathe {
+  50% {
+    scale: 1.18 1.06;
+    border-color: var(--primary);
+  }
+}
+
+/* The end screen: podium steps rise, the trophy drops and bounces. */
+.fx-rise {
+  transform-origin: bottom;
+  animation: fx-rise 600ms var(--ease-pop) backwards;
+}
+@keyframes fx-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+.fx-drop {
+  animation: fx-drop 900ms ease-in 300ms backwards;
+}
+@keyframes fx-drop {
+  0% {
+    translate: 0 -6rem;
+    opacity: 0;
+  }
+  55% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  72% {
+    translate: 0 -1.4rem;
+  }
+  86% {
+    translate: 0 0;
+  }
+  93% {
+    translate: 0 -0.35rem;
   }
 }
