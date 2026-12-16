@@ -39,7 +39,7 @@ New decks start private. Saving an edit creates a new version. An invitation ope
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google sign-in. Create an OAuth web client with the redirect URI `<PLAYER_APP_URL>/api/jatekos-auth/callback/google`. Without them the button is hidden. |
 | `PLAYER_TRUSTED_IP_HEADER` | Client IP header overwritten by your reverse proxy. Defaults to `x-forwarded-for` for Vercel. Better Auth rate limits are stored in Postgres. |
 | `ENABLE_PLAYER_PROFILES`, `ENABLE_DECK_IMPORT` | Each defaults to enabled. Set either to `false` to disable player features or the pasted/file import, respectively. |
-| `ADMIN_EMAILS` | Confirmed e-mail addresses (comma separated) of the player profiles that may open the admin page at `/backstage` (song reports and the catalog editor). Empty means nobody. |
+| `ADMIN_EMAILS` | Confirmed e-mail addresses (comma separated) of the head administrators. They may open the admin page at `/backstage` (song reports, the catalog editor and the admin list), cannot lose the role and cannot delete their profile. Admins add and remove further admins at `/backstage/admins` (needs migration 0014). |
 
 Use `npm run db:migrate` after pointing the local configuration at the intended development database. Seeding now matches recordings by Spotify track ID or by artist, title and album, preserves existing catalog IDs, and retains recordings missing from a subsequent workbook. Spotify playlist import is disabled.
 

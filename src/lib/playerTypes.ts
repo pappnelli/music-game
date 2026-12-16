@@ -60,6 +60,8 @@ export const shelfLabels = { own: msg("Saját"), shared: msg("Velem megosztva"),
 export interface PlayerHome {
   profile: (PlayerProfile & { handle: string; email: string; hasPassword: boolean }) | null;
   admin?: boolean;
+  /** Listed in ADMIN_EMAILS: cannot lose the admin role or be deleted. */
+  headAdmin?: boolean;
   decks: ShelfDeck[];
   presets: { name: string; rules: PartyPreset }[];
 }

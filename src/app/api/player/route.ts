@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { deckMembers, decks, friendPairs, playerAccounts, players, presets, versions } from "@/db/schema";
 import { presetSchema, profileSchema, type ShelfDeck } from "@/lib/playerTypes";
 import { friendsEnabled, isFriendOf, pairWith } from "@/lib/server/friends";
-import { isAdminEmail } from "@/lib/server/admin";
+import { hasAdminRole, isHeadAdminEmail } from "@/lib/server/admin";
 import { deviceCookie, digest, hasPlayerSession, identity, invitePrefix, playerRequest, reply, requirePlayer, PlayerError } from "@/lib/server/playerRequest";
 import { msg } from "@/lib/i18n/core";
 
@@ -39,7 +39,7 @@ export function GET(request: NextRequest) {
         id: d.id, ownerId: d.ownerId, creator: d.creator, friendsShared: useFriends && d.friendsShared,
         name: d.content.name, owner: d.ownerId === id, shelf: d.ownerId === id ? "own" : d.member ? "shared" : d.friend ? "friends" : "saved",
       }));
-      return reply({ profile: profile ?? null, presets: saved, decks: shelf, admin: !!profile && isAdminEmail(profile.email) });
+      return reply({ profile: profile ?? null, presets: saved, decks: shelf, admin: !!profile && await hasAdminRole(tx, id, profile.email), headAdmin: !!profile && isHeadAdminEmail(profile.email) });
     });
   });
 }

@@ -13,7 +13,7 @@ import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { useVirtualRows } from "@/lib/useVirtualRows";
 import { cn } from "@/lib/utils";
-import { Disc3, ExternalLink, Flag, ListMusic, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Disc3, ExternalLink, Flag, ListMusic, Pencil, Plus, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import DeleteSongDialog from "./components/DeleteSongDialog";
@@ -123,6 +123,9 @@ export default function BackstageClient() {
       mainClassName="gap-(--page-gap) py-4"
       actions={<>
         {songs && <Badge variant="outline" className="max-sm:hidden">{tx("{0} dal", { "0": songs.length })}</Badge>}
+        <Button asChild variant="outline" size="sm">
+          <Link href="/backstage/admins"><ShieldCheck aria-hidden /><span className="max-sm:sr-only">{tx("Adminok")}</span></Link>
+        </Button>
         <Button asChild variant="outline" size="sm">
           <Link href="/backstage/reports"><Flag aria-hidden /><span className="max-sm:sr-only">{tx("Játékosjelzések")}</span></Link>
         </Button>

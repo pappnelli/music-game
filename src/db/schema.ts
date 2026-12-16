@@ -61,6 +61,13 @@ export const players = pgTable("players", {
   locale: text().$type<"hu" | "en">().notNull().default("hu"),
 }, (t) => [uniqueIndex("player_handle").on(t.handle)]);
 
+/** Profiles that another administrator gave the admin role. The head administrators come from ADMIN_EMAILS and have no row. */
+export const admins = pgTable("admins", {
+  player: uuid().primaryKey().references(() => players.id, { onDelete: "cascade" }),
+  addedBy: uuid("added_by").references(() => players.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const playerSessions = pgTable("player_sessions", {
   id: text("digest").primaryKey(),
   userId: uuid("player").notNull().references(() => players.id, { onDelete: "cascade" }),

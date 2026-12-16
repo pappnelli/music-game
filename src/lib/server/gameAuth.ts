@@ -9,6 +9,7 @@ import { players, playerAccounts, playerAuthRates, playerSessions, playerVerific
 import { profileSchema } from "@/lib/playerTypes";
 import { handleBase, handleProblem } from "@/lib/handle";
 import { localeCookie, msg, pickLocale, translate } from "@/lib/i18n/core";
+import { isHeadAdminEmail } from "./admin";
 import { keepOpponentResults } from "./playerHistory";
 import { sendPlayerMail } from "./playerMail";
 
@@ -113,7 +114,11 @@ function createGameAuth(baseURL: string, secret: string) {
       changeEmail: { enabled: true },
       deleteUser: {
         enabled: true,
-        beforeDelete: async user => { await db.transaction(tx => keepOpponentResults(tx, user.id)); },
+        beforeDelete: async user => {
+          if (user.emailVerified && isHeadAdminEmail(user.email))
+            throw new APIError("FORBIDDEN", { code: "HEAD_ADMIN", message: "The head administrator cannot be deleted" });
+          await db.transaction(tx => keepOpponentResults(tx, user.id));
+        },
       },
     },
     databaseHooks: {

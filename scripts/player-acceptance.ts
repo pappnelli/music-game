@@ -15,6 +15,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { warmupDeck } from "../src/lib/warmupDeck";
 import { testFriendsAndDuel } from "./friends-duel-acceptance";
 import { testSongReports } from "./song-reports-acceptance";
+import { testAdmins } from "./admins-acceptance";
 import { testPartyRoom } from "./party-room-acceptance";
 import { checkProfileHistory, readHistory, testHostedHistory } from "./history-acceptance";
 import * as XLSX from "xlsx";
@@ -188,6 +189,7 @@ async function main() {
     }
     await testPartyRoom(browser, base);
     await testSongReports(browser, base, sql, adminEmail, suffix);
+    await testAdmins(browser, base, sql, adminEmail, suffix);
     const owner = await browser.newContext({ locale: "hu-HU" });
     const guest = await browser.newContext({ locale: "hu-HU", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
     const outsider = await browser.newContext({ locale: "hu-HU", reducedMotion: "reduce" });

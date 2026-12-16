@@ -22,6 +22,7 @@ export async function accountRequest(path: string, body: object) {
   if (code === "EMAIL_NOT_VERIFIED") throw new Error(msg("A belépéshez erősítsd meg az e-mail-címedet."));
   if (code === "INVALID_EMAIL_OR_PASSWORD" || code === "INVALID_PASSWORD")
     throw new Error(msg("Hibás e-mail-cím vagy jelszó."));
+  if (code === "HEAD_ADMIN") throw new Error(msg("A főadmin profilját nem lehet törölni."));
   if (code === "INVALID_TOKEN") throw new Error(msg("A hivatkozás lejárt vagy már felhasználtad."));
   if (code === "INVALID_PLAYER_NAME") throw new Error(msg("Használj 2–32 betűt, számot, emojit, szóközt, kötőjelet vagy aláhúzást."));
   if (response.status === 429) throw new Error(msg("Túl sok próbálkozás. Próbáld újra később."));

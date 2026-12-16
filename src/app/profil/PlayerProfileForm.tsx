@@ -32,6 +32,7 @@ export default function PlayerProfileForm({ resetToken, invalidLink, googleFaile
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [admin, setAdmin] = useState(false);
+  const [headAdmin, setHeadAdmin] = useState(false);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [savedHandle, setSavedHandle] = useState("");
   const [availability, setAvailability] = useState<{ handle: string; problem: string | null }>();
@@ -40,7 +41,7 @@ export default function PlayerProfileForm({ resetToken, invalidLink, googleFaile
   const wide = useMediaQuery("(min-width: 64rem)");
   const history = usePlayerHistory(ready && !resetToken && !!profile);
   useEffect(() => {
-    playerHome().then(home => { setProfile(home.profile); setAdmin(!!home.admin); setSavedHandle(home.profile?.handle ?? ""); })
+    playerHome().then(home => { setProfile(home.profile); setAdmin(!!home.admin); setHeadAdmin(!!home.headAdmin); setSavedHandle(home.profile?.handle ?? ""); })
       .catch(e => setNotice(messageOf(e))).finally(() => setReady(true));
   }, []);
 
@@ -165,7 +166,8 @@ export default function PlayerProfileForm({ resetToken, invalidLink, googleFaile
       <Button variant="outline" disabled={busy} onClick={() => submit("sign-out")}>{tx("Kijelentkezés")}</Button>
       <Button variant="outline" disabled={busy} onClick={() => submit("revoke-sessions")}>{tx("Kijelentkezés minden eszközön")}</Button>
       <Button variant="outline" disabled={busy} onClick={download}><Download aria-hidden />{tx("Adataim letöltése")}</Button>
-      {deleting ? <div className="grid gap-2"><p>{tx("A profilod, listáid, meghívóid és játékelőzményeid végleg törlődnek.")}</p>
+      {headAdmin ? <p className="text-sm text-muted-foreground">{tx("Te vagy a főadmin, ezért ezt a profilt nem lehet törölni.")}</p>
+      : deleting ? <div className="grid gap-2"><p>{tx("A profilod, listáid, meghívóid és játékelőzményeid végleg törlődnek.")}</p>
         {profile.hasPassword
           ? <label>{tx("Jelenlegi jelszó")}<Input type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} /></label>
           : <p className="text-sm text-muted-foreground">{tx("Ehhez a fiókhoz nem tartozik jelszó. Ha a törlés nem sikerül, jelentkezz ki, lépj be újra a Google-fiókoddal, és próbáld újra.")}</p>}

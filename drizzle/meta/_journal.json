@@ -99,6 +99,13 @@
       "when": 1797377960813,
       "tag": "0013_nifty_wonder_man",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797442621768,
+      "tag": "0014_opposite_the_renegades",
+      "breakpoints": true
     }
   ]
 }
