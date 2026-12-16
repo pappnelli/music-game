@@ -119,27 +119,27 @@ export default function TimelineSlot({
         "group/slot relative flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none transition-[width,height] duration-200 ease-out",
         isHighlighted ? "z-10" : "z-1",
         // A free place keeps its width while the piece is over it: the row must not move under it.
-        isFilled ? "w-16 max-sm:h-16 max-sm:w-full" : "w-3 max-sm:h-3 max-sm:w-full",
+        isFilled ? "w-16" : "w-3",
         isSelectable && "cursor-pointer",
       )}
     >
       <div
         className={cn(
           "flex shrink-0 items-center justify-center rounded-md",
-          isFilled ? "relative h-4/5 w-14 animate-pop-in max-sm:h-14"
-            : "pointer-events-none absolute h-4/5 w-14 border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150 max-sm:h-10 max-sm:w-4/5",
+          isFilled ? "relative h-4/5 w-14 animate-pop-in"
+            : "pointer-events-none absolute h-4/5 w-14 border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150",
           !isFilled && (isHighlighted ? "animate-pulse opacity-100"
-            : isArmedTarget ? "opacity-0 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60 max-sm:[@media(hover:none)]:h-2 max-sm:[@media(hover:none)]:w-2/5"
+            : isArmedTarget ? "opacity-0 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60"
             : "opacity-0 group-focus-visible/slot:opacity-100"),
-          !isFilled && showSolution && "hidden",
+          !isFilled && showSolution && !active && !selectedToken && !selectedCard && "hidden",
         )}
       >
         {isCardPlaced && (
           <div>
             <Token
               team={teams.find((t) => t.id === currentTeamId)}
-              type={showSolution ? null : "timeline-guessing-card"}
-              onClick={showSolution ? undefined : () => onCardClick(index)}
+              type="timeline-guessing-card"
+              onClick={() => onCardClick(index)}
               isSelected={!!selectedCard && selectedCard.fromPosition === index}
             />
           </div>
@@ -148,8 +148,8 @@ export default function TimelineSlot({
           <div>
             <Token
               team={teams.find((t) => t.id === tokenAtPosition?.teamId)}
-              type={showSolution ? null : "timeline-token"}
-              onClick={showSolution ? undefined : () => onTokenClick(tokenAtPosition.teamId, index)}
+              type="timeline-token"
+              onClick={() => onTokenClick(tokenAtPosition.teamId, index)}
               isSelected={selectedToken?.teamId === tokenAtPosition?.teamId && selectedToken?.fromPosition === index}
             />
           </div>

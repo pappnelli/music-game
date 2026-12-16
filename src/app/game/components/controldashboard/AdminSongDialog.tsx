@@ -14,7 +14,7 @@ import { useT } from "@/lib/i18n/client";
 
 // Asked once per page load; the server checks the role again on every request.
 let adminCheck: Promise<boolean> | null = null;
-function useIsAdmin() {
+export function useIsAdmin() {
   const [admin, setAdmin] = useState(false);
   useEffect(() => {
     let current = true;
@@ -23,6 +23,22 @@ function useIsAdmin() {
     return () => { current = false; };
   }, []);
   return admin;
+}
+
+/** Writes the given fields of a catalogue recording; throws with a message to show. */
+export async function saveSongToCatalog(id: string, edited: Partial<Pick<Song, "title" | "artist" | "year">>, tx: ReturnType<typeof useT>) {
+  const failed = tx("Nem sikerült módosítani a dalt.");
+  // The update replaces the whole record, so the fields not edited here come from the catalogue.
+  const list = await fetch("/api/backstage/songs", { cache: "no-store" });
+  if (!list.ok) throw new Error((await list.json().catch(() => null))?.error ?? failed);
+  const row = ((await list.json()) as { id: string }[]).find((entry) => entry.id === id);
+  if (!row) throw new Error(tx("Ez a felvétel már nem található a daltárban."));
+  const response = await fetch(`/api/backstage/songs/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...row, ...edited }),
+  });
+  if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? failed);
 }
 
 /** Administrators fix the revealed song in the catalogue and in the running game in one go. */
@@ -41,20 +57,9 @@ export default function AdminSongDialog({ song }: { song: Song }) {
     event.preventDefault();
     setPending(true);
     setError("");
-    const failed = tx("Nem sikerült módosítani a dalt.");
     try {
-      // The update replaces the whole record, so the fields not edited here come from the catalogue.
-      const list = await fetch("/api/backstage/songs", { cache: "no-store" });
-      if (!list.ok) throw new Error((await list.json().catch(() => null))?.error ?? failed);
-      const row = ((await list.json()) as { id: string }[]).find((entry) => entry.id === song.id);
-      if (!row) throw new Error(tx("Ez a felvétel már nem található a daltárban."));
       const edited = { title: form.title.trim(), artist: form.artist.trim(), year: Number(form.year) };
-      const response = await fetch(`/api/backstage/songs/${encodeURIComponent(song.id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...row, ...edited }),
-      });
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? failed);
+      await saveSongToCatalog(song.id, edited, tx);
       const current = store.getState().game.currentSong;
       if (current?.id === song.id) {
         const yearChanged = current.year !== edited.year;
@@ -66,7 +71,7 @@ export default function AdminSongDialog({ song }: { song: Song }) {
       setOpen(false);
       toast(tx("A dal javítva."));
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : failed);
+      setError(problem instanceof Error ? problem.message : tx("Nem sikerült módosítani a dalt."));
     } finally {
       setPending(false);
     }

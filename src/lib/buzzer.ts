@@ -36,6 +36,8 @@ export interface Buzzer {
   ended?: Record<string, number>;
   /** Per player: what they typed during their last turn to answer. */
   guesses?: Record<string, StopGuess>;
+  /** How long one answer may take, where it is not `STOP_MS`. */
+  ms?: number;
 }
 
 function without(guesses: Buzzer["guesses"], player: string | undefined): Buzzer["guesses"] {
@@ -53,7 +55,7 @@ function handOver(buzzer: Buzzer, at: number): Buzzer {
   const [next, ...queue] = buzzer.queue;
   return {
     ...buzzer, at, queue,
-    current: next === undefined ? null : { player: next, until: at + STOP_MS },
+    current: next === undefined ? null : { player: next, until: at + (buzzer.ms ?? STOP_MS) },
     ready: { ...buzzer.ready, [player]: buzzer.played + COOLDOWN_MS },
     // Only the last attempt on a song counts, so an earlier one gives up its place.
     tried: [...buzzer.tried.filter(id => id !== player), player],
@@ -86,7 +88,7 @@ export function pressStop(buzzer: Buzzer, player: string, now: number): { buzzer
   if (waitFor(settled, player) > 0) return { buzzer: settled, refused: "cooldown" };
   return { buzzer: settled.current
     ? { ...settled, queue: [...settled.queue, player] }
-    : { ...settled, guesses: without(settled.guesses, player), current: { player, until: settled.at + STOP_MS } } };
+    : { ...settled, guesses: without(settled.guesses, player), current: { player, until: settled.at + (settled.ms ?? STOP_MS) } } };
 }
 
 /** Keeps what `player` has typed, while it is their turn to answer or has only just stopped being it. */

@@ -6,14 +6,14 @@ import { z } from "zod";
 import type { Transaction } from "@/db";
 import { deckMembers, decks, playerSessions, players, rooms, songs } from "@/db/schema";
 import { pickSongs } from "../deckFilters";
-import { closeBuzzer, endStop, newBuzzer, pressStop, setPlaying, settle, waitFor, writeGuess } from "../buzzer";
-import { createRoom, type RoomCommand, type RoomInvitation, type RoomState, type RoomView } from "../roomTypes";
+import { closeBuzzer, endStop, newBuzzer, pressStop, setPlaying, settle, STOP_MS, waitFor, writeGuess } from "../buzzer";
+import { createRoom, settingsOf, type RoomCommand, type RoomInvitation, type RoomState, type RoomView } from "../roomTypes";
 import { limit } from "./playerAuth";
 import { pushToPlayer } from "./push";
 import { warmupDeck } from "../warmupDeck";
 import { withPopularity } from "../popularity";
-import gameReducer, { drawNewCard, moveToken, nextRound, placeCard, placeToken,
-  removeCard, removeToken, setShowSolution, drawBattleSong, skipBattle, submitBattle, shuffleSongs, startGame, type Song } from "../store/gameSlice";
+import gameReducer, { correctRound, drawNewCard, moveToken, nextRound, placeCard, placeToken,
+  removeCard, removeToken, setShowSolution, updateSongDetails, type GameState, drawBattleSong, skipBattle, submitBattle, shuffleSongs, startGame, type Song } from "../store/gameSlice";
 import { publicGenres } from "../genreLabels";
 import { accessibleDeck, recordings } from "./deckAccess";
 import { friendPair, friendsEnabled, isBlocked, sendNotice, unavailableFriend } from "./friends";
@@ -95,9 +95,34 @@ export async function readRoom(tx: Transaction, request: NextRequest, id: string
 type Seat = Awaited<ReturnType<typeof readRoom>>;
 
 function lobbyTeams(state: RoomState) {
-  return state.members.map(({ id, name, color }) => ({
-    id, name, color, cards: [], timeline: [], tokens: state.rules.startingTokens,
+  return state.members.map(({ id, name, color, icon }) => ({
+    id, name, color, icon, cards: [], timeline: [], tokens: state.rules.startingTokens,
   }));
+}
+
+/** Everyone in the order they move in this round: the team on turn first, then round the table. */
+function roundOrder(game: GameState) {
+  const first = game.teams.findIndex(t => t.id === game.currentTeamId);
+  return game.teams.map((_, i) => game.teams[(first + i) % game.teams.length]);
+}
+
+/** In strict order, whose move it is: the card first, then every team that can still put a token down or pass. */
+function turnOf(state: RoomState): string | null {
+  const { game } = state;
+  if (!game || game.status !== "playing" || game.showSolution || settingsOf(state).order !== "strict") return null;
+  for (const team of roundOrder(game)) {
+    if (team.id === game.currentTeamId) {
+      if (game.cardPosition === null && state.skipped !== state.round) return team.id;
+    } else if (game.reached?.[team.id] === undefined && team.tokens > 0 && !state.passed?.includes(team.id)
+      && !game.tokens.some(t => t.teamId === team.id)) return team.id;
+  }
+  return null;
+}
+
+/** The last team that put a token down or passed: in strict order only its token may still move. */
+function lastToMove(state: RoomState): string | undefined {
+  const game = state.game!;
+  return roundOrder(game).filter(t => state.passed?.includes(t.id) || game.tokens.some(token => token.teamId === t.id)).at(-1)?.id;
 }
 
 function viewBattle({ room, host, teamId }: Seat): RoomView["battle"] {
@@ -123,12 +148,17 @@ function viewBuzzer({ room, teamId }: Seat, now: number): RoomView["buzzer"] {
   if (state.game?.status !== "playing") return;
   const stored = state.buzzer?.round === state.round ? state.buzzer : newBuzzer(now);
   const buzzer = state.game.showSolution ? stored : settle(stored, now);
-  return { on: !state.buzzerOff, seq: state.buzzSeq ?? 0,
+  return { on: !state.buzzerOff, seq: state.buzzSeq ?? 0, ms: answerMs(state),
     current: buzzer.current && { teamId: buzzer.current.player, left: Math.max(0, buzzer.current.until - now) },
     queue: buzzer.queue, wait: teamId ? waitFor(buzzer, teamId) : 0, playing: buzzer.playing, tried: buzzer.tried,
     // Until the reveal a typed answer goes to nobody but its own team, or it could be copied.
     mine: teamId ? buzzer.guesses?.[teamId] : undefined,
     guesses: state.game.showSolution ? buzzer.guesses : undefined };
+}
+
+function answerMs(state: RoomState) {
+  const { answers, answerSeconds } = settingsOf(state);
+  return answers === "text" ? answerSeconds * 1000 : STOP_MS;
 }
 
 export function viewRoom(seat: Seat, now = Date.now()): RoomView {
@@ -150,22 +180,26 @@ export function viewRoom(seat: Seat, now = Date.now()): RoomView {
     reached: game?.reached ? Object.keys(game.reached) : undefined,
     battle: viewBattle(seat),
     skipped: game?.status === "playing" && state.skipped === state.round,
+    settings: settingsOf(state), turn: turnOf(state), passed: state.passed ?? [],
+    code: game?.status === "playing" ? game.currentSong?.spotifyId : undefined,
     buzzer: viewBuzzer(seat, now),
     speakers: state.members.filter(m => m.music).map(m => m.id),
     stats: game?.status === "finished" ? { completedRounds: game.completedRounds, roundsByTeam: game.roundsByTeam,
-      hitsByTeam: game.hitsByTeam, tieBreak: game.tieBreak, podium: !!game.reached } : undefined,
+      hitsByTeam: game.hitsByTeam, tieBreak: game.tieBreak, roundLog: game.roundLog, resultId: game.resultId,
+      podium: !!game.reached } : undefined,
     memory: solution ? state.memories[solution.id] : undefined,
     // The song keeps playing after the reveal, so it stays the same until the next round.
     playback: game?.status === "playing" && game.currentSong && hears(state, host, teamId)
       ? { audioSrc: game.currentSong.audioSrc, spotifyId: game.currentSong.spotifyId } : undefined };
 }
 
-export function registerTeam(seat: Seat, details: { name: string; color: string }, credential: string) {
+export function registerTeam(seat: Seat, details: { name: string; color: string; icon?: string }, credential: string) {
   const state = seat.room.state;
   if (seat.host || seat.teamId) forbidden();
   if (state.game || state.members.length >= state.capacity) conflict(msg("A szoba megtelt vagy a játék már elindult."));
   if (state.members.some(m => m.name.toLocaleLowerCase("hu") === details.name.toLocaleLowerCase("hu") || m.color === details.color))
     conflict(msg("Ez a név vagy szín már foglalt."));
+  if (details.icon && state.members.some(m => m.icon === details.icon)) conflict(msg("Ez az ikon már foglalt."));
   seat.teamId = randomUUID();
   state.members.push({ ...details, id: seat.teamId, credential: digest(credential), music: state.mode === "phones" });
 }
@@ -222,7 +256,8 @@ function applyBuzzer(seat: Seat, cmd: RoomCommand, now: number) {
     return;
   }
   const open = game?.status === "playing" && !game.showSolution && cmd.round === state.round;
-  const stored = state.buzzer?.round === state.round ? state.buzzer : { ...newBuzzer(now), round: state.round, sounding: {} };
+  const stored = { ...(state.buzzer?.round === state.round ? state.buzzer : { ...newBuzzer(now), round: state.round, sounding: {} }),
+    ms: answerMs(state) };
   if (cmd.action === "sounding") {
     if ((!host && !teamId) || cmd.on === undefined) forbidden();
     // A report that comes too late for its round is simply of no use.
@@ -232,7 +267,7 @@ function applyBuzzer(seat: Seat, cmd: RoomCommand, now: number) {
     return;
   }
   if (cmd.action === "stopGuess") {
-    if (!teamId || state.mode !== "phones") forbidden();
+    if (!teamId || settingsOf(state).answers !== "text") forbidden();
     const guess = { title: cmd.title?.trim() ?? "", artist: cmd.artist?.trim() ?? "" };
     const written = open ? writeGuess(stored, teamId, guess, now) : null;
     if (!written?.accepted) {
@@ -258,7 +293,60 @@ function applyBuzzer(seat: Seat, cmd: RoomCommand, now: number) {
   state.buzzer = { ...stored, ...endStop(stored, player, now) };
 }
 
-export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now()) {
+/** Deals a new game to the seated teams, from the given songs. */
+function deal(state: RoomState, songs: Song[]) {
+  state.game = gameReducer(undefined, startGame({ ...state.rules, selectedGenres: state.rules.genre,
+    songs, teams: lobbyTeams(state) }));
+  state.pendingSongs = [];
+  state.round++;
+  delete state.skipped;
+  delete state.passed;
+  delete state.buzzer;
+  delete state.battle;
+}
+
+/** What may still change after the reveal and before the round is closed: who placed where, the verdict, the song's details. */
+function applyCorrection(state: RoomState, cmd: RoomCommand) {
+  const game = state.game;
+  const song = game?.currentSong;
+  if (game?.status !== "playing" || !game.showSolution || !song) conflict(msg("Javítani csak a felfedett körben lehet."));
+  if (cmd.action === "songFix") {
+    const title = cmd.title?.trim(), artist = cmd.artist?.trim();
+    if (!title || !artist || cmd.year === undefined) conflict(msg("Ellenőrizd a megadott adatokat."));
+    let next = gameReducer(game, updateSongDetails({ ...song, title, artist, year: cmd.year }));
+    // A fixed spelling must not undo a verdict that was set by hand.
+    if (cmd.year === song.year) next = gameReducer(next, correctRound({ winnerId: game.roundWinnerId }));
+    state.game = next;
+  } else if (cmd.action === "correct") {
+    if (cmd.winnerId && !game.teams.some(t => t.id === cmd.winnerId && game.reached?.[t.id] === undefined)) conflict(msg("Ez a csapat nem kaphatja a kártyát."));
+    if (cmd.year === undefined && cmd.winnerId === undefined) conflict(msg("Ellenőrizd a megadott adatokat."));
+    state.game = gameReducer(game, correctRound({ year: cmd.year, winnerId: cmd.winnerId }));
+  } else {
+    const team = game.teams.find(t => t.id === cmd.teamId);
+    if (!team) conflict(msg("Ez a hely nem választható."));
+    const active = team.id === game.currentTeamId;
+    const own = game.tokens.find(t => t.teamId === team.id);
+    const { position } = cmd;
+    let next = game;
+    if (position === undefined) next = gameReducer(game, active ? removeCard() : removeToken({ teamId: team.id }));
+    else {
+      const cards = game.teams.find(t => t.id === game.currentTeamId)!.cards.length;
+      if (position > cards || (!active && game.cardPosition === position) || game.tokens.some(t => t.position === position && t.teamId !== team.id))
+        conflict(msg("Ez a hely nem választható."));
+      if (active) next = gameReducer(game, placeCard({ position }));
+      else if (own) next = gameReducer(game, moveToken({ teamId: team.id, newPosition: position }));
+      else {
+        if (!team.tokens || game.reached?.[team.id] !== undefined) conflict(msg("Elfogytak a lopótokenek."));
+        next = gameReducer(game, placeToken({ teamId: team.id, position }));
+      }
+    }
+    // The places changed, so the round is judged again.
+    state.game = gameReducer(next, correctRound({ year: song.year }));
+  }
+}
+
+/** `admin`: the request comes from a signed-in administrator, who may fix a song from any seat. */
+export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now(), admin = false) {
   const { room, host } = seat;
   const { state } = room;
   const game = state.game;
@@ -277,29 +365,40 @@ export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now()) {
   const move = ["place", "steal", "withdraw"].includes(cmd.action);
   // A shared display may move for any team; a phone only ever moves for its own.
   const display = host && !seat.teamId;
-  if (cmd.teamId !== undefined && (!move || !display || !game?.teams.some(t => t.id === cmd.teamId))) forbidden();
+  if (cmd.teamId !== undefined && cmd.action !== "fix" && (!move || !display || !game?.teams.some(t => t.id === cmd.teamId))) forbidden();
   const teamId = display ? cmd.teamId ?? null : seat.teamId;
-  // The active team may pass on its own turn; otherwise skipping is the host's call.
-  const ownSkip = cmd.action === "skip" && !!teamId && teamId === game?.currentTeamId;
-  if (move || cmd.action === "battleGuess" ? !teamId : !host && !ownSkip) forbidden();
+  // Whoever is on turn may pass; otherwise skipping is the host's call.
+  const ownSkip = cmd.action === "skip" && !!teamId && teamId === (turnOf(state) ?? game?.currentTeamId);
+  if (cmd.action === "songFix" ? !admin || (!host && !teamId) : move || cmd.action === "battleGuess" ? !teamId : !host && !ownSkip) forbidden();
   // The tied teams guess at the same moment, so only the song has to match, not the revision.
   const stale = cmd.action !== "battleGuess" && cmd.revision !== room.revision;
   if (cmd.round !== state.round || stale) conflict(msg("A szoba közben frissült. Ellenőrizd az idővonalat."));
-  if (cmd.action === "start") {
-    if (game || state.members.length < 2) conflict(msg("Legalább két csapat szükséges az induláshoz."));
-    state.game = gameReducer(undefined, startGame({ ...state.rules, selectedGenres: state.rules.genre,
-      songs: state.pendingSongs, teams: lobbyTeams(state) }));
-    state.pendingSongs = [];
-    state.round = 1;
+  if (cmd.action === "settings") {
+    if (game) conflict(msg("Ezt csak a játék indítása előtt lehet beállítani."));
+    const { order, answers, answerSeconds } = cmd;
+    state.settings = { ...state.settings, ...(order && { order }), ...(answers && { answers }), ...(answerSeconds && { answerSeconds }) };
     return;
   }
+  if (cmd.action === "start") {
+    if (game || state.members.length < 2) conflict(msg("Legalább két csapat szükséges az induláshoz."));
+    return deal(state, state.pendingSongs);
+  }
+  if (cmd.action === "rematch") {
+    if (game?.status !== "finished" || battleTeams(game).length) conflict(msg("Visszavágót csak a befejezett játék után lehet indítani."));
+    // Played and unplayed songs together are the deck the game was dealt from.
+    const songs = new Map([...game.usedSongs, ...game.songs].map(song => [song.id, song]));
+    state.rematches = (state.rematches ?? 0) + 1;
+    return deal(state, shuffleSongs([...songs.values()].filter(song => !game.deckIds || game.deckIds.includes(song.id))));
+  }
   if (cmd.action.startsWith("battle")) return applyBattle(state, teamId, cmd);
+  if (["correct", "fix", "songFix"].includes(cmd.action)) return applyCorrection(state, cmd);
   if (game?.status !== "playing") conflict(msg("Nincs folyamatban lévő kör."));
   if (cmd.action === "next") {
     if (!game.showSolution || (cmd.tokenWinnerId && !game.teams.some(t => t.id === cmd.tokenWinnerId))) conflict(msg("Érvénytelen körlezárás."));
     state.game = gameReducer(game, nextRound({ tokenWinnerId: cmd.tokenWinnerId ?? null }));
     state.round++;
     delete state.skipped;
+    delete state.passed;
     return;
   }
   if (game.showSolution) conflict(msg("A kört már felfedték."));
@@ -307,14 +406,19 @@ export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now()) {
   const skipped = state.skipped === state.round;
   const active = teamId === game.currentTeamId;
   // Once somebody has tried to steal, the guess they reacted to stays where it is.
-  const locked = !skipped && game.cardPosition !== null && game.tokens.length > 0;
+  const locked = !skipped && game.cardPosition !== null && (game.tokens.length > 0 || !!state.passed?.length);
+  const strict = settingsOf(state).order === "strict";
+  const turn = turnOf(state);
   switch (cmd.action) {
     case "withdraw":
       if (active && game.cardPosition !== null) {
         if (locked) conflict(msg("Már érkezett lopótoken, a tipp nem mozdítható."));
         state.game = gameReducer(game, removeCard());
       }
-      else if (teamId && ownToken) state.game = gameReducer(game, removeToken({ teamId }));
+      else if (teamId && ownToken) {
+        if (strict && lastToMove(state) !== teamId) conflict(msg("Utánatok már lépett valaki, a token nem mozdítható."));
+        state.game = gameReducer(game, removeToken({ teamId }));
+      }
       else conflict(msg("Nincs visszavehető lépés."));
       break;
     case "place":
@@ -323,9 +427,14 @@ export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now()) {
       if (game.reached?.[teamId] !== undefined) conflict(msg("Már célba értetek, nem lophattok."));
       if (cmd.action === "place" && locked) conflict(msg("Már érkezett lopótoken, a tipp nem mozdítható."));
       if (cmd.action === "steal" && !skipped && game.cardPosition === null) conflict(msg("Előbb a soron lévő csapat tippel."));
-      const turn = game.teams.find(t => t.id === game.currentTeamId)!;
+      if (strict && cmd.action === "place" && skipped) conflict(msg("Ezt a kört már átadtátok."));
+      if (strict && cmd.action === "steal") {
+        if (ownToken && lastToMove(state) !== teamId) conflict(msg("Utánatok már lépett valaki, a token nem mozdítható."));
+        if (!ownToken && turn !== teamId) conflict(msg("Most nem ti következtek."));
+      }
+      const guessed = game.teams.find(t => t.id === game.currentTeamId)!;
       const position = cmd.position;
-      if (position === undefined || position > turn.cards.length || position === game.cardPosition ||
+      if (position === undefined || position > guessed.cards.length || position === game.cardPosition ||
           game.tokens.some(t => t.position === position)) conflict(msg("Ez a hely nem választható."));
       if (cmd.action === "place") state.game = gameReducer(game, placeCard({ position }));
       else if (ownToken) state.game = gameReducer(game, moveToken({ teamId, newPosition: position }));
@@ -336,8 +445,9 @@ export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now()) {
       break;
     }
     case "skip":
-      if (skipped || game.cardPosition !== null) conflict(msg("Ezt a kört már nem lehet átugrani."));
-      state.skipped = state.round;
+      if (!skipped && game.cardPosition === null) state.skipped = state.round;
+      else if (turn) state.passed = [...state.passed ?? [], turn];
+      else conflict(msg("Ezt a kört már nem lehet átugrani."));
       break;
     case "reveal":
       if (game.cardPosition === null && !skipped) conflict(msg("Az aktív csapat még nem helyezett."));
@@ -348,10 +458,12 @@ export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now()) {
       state.game = gameReducer(game, drawNewCard());
       state.round++;
       delete state.skipped;
+      delete state.passed;
       break;
     case "reset":
       state.game = game.tokens.reduce((g, t) => gameReducer(g, removeToken({ teamId: t.teamId })), gameReducer(game, removeCard()));
       delete state.skipped;
+      delete state.passed;
       break;
   }
 }

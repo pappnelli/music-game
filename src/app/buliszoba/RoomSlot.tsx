@@ -34,14 +34,14 @@ export default function RoomSlot({ index, label, target, highlighted, disabled, 
       onClick={() => { if (open && !disabled) onClick(); }}
       className={cn("group/slot relative flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none",
         lit ? "z-10" : "z-1",
-        filled ? "w-16 max-sm:h-16 max-sm:w-full" : "w-3 max-sm:h-3 max-sm:w-full",
+        filled ? "w-16" : "w-3",
         open && "cursor-pointer")}>
       {filled ? (
-        <div className="relative flex h-4/5 w-14 items-center justify-center animate-pop-in max-sm:h-14">{piece}</div>
+        <div className="relative flex h-4/5 w-14 items-center justify-center animate-pop-in">{piece}</div>
       ) : open && (
-        <span aria-hidden className={cn("pointer-events-none absolute h-4/5 w-14 rounded-md border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150 max-sm:h-10 max-sm:w-4/5",
+        <span aria-hidden className={cn("pointer-events-none absolute h-4/5 w-14 rounded-md border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150",
           lit ? "animate-pulse opacity-100"
-            : "opacity-0 group-focus-visible/slot:opacity-100 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60 max-sm:[@media(hover:none)]:h-2 max-sm:[@media(hover:none)]:w-2/5")} />
+            : "opacity-0 group-focus-visible/slot:opacity-100 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60")} />
       )}
     </div>
   );

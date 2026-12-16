@@ -22,6 +22,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import GameplayTimeline from "./components/GameplayTimeline";
+import { TimelineFrame } from "@/components/timeline/Board";
 
 import { describePosition } from "@/lib/timelinePosition";
 import { cn } from "@/lib/utils";
@@ -355,8 +356,7 @@ export default function GameClient() {
           ]}
           mainClassName="gap-3 py-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:py-4 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:pl-[max(1rem,env(safe-area-inset-left))] tall:overflow-y-auto fit:overflow-hidden"
         >
-            {/* Edge to edge: the strip takes back the page's side padding. */}
-            <div className="relative -mr-[max(0.75rem,env(safe-area-inset-right))] -ml-[max(0.75rem,env(safe-area-inset-left))] shrink-0 sm:-mr-[max(1rem,env(safe-area-inset-right))] sm:-ml-[max(1rem,env(safe-area-inset-left))]">
+            <TimelineFrame>
               {/* With a piece picked up by a tap, a tap anywhere on the strip goes to the nearest place. */}
               <div
                 data-board-timeline=""
@@ -368,14 +368,13 @@ export default function GameClient() {
                 onClickCapture={(event) => {
                   if (!selectedToken && !selectedCard) return;
                   const target = event.target as HTMLElement;
-                  if (event.detail === 0 || target.closest("[aria-pressed]")) return;
+                  if (event.detail === 0 || target.closest("[aria-pressed], [data-timeline-page]")) return;
                   const index = nearestSlot(event.clientX, event.clientY);
                   if (index === null) return;
                   event.preventDefault();
                   event.stopPropagation();
                   handleSlotClick(index);
                 }}
-                className="border-y-2 border-primary/25 bg-card/60 shadow-press-md"
               >
                 <GameplayTimeline
                   teamId={currentTeamId}
@@ -391,11 +390,11 @@ export default function GameClient() {
               </div>
               {/* A bubble over the timeline's edge, so that placing the card does not move the board. */}
               {!showSolution && cardPosition !== null && (
-                <p className="pointer-events-none absolute -top-2.5 left-1/2 z-10 max-w-[90%] -translate-x-1/2 animate-pop-in-fast truncate rounded-full border-2 border-primary bg-popover px-3 py-0.5 text-xs font-bold shadow-press-xs shadow-primary-deep" role="status">
+                <p className="pointer-events-none absolute top-0 left-1/2 z-10 max-w-[90%] -translate-x-1/2 animate-pop-in-fast truncate rounded-full border-2 border-primary bg-popover px-3 py-0.5 text-xs font-bold shadow-press-xs shadow-primary-deep" role="status">
                   {tx("A dal helye · {0}", { "0": describePosition(cardPosition, activeCards, tx) })}
                 </p>
               )}
-            </div>
+            </TimelineFrame>
 
             <GameBuzzer />
 

@@ -21,7 +21,7 @@ export interface ValidatedSong {
 
 /** Shared validation for the /api/backstage/songs create + update routes. Returns a typed,
  * trimmed payload alongside any human-readable problems to report back to the editor UI. */
-export function validateSongInput(body: SongInput, say: Translate = msg): { errors: string[]; fields: Record<string, string>; value: ValidatedSong } {
+export function validateSongInput(body: SongInput, say: Translate = msg, { allowNoGenres = false } = {}): { errors: string[]; fields: Record<string, string>; value: ValidatedSong } {
   const fields: Record<string, string> = {};
 
   const title = typeof body.title === "string" ? body.title.trim() : "";
@@ -36,7 +36,7 @@ export function validateSongInput(body: SongInput, say: Translate = msg): { erro
   }
 
   const genres = Array.isArray(body.genres) ? body.genres.filter((g): g is string => typeof g === "string" && g.trim().length > 0) : [];
-  if (genres.length === 0) fields.genres = say(msg("Válassz legalább egy műfajt."));
+  if (genres.length === 0 && !allowNoGenres) fields.genres = say(msg("Válassz legalább egy műfajt."));
 
   const album = typeof body.album === "string" && body.album.trim() ? body.album.trim() : null;
   const spotifyId = typeof body.spotifyId === "string" && body.spotifyId.trim() ? body.spotifyId.trim() : null;

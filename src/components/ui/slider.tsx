@@ -9,9 +9,11 @@ import { cn } from "@/lib/utils";
  * One handle for a single value, two for a range. The handle is a little record, and it shows
  * its value in a bubble while it is held or focused.
  */
-export function Slider({ value, onValueChange, min = 0, max = 100, step = 1, labels, format = String, disabled, className }: {
+export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100, step = 1, labels, format = String, disabled, className }: {
   value: number[];
   onValueChange: (value: number[]) => void;
+  /** Once, when the handle is let go. */
+  onValueCommit?: (value: number[]) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -27,6 +29,7 @@ export function Slider({ value, onValueChange, min = 0, max = 100, step = 1, lab
       id={field?.id}
       value={value}
       onValueChange={onValueChange}
+      onValueCommit={onValueCommit}
       min={min}
       max={max}
       step={step}

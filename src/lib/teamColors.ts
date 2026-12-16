@@ -53,3 +53,20 @@ export function getTeamInitials(name: string | undefined) {
     .join("")
     .slice(0, 4);
 }
+
+/** The same palette as profile (cassette) colours: what `players.avatar` stores. */
+export const profileColors = [
+  "team-red", "team-blue", "team-green", "team-yellow", "team-purple",
+  "team-orange", "team-pink", "team-cyan", "team-lime", "team-white",
+] as const;
+
+/** Profiles saved before the palette was shared hold a theme colour. */
+const legacyProfileColors: Record<string, (typeof profileColors)[number]> = {
+  primary: "team-pink", secondary: "team-purple", accent: "team-cyan",
+};
+
+/** A stored profile colour as a team colour (`var(--team-…)`), ready to put on a team or a token. */
+export function profileTeamColor(avatar: string | null | undefined) {
+  const color = `var(--${legacyProfileColors[avatar ?? ""] ?? avatar})`;
+  return TEAM_COLORS.includes(color) ? color : "var(--team-pink)";
+}

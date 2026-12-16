@@ -1,14 +1,13 @@
 "use client";
 
-import { TeamDisc } from "@/components/Disc";
+import LookPicker from "@/components/LookPicker";
+import { iconId, type PlayerIconId } from "@/lib/playerIcons";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAppDispatch } from "@/lib/store/hooks";
-import { editTeam, Team } from "@/lib/store/setupSlice";
-import { TEAM_COLORS } from "@/lib/teamColors";
-import { cn } from "@/lib/utils";
+import { reorderTeams, Team } from "@/lib/store/setupSlice";
 import { Pencil, Plus, X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { useState } from "react";
@@ -26,6 +25,7 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
 
   const [name, setName] = useState("");
   const [color, setColor] = useState("");
+  const [icon, setIcon] = useState<PlayerIconId | undefined>();
   const [members, setMembers] = useState<string[]>([]);
   const [member, setMember] = useState("");
 
@@ -35,13 +35,12 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
     setPrevTeamId(team.id);
     setName(team.name);
     setColor(team.color);
+    setIcon(iconId((team as { icon?: string }).icon));
     setMembers(team.members ?? []);
     setMember("");
   }
 
   if (!team) return null;
-
-  const usedColorsByOthers = allTeams.filter((t) => t.id !== team.id).map((t) => t.color);
 
   const withMember = () => {
     const added = member.trim();
@@ -64,7 +63,9 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
     if (!name.trim()) return;
     // A name still standing in the field counts too.
     const all = withMember();
-    dispatch(editTeam({ ...team, name: name.trim(), color, members: all.length ? all : undefined }));
+    // The whole list is replaced: `editTeam` copies only the fields the slice knows, and the icon is not one.
+    const edited = { ...team, name: name.trim(), color, icon, members: all.length ? all : undefined };
+    dispatch(reorderTeams(allTeams.map((t) => (t.id === team.id ? edited : t))));
     close();
   };
 
@@ -133,34 +134,8 @@ export default function EditTeamDialog({ team, allTeams, onClose }: EditTeamDial
             <p className="t-caption">{tx("A tagok körönként váltják egymást, és a statisztikában külön is megjelennek.")}</p>
           </div>
 
-          <div className="flex flex-col gap-1.5">
-            <Label>{tx("Csapatszín")}</Label>
-
-            <div className="flex flex-wrap gap-2">
-              {TEAM_COLORS.map((c) => {
-                const isUsedByOther = usedColorsByOthers.includes(c);
-                const isSelected = color === c;
-
-                if (isUsedByOther) return null;
-
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setColor(c)}
-                    aria-label={tx("Csapatszín kiválasztása")}
-                    aria-pressed={isSelected}
-                    className={cn(
-                      "rounded-full transition-all",
-                      isSelected ? "scale-100 opacity-100 ring-2 ring-ring ring-offset-2 ring-offset-background" : "scale-90 opacity-40 hover:opacity-70"
-                    )}
-                  >
-                    <TeamDisc team={{ ...team, name, color: c }} size={40} />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <LookPicker value={{ color, icon }} others={allTeams.filter((t) => t.id !== team.id)}
+            onChange={(look) => { setColor(look.color); setIcon(look.icon); }} />
         </div>
 
         <DialogFooter>

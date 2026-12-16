@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { signIn } from "next-auth/react";
-import { Music2, Pause, Play, QrCode } from "lucide-react";
+import { Music2, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
 import { msg } from "@/lib/i18n/core";
@@ -12,6 +12,7 @@ import { registerMusic } from "@/lib/musicHold";
 import { useSpotifyConnection } from "@/lib/spotifyConnection";
 import { useSpotifyPlayback, type PlaybackResult } from "@/lib/spotifyPlayback";
 import QRCodeDisplay from "../game/components/controldashboard/QRCodeDisplay";
+import { AudioSeekBar, SpotifySeekBar } from "@/components/game-fx/SeekBar";
 
 const failures = {
   login: msg("A Spotify-bejelentkezés lejárt. Csatlakoztasd újra."),
@@ -32,7 +33,7 @@ const stateOf = (result: PlaybackResult): State =>
 export default function RoomMusic({ playback, color, qr }: {
   playback: NonNullable<RoomView["playback"]>;
   color?: string;
-  /** Also offer the QR code of the song: the shared display's way without Spotify. */
+  /** Show the QR code of the song while there is no Spotify to play it with. */
   qr?: boolean;
 }) {
   const tx = useT();
@@ -42,7 +43,6 @@ export default function RoomMusic({ playback, color, qr }: {
   const { play, toggle, unlock } = useSpotifyPlayback();
   const audio = useRef<HTMLAudioElement>(null);
   const [state, setState] = useState<State>({ kind: "loading" });
-  const [code, setCode] = useState(false);
   const trackId = clip ? undefined : playback.spotifyId?.split("/").pop()?.split("?")[0];
   const run = useRef(0);
 
@@ -115,15 +115,14 @@ export default function RoomMusic({ playback, color, qr }: {
           {state.kind === "playing" ? <Pause aria-hidden /> : <Play aria-hidden />}
           {state.kind === "loading" ? tx("A zene indul…") : state.kind === "playing" ? tx("Zene megállítása") : tx("Zene lejátszása")}
         </Button>
+        {clip ? <AudioSeekBar audio={audio} /> : trackId && <SpotifySeekBar trackId={trackId} />}
         {state.kind === "error" && <p role="alert" className="max-w-prose text-sm font-bold">{tx(failures[state.reason])}</p>}
         {state.kind === "error" && state.reason === "login" && <Button variant="secondary" onClick={connect}>{tx("Spotify újracsatlakoztatása")}</Button>}
       </> : loading ? <p role="status" className="text-sm font-semibold">{tx("Betöltés…")}</p> : <>
         <Button variant="secondary" onClick={connect}><Music2 aria-hidden />{tx("Spotify csatlakoztatása")}</Button>
         <p className="max-w-prose text-xs font-semibold text-muted-foreground">{tx("Csatlakoztasd a Spotifyt (Premium), és a dalok maguktól szólnak ezen az eszközön.")}</p>
       </>}
-      {qr && trackId && (connected && !code
-        ? <Button size="sm" variant="ghost" onClick={() => setCode(true)}><QrCode aria-hidden />{tx("QR-kód mutatása")}</Button>
-        : <QRCodeDisplay spotifyId={playback.spotifyId} color={color} />)}
+      {qr && trackId && !connected && <QRCodeDisplay spotifyId={playback.spotifyId} color={color} />}
     </div>
   );
 }

@@ -92,3 +92,90 @@ test("a phone plays on its own Spotify, a computer on the device already in use"
   assert.equal(pickDevice([laptop], true)?.id, "l");
   assert.equal(pickDevice([], true), null);
 });
+
+test("two requests that hit the expiry at once share one refresh, also if Spotify rotates the refresh token", async () => {
+  // Single-use refresh tokens: a second use of the same one is refused.
+  const used = new Set<string>();
+  const rotating = (async (_url: unknown, init?: RequestInit) => {
+    const refresh = new URLSearchParams(String(init?.body)).get("refresh_token")!;
+    if (used.has(refresh)) return new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 });
+    used.add(refresh);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return new Response(JSON.stringify({ access_token: "new", refresh_token: "r2", expires_in: 3600 }));
+  }) as typeof fetch;
+  const stored = { accessToken: "old", refreshToken: "rotating", accessTokenExpires: hour };
+  const [first, second] = await Promise.all([
+    currentToken(stored, usualMargin, rotating, hour + 1),
+    currentToken(stored, usualMargin, rotating, hour + 1),
+  ]);
+  // A request that left the browser with the old cookie and arrives a moment later.
+  const late = await currentToken(stored, usualMargin, rotating, hour + 2000);
+  for (const token of [first, second, late]) {
+    assert.equal(token.error, undefined);
+    assert.equal(token.accessToken, "new");
+    assert.equal(token.refreshToken, "r2");
+  }
+  assert.equal(used.size, 1);
+});
+
+test("an hour-old cookie comes back from /api/auth/session refreshed, with the rotated token, for another year", async () => {
+  process.env.NEXTAUTH_SECRET = "test-secret-test-secret-test-secret";
+  process.env.NEXTAUTH_URL = "http://127.0.0.1:3000";
+  const { encode, decode } = await import("next-auth/jwt");
+  const { NextRequest } = await import("next/server");
+  // next-auth reads the request through next/headers, which only exists inside a running Next server.
+  const headersModule = require.resolve("next/headers");
+  require.cache[headersModule] = { id: headersModule, filename: headersModule, loaded: true, exports: {
+    headers: async () => new Headers(),
+    cookies: async () => ({ getAll: () => [{ name: "next-auth.session-token", value: cookie }] }),
+  } } as unknown as NodeJS.Module;
+  const { GET } = await import("../src/app/api/auth/[...nextauth]/route");
+  const secret = process.env.NEXTAUTH_SECRET;
+  const cookie = await encode({ secret, token: { accessToken: "old", refreshToken: "cookie-r1", accessTokenExpires: Date.now() - 5 * hour } });
+  const real = globalThis.fetch;
+  globalThis.fetch = answering(200, { access_token: "fresh", refresh_token: "cookie-r2", expires_in: 3600 });
+  try {
+    const response: Response = await GET(
+      new NextRequest("http://127.0.0.1:3000/api/auth/session", { headers: { cookie: "next-auth.session-token=" + cookie } }),
+      { params: Promise.resolve({ nextauth: ["session"] }) },
+    );
+    assert.equal((await response.json()).accessToken, "fresh");
+    const set = response.headers.getSetCookie().find((value) => value.startsWith("next-auth.session-token="))!;
+    const saved = await decode({ secret, token: decodeURIComponent(set.split(";")[0].slice(set.indexOf("=") + 1)) });
+    assert.equal(saved?.refreshToken, "cookie-r2");
+    const expires = new Date(/expires=([^;]+)/i.exec(set)![1]).getTime();
+    assert.ok(expires - Date.now() > 360 * 24 * hour);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("a phone that woke up without network is not told to sign in again once the network is back", async () => {
+  const { spotifyToken } = await import("../src/lib/spotifyConnection");
+  const real = globalThis.fetch;
+  let online = false;
+  globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
+    if (!online) throw new TypeError("Failed to fetch");
+    const path = String(url);
+    if (path.startsWith("/api/auth/session")) return Response.json({}); // linked on the profile, no Spotify cookie here
+    if (init?.method === "POST") return Response.json({ accessToken: "linked", expiresIn: 3600 });
+    return Response.json({ signedIn: true, linked: true });
+  }) as typeof fetch;
+  try {
+    assert.equal(await spotifyToken(), undefined);
+    online = true;
+    assert.equal((await spotifyToken())?.token, "linked");
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("a web player that never answers does not block the next attempt to play", async () => {
+  const { createConnector } = await import("../src/lib/spotifyReconnect");
+  const connector = createConnector(() => {}, 30);
+  const hung = { disconnect() {}, connect: () => new Promise<boolean>(() => {}) };
+  assert.equal(await connector.reconnect(hung), null);
+  const back = { disconnect() {}, connect: async () => { setTimeout(() => connector.set("device-2"), 5); return true; } };
+  assert.equal(await connector.reconnect(back), "device-2");
+  assert.equal(await connector.reconnect({ disconnect() {}, connect: async () => false }), null);
+});

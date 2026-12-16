@@ -1,19 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, PenLine, Send, X } from "lucide-react";
-import { TeamDisc } from "@/components/Disc";
+import { PenLine, Send } from "lucide-react";
+import StopList from "@/components/buzzer/StopList";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/stat-tile";
-import { STOP_MS, type StopGuess } from "@/lib/buzzer";
-import { artistMatches, titleMatches } from "@/lib/guessMatch";
+import type { StopGuess } from "@/lib/buzzer";
 import { useT } from "@/lib/i18n/client";
 import type { RoomView } from "@/lib/roomTypes";
-import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
-import { cn } from "@/lib/utils";
 
 /** The part of the screen that is really visible: on an iPhone the keyboard covers the rest without resizing the page. */
 function useVisibleArea(): CSSProperties {
@@ -40,8 +37,10 @@ function useVisibleArea(): CSSProperties {
  * Where the answering team types the title and the artist. Mounted for one turn to answer: what is
  * typed is saved while typing, when the time runs out and when the turn ends some other way.
  */
-export function GuessPopup({ left, saved, onSave, onSend }: {
+export function GuessPopup({ left, total, saved, onSave, onSend }: {
   left: number;
+  /** How long the turn to answer is in all, in ms. */
+  total: number;
   /** What the server already has of this turn, after a reload. */
   saved?: StopGuess;
   onSave: (guess: StopGuess) => Promise<unknown>;
@@ -105,10 +104,10 @@ export function GuessPopup({ left, saved, onSave, onSend }: {
           </DialogTitle>
           <DialogDescription className="text-xs font-semibold">{tx("A többiek csak a felfedéskor látják. Ha lejár az idő, az megy be, amit addig beírtál.")}</DialogDescription>
         </DialogHeader>
-        <Progress value={Math.min(left, STOP_MS)} max={STOP_MS} label={tx("Hátralévő idő")} />
+        <Progress value={Math.min(left, total)} max={total} label={tx("Hátralévő idő")} />
         <form className="grid gap-3 pb-1" onSubmit={event => { event.preventDefault(); void submit(); }}>
-          <Field label={tx("Cím")}><Input {...field("title")} enterKeyHint="send" /></Field>
           <Field label={tx("Előadó")}><Input {...field("artist")} enterKeyHint="send" /></Field>
+          <Field label={tx("Cím")}><Input {...field("title")} enterKeyHint="send" /></Field>
           <Button type="submit" size="lg" disabled={sending || !(guess.title.trim() || guess.artist.trim())}>
             <Send aria-hidden />{tx("Küldés")}
           </Button>
@@ -118,43 +117,10 @@ export function GuessPopup({ left, saved, onSave, onSend }: {
   </>;
 }
 
-/** After the reveal: what each team that stopped the music typed, with a hint whether it matches. */
+/** After the reveal: who stopped the music, in that order, and what they typed if answers are typed. */
 export function GuessReveal({ room }: { room: RoomView }) {
-  const tx = useT();
   const { buzzer, solution } = room;
   if (!buzzer || !solution) return null;
   const teams = buzzer.tried.flatMap(id => room.teams.filter(team => team.id === id));
-  if (!teams.length) return null;
-  const hint = (label: string, right: boolean) => (
-    <span className={cn("flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-black", right ? "bg-accent/20" : "bg-muted text-muted-foreground")}>
-      {label}
-      {right ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : <X className="size-3.5" strokeWidth={3} aria-hidden />}
-      <span className="sr-only">{right ? tx("egyezik") : tx("nem egyezik")}</span>
-    </span>
-  );
-  return (
-    <section data-testid="stop-guesses" className="mx-auto flex w-full max-w-md flex-col gap-2">
-      <h3 className="t-section text-center text-muted-foreground">{tx("Megállították a zenét")}</h3>
-      <ul className="flex flex-col gap-2">
-        {teams.map(team => {
-          const guess = buzzer.guesses?.[team.id];
-          return (
-            <li key={team.id} className="flex items-center gap-2.5 rounded-md border-2 border-border bg-muted/40 px-3 py-2">
-              <TeamDisc team={team} size={30} />
-              <div className="min-w-0 flex-1">
-                <p className={cn("wrap-anywhere", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>{team.name}</p>
-                {guess ? <>
-                  <p className="text-sm font-bold wrap-anywhere">{[guess.title, guess.artist].filter(Boolean).join(" – ")}</p>
-                  <div className="mt-1 flex flex-wrap gap-1.5">
-                    {hint(tx("Cím"), titleMatches(guess.title, solution.title))}
-                    {hint(tx("Előadó"), artistMatches(guess.artist, solution.artist))}
-                  </div>
-                </> : <p className="text-xs font-semibold text-muted-foreground">{tx("Nem írt be tippet.")}</p>}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
+  return <StopList players={teams} typed={room.settings?.answers === "text"} guesses={buzzer.guesses} />;
 }

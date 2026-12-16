@@ -3,7 +3,7 @@
 import { useState } from "react";
 import ShareResultButton from "@/components/ShareResultButton";
 import { Button } from "@/components/ui/button";
-import { rematchPool, sameDeck } from "@/lib/gameResults";
+import { rematchPool } from "@/lib/gameResults";
 import { messageOf, playerApi, privateKey, saveProgress } from "@/lib/playerClient";
 import { loadSongs } from "@/lib/songLoader";
 import { loadSavedGame, shuffleSongs, startGame, type GameState } from "@/lib/store/gameSlice";
@@ -35,9 +35,15 @@ export default function PartyResultActions() {
         localStorage.setItem(privateKey("party"), next.launch!.id);
         dispatch(loadSavedGame(next));
       } else {
-        const catalog = previousDeck.some(song => !song.audioSrc) ? rematchPool(game, await loadSongs()) : game.catalog;
-        const songs = sameDeck(ids, catalog.length ? catalog : previousDeck);
-        dispatch(startGame({ ...game, songs: shuffleSongs(songs), catalog,
+        // The party's own copies first: they are there for an uploaded list too, and need no network.
+        const own = new Map(previousDeck.map(song => [song.id, { ...song, origin: undefined }]));
+        if (ids.some(id => !own.has(id))) {
+          for (const song of rematchPool(game, await loadSongs())) if (!own.has(song.id)) own.set(song.id, { ...song, origin: undefined });
+        }
+        // A recording that has gone since is left out; it must not cost the table its rematch.
+        const songs = ids.flatMap(id => own.get(id) ?? []);
+        if (!songs.length) throw new Error(tx("A visszavágó egyik felvétele már nem érhető el."));
+        dispatch(startGame({ ...game, songs: shuffleSongs(songs),
           startingTokens: game.startingTokens ?? setup.startingTokens }));
       }
       navigate("/game", tx("A visszavágó indul…"));

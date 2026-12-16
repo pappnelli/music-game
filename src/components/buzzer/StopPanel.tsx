@@ -15,6 +15,7 @@ export interface StopPlayer {
   id: string;
   name: string;
   color: string;
+  icon?: string;
 }
 
 /** The time on this device's clock, refreshed while `running`. */
@@ -34,7 +35,9 @@ export function useNow(running: boolean) {
  * Who is answering and who waits, and under that the stop buttons. It only draws: the caller owns
  * the order, the ten seconds and the cooldowns.
  */
-export default function StopPanel({ players, buttons, current, queue, waitFor, onStop, onDone, disabled, manual, big }: {
+export default function StopPanel({ players, buttons, current, queue, waitFor, onStop, onDone, disabled, manual, big, total = STOP_MS }: {
+  /** How long one answer may take, in ms. */
+  total?: number;
   /** Everyone who can appear as answering or waiting. */
   players: StopPlayer[];
   /** The stop buttons of this screen: all players on a shared device, one on a phone. */
@@ -54,7 +57,7 @@ export default function StopPanel({ players, buttons, current, queue, waitFor, o
   const tx = useT();
   const answering = players.find(player => player.id === current?.id);
   const waiting = queue.flatMap(id => players.filter(player => player.id === id));
-  const left = Math.min(STOP_MS, Math.max(0, current?.left ?? 0));
+  const left = Math.min(total, Math.max(0, current?.left ?? 0));
 
   return (
     <section data-testid="stop-panel" aria-label={tx("Stop, tudom!")} className="flex w-full min-w-0 shrink-0 flex-col gap-2">
@@ -76,7 +79,7 @@ export default function StopPanel({ players, buttons, current, queue, waitFor, o
               </Button>
             )}
           </div>
-          <Progress value={left} max={STOP_MS} label={tx("Hátralévő idő")} />
+          <Progress value={left} max={total} label={tx("Hátralévő idő")} />
           {waiting.length > 0 && (
             <p data-testid="stop-queue" className="text-xs font-bold wrap-anywhere">
               {tx("Utána: {0}", { "0": waiting.map((player, index) => `${index + 1}. ${player.name}`).join(" · ") })}

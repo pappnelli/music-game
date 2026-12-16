@@ -91,14 +91,8 @@ export default function RoomBuzzer({ room, connected, hears, onView, onError }: 
 
   if (!buzzer?.on || room.status !== "playing") return null;
 
-  const players = room.teams.map(({ id, name, color }) => ({ id, name, color }));
-  if (room.solution) {
-    if (room.mode === "phones") return <GuessReveal room={room} />;
-    const names = buzzer.tried.flatMap(id => players.filter(player => player.id === id).map(player => player.name));
-    return names.length ? <p data-testid="stop-tried" className="text-center text-sm font-bold wrap-anywhere">
-      {tx("Megállították a zenét: {0}", { "0": names.join(", ") })}
-    </p> : null;
-  }
+  const players = room.teams.map(({ id, name, color, icon }) => ({ id, name, color, icon }));
+  if (room.solution) return <GuessReveal room={room} />;
 
   async function act(fields: Fields) {
     setPending(true);
@@ -113,8 +107,8 @@ export default function RoomBuzzer({ room, connected, hears, onView, onError }: 
 
   const running = buzzer.playing && !current ? passed : 0;
   return (<>
-    {room.mode === "phones" && current && current.teamId === room.teamId && (
-      <GuessPopup key={room.round} left={left} saved={buzzer.mine}
+    {room.settings?.answers === "text" && current && current.teamId === room.teamId && (
+      <GuessPopup key={room.round} left={left} total={buzzer.ms} saved={buzzer.mine}
         onSave={guess => send(latest.current, { action: "stopGuess", ...guess }).then(onView)}
         onSend={async guess => {
           try {
@@ -126,7 +120,7 @@ export default function RoomBuzzer({ room, connected, hears, onView, onError }: 
           }
         }} />
     )}
-    <StopPanel big players={players} buttons={players.filter(player => player.id === room.teamId)}
+    <StopPanel big total={buzzer.ms} players={players} buttons={players.filter(player => player.id === room.teamId)}
       disabled={!connected || pending}
       current={current && { id: current.teamId, left }}
       queue={buzzer.queue}

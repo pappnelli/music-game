@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { z } from "zod";
 import { db } from "@/db";
 import { playerSpotify } from "@/db/schema";
-import { msg } from "@/lib/i18n/core";
+import { msg, translate } from "@/lib/i18n/core";
+import { requestLocale } from "@/lib/i18n/server";
 import type { ImportRow } from "@/lib/deckImport";
 import { playlistMax } from "@/lib/playerTypes";
 import { limit } from "@/lib/server/playerAuth";
@@ -80,15 +81,21 @@ export function POST(request: NextRequest) {
       }
       if (action === "token") {
         const token = await linkedAccess(tx, owner);
-        if (!token) throw new PlayerError(404, msg("Nincs összekapcsolt Spotify-fiók."));
+        // Returned, not thrown: a throw would roll back the removal of a link that Spotify has revoked.
+        if (!token) return NextResponse.json({ error: translate(requestLocale(request), msg("Nincs összekapcsolt Spotify-fiók.")) },
+          { status: 404, headers: { "Cache-Control": "private, no-store" } });
         return reply({ accessToken: token.accessToken, expiresIn: token.expiresIn });
       }
 
       // link: the browser has just signed in to Spotify; keep that login on the profile for good.
       const login = await browserLogin(request);
       if (!login?.refreshToken) throw new PlayerError(409, msg("Előbb jelentkezz be a Spotifyba."));
-      let token;
-      try { token = await refreshSpotify(String(login.refreshToken)); }
+      // A sign-in that is still fresh is stored as it is: refreshing it here could replace the refresh token
+      // that the browser's cookie holds, and the browser would be signed out an hour later.
+      let token = login.accessToken && login.scope && Number(login.accessTokenExpires ?? 0) > Date.now() + 60_000
+        ? { accessToken: String(login.accessToken), refreshToken: String(login.refreshToken), scope: String(login.scope) }
+        : null;
+      try { token ??= await refreshSpotify(String(login.refreshToken)); }
       catch (error) {
         if (error instanceof SpotifyGone) throw new PlayerError(409, msg("A Spotify-kapcsolat lejárt. Csatlakoztasd újra."));
         throw error;

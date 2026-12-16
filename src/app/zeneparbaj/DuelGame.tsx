@@ -8,15 +8,17 @@ import FlipReveal from "@/components/game-fx/FlipReveal";
 import Streak, { streakOf } from "@/components/game-fx/Streak";
 import SongCard from "@/app/game/components/gameplaytimeline/SongCard";
 import { MysteryCard, TimelineFrame } from "@/components/timeline/Board";
-import GuessSlot from "@/components/timeline/GuessSlot";
-import Timeline from "@/components/timeline/Timeline";
+import WinFlash from "@/components/game-fx/WinFlash";
+import RoomBoard from "@/app/buliszoba/RoomBoard";
+import { profileLook } from "@/lib/playerLook";
+import type { RoomView } from "@/lib/roomTypes";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { useShellFocus } from "@/components/shell/AppShell";
-import { refreshNotifications } from "@/lib/useNotifications";
-import { Swords } from "lucide-react";
+import { refreshNotifications, useNotifications } from "@/lib/useNotifications";
+import { Eye, Swords } from "lucide-react";
 import type { DuelTip, DuelView } from "@/lib/duelTypes";
 import { messageOf, playerApi, RequestError } from "@/lib/playerClient";
 import { describePosition } from "@/lib/timelinePosition";
@@ -41,12 +43,15 @@ export default function DuelGame({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   /** Set by a guess made now, so that reopening a duel does not celebrate again. */
   const [guessed, setGuessed] = useState(false);
+  // Where the piece stands before it is sent; it belongs to this one song.
+  const [placed, setPlaced] = useState<{ round: number; position: number } | null>(null);
+  const { profile } = useNotifications();
+  const look = profile ? profileLook(profile) : { color: "var(--team-pink)" };
   const heading = useRef<HTMLHeadingElement>(null);
   const result = view?.result;
   const challenge = view?.challenge;
   const game = view?.game;
   const latest = game?.rounds.at(-1);
-  const timeline = game?.timeline.map(year => ({ year })) ?? [];
   // The server keeps years only; the songs already placed are named from the finished rounds.
   const unnamed = [...(game?.rounds ?? [])].filter(round => round.mine.correct);
   const cards = (game?.timeline ?? []).map((year, index) => {
@@ -55,6 +60,11 @@ export default function DuelGame({ id }: { id: string }) {
     return song ? { id: `${year}-${index}`, year, artist: song.artist, title: song.title }
       : { id: `${year}-${index}`, year, note: tx("Kezdőév") };
   });
+  const position = placed && placed.round === challenge?.played ? placed.position : null;
+  const board = {
+    teams: [{ id: "me", name: profile?.name ?? tx("Te"), ...look, cards, tokens: 0, timeline: [] }],
+    currentTeamId: "me", teamId: "me", host: false, cardPosition: position, tokens: [], solution: null,
+  } as unknown as RoomView;
   const streak = streakOf((game?.rounds ?? []).map(round => round.mine.correct));
   // Hide the navigation chrome while tips are still being placed.
   useShellFocus(!!game && !result);
@@ -109,18 +119,20 @@ export default function DuelGame({ id }: { id: string }) {
           <h3 ref={heading} tabIndex={-1} className="text-lg font-black">{tx("{0}. dal / {1}", { "0": challenge.played + 1, "1": challenge.length })}</h3>
           <Streak count={streak} />
         </div>
-        <TimelineFrame>
-          <Timeline cards={cards} label={tx("Idővonal")} slot={position => (
-            <GuessSlot key={`slot-${position}`} index={position} label={describePosition(position, timeline, tx)} disabled={busy}
-              onClick={() => void run({ action: "guess", round: challenge.played, position })} />
-          )} />
-        </TimelineFrame>
+        <RoomBoard room={board} disabled={busy} onMove={(_, at) => setPlaced({ round: challenge.played, position: at })} onRemove={() => {}} />
+        {position !== null && <p role="status" className="mx-auto max-w-[90%] animate-pop-in-fast truncate rounded-full border-2 border-primary bg-popover px-3 py-0.5 text-xs font-bold shadow-press-xs shadow-primary-deep">
+          {tx("A dal helye · {0}", { "0": describePosition(position, cards, tx) })}
+        </p>}
         <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center [@media(max-height:50rem)]:lg:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
           <MysteryCard key={challenge.played} />
           <div className="flex min-w-0 flex-col items-start gap-3">
             <p className="text-sm font-semibold">{tx("Válaszd ki, hová kerül a dal az idővonalon.")}</p>
             {game.audio.src ? <ClipPlayer key={challenge.played} src={game.audio.src} canSwap={false} /> :
               <Button asChild className="w-fit"><a href={game.audio.spotify} target="_blank" rel="noopener noreferrer">{tx("Meghallgatom a Spotify-on")}</a></Button>}
+            <Button size="lg" disabled={busy || position === null}
+              onClick={() => { if (position !== null) void run({ action: "guess", round: challenge.played, position }); }}>
+              <Eye className="size-5" aria-hidden />{tx("Megfejtés felfedése")}
+            </Button>
           </div>
         </div>
       </>}
@@ -128,7 +140,7 @@ export default function DuelGame({ id }: { id: string }) {
       {!result && latest && <div key={game.rounds.length} role="status"
         className={cn("grid gap-3 rounded-lg border-2 p-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center",
           latest.mine.correct ? "border-primary/60" : "border-border", guessed && !latest.mine.correct && "fx-shake fx-flash-bad")}>
-        {guessed && latest.mine.correct && <Confetti />}
+        {guessed && latest.mine.correct && <><Confetti color={look.color} /><WinFlash color={look.color} /></>}
         <div className="flex justify-center"><FlipReveal><SongCard song={{ id: "latest", genres: [], year: latest.song.year, artist: latest.song.artist, title: latest.song.title }} /></FlipReveal></div>
         <div className="grid min-w-0 gap-1">
           <p className="font-bold">{latest.song.year} · {latest.song.artist} – {latest.song.title}</p>

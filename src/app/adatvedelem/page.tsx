@@ -14,7 +14,7 @@ export function generateMetadata() {
 }
 
 const cookies = [
-  { name: "mg_auth.session_token", when: msg("belépés a játékprofilba"), what: msg("A bejelentkezés azonosítója."), until: msg("30 nap; kijelentkezéskor törlődik") },
+  { name: "mg_auth.session_token", when: msg("belépés a játékprofilba"), what: msg("A bejelentkezés azonosítója."), until: msg("az utolsó használattól 400 nap; kijelentkezéskor törlődik") },
   { name: "mg_device", when: msg("játék indítása mentett listával"), what: msg("Ehhez a böngészőhöz köti a futó játékot."), until: msg("30 nap; kijelentkezéskor törlődik") },
   { name: "mg_invite_…", when: msg("lista megnyitása meghívólinkkel"), what: msg("A meghívott lista elérése."), until: msg("30 nap; kijelentkezéskor törlődik") },
   { name: "mg_lang", when: msg("nyelvválasztáskor"), what: msg("A választott nyelv (hu vagy en)."), until: msg("1 év") },
@@ -96,7 +96,7 @@ export default async function PrivacyPage() {
         <List items={[
           tx("Ellenőrző link: 15 percig érvényes. Felhasználáskor törlődik; a lejárt bejegyzést egy későbbi levélkérés törli."),
           tx("Kérésszámláló: 15 perces időablak; a lejártat egy későbbi levélkérés törli."),
-          tx("Bejelentkezés: 30 napig érvényes. Kijelentkezés, fiók-helyreállítás és fióktörlés törli; a lejártat egy későbbi levélkérés."),
+          tx("Bejelentkezés: az utolsó használattól 400 napig érvényes. Kijelentkezés, fiók-helyreállítás és fióktörlés törli; a lejártat egy későbbi levélkérés."),
           tx("Profil, értesítési, megjelenési és játékbeállítások, játékelőzmények, partibeállítások, lejátszási listák és verzióik, barátkapcsolatok, párbajok: a fiók törléséig. Külön előzmény-, lista- vagy beállítástörlés jelenleg nincs. A barát eltávolítása után a két profil közötti, inaktív bejegyzés megmarad."),
           tx("Mentett játékok és Buliszobák: nincs automatikus lejárat. A lista tulajdonosának fióktörlésekor a listájához tartozók törlődnek."),
           tx("Daljelzések: nincs automatikus törlés."),

@@ -3,17 +3,16 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field } from "@/components/ui/field";
-import { Select } from "@/components/ui/select";
+import LookPicker from "@/components/LookPicker";
+import { profileLook } from "@/lib/playerLook";
 import { Card } from "@/components/ui/card";
-import { Chip } from "@/components/ui/chip";
 import { Download } from "lucide-react";
 import PlayerAvatar from "@/components/PlayerAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { playerHome, playerApi, messageOf, fieldsOf } from "@/lib/playerClient";
 import FieldError from "@/components/FieldError";
 import { handleMax, handleProblem, normalizeHandle } from "@/lib/handle";
-import { exportFileName, iconChoices, iconMax, profileSchema, type PlayerHome, type PlayerProfile } from "@/lib/playerTypes";
+import { exportFileName, profileSchema, type PlayerHome, type PlayerProfile } from "@/lib/playerTypes";
 import { refreshNotifications } from "@/lib/useNotifications";
 import { HistoryList, HistoryStats, usePlayerHistory } from "./PlayerHistoryCard";
 import { fillColumns, scrollColumn } from "@/components/layout/split-view";
@@ -137,25 +136,11 @@ export default function PlayerProfileForm({ resetToken, invalidLink, googleFaile
         <FieldError id="handle-error" message={errors.handle} />
         <span id="handle-help" className="text-sm text-muted-foreground">{!errors.handle && answer && handle !== savedHandle ? tx("Ez az azonosító szabad.")
           : tx("Ez alapján tudnak a barátaid bejelölni. Egyedi, a neved viszont lehet másé is.")}</span></label>
-      <Field label={tx("Lemezavatar")}>
-        <Select value={profile.avatar} onValueChange={next => change({ avatar: next as PlayerProfile["avatar"] })}
-          options={[
-            { value: "primary", label: tx("Rózsaszín"), color: "var(--primary)" },
-            { value: "secondary", label: tx("Lila"), color: "var(--secondary)" },
-            { value: "accent", label: tx("Cián"), color: "var(--accent)" },
-          ]} />
-      </Field>
-      <div role="group" aria-labelledby="icons-label" aria-describedby="icons-help" className="grid gap-2">
-        <span id="icons-label">{tx("Profilikonok")}</span>
-        <div className="flex flex-wrap gap-2">
-          {iconChoices.map(icon => {
-            const selected = profile.icons.includes(icon);
-            return <Chip key={icon} selected={selected} disabled={!selected && profile.icons.length >= iconMax} className="text-lg disabled:opacity-40"
-              onClick={() => change({ icons: selected ? profile.icons.filter(other => other !== icon) : [...profile.icons, icon] })}>{icon}</Chip>;
-          })}
-        </div>
-        <span id="icons-help" className="text-sm text-muted-foreground">{tx("Legfeljebb {0} ikont választhatsz. Kis méretben az első látszik.", { "0": iconMax })}</span>
-      </div>
+      <LookPicker value={profileLook(profile)} onChange={look => change({
+        avatar: look.color.slice("var(--".length, -1) as PlayerProfile["avatar"],
+        icons: look.icon ? [look.icon] : [],
+      })} />
+      <p className="text-sm text-muted-foreground">{tx("Ilyen lesz a tokened a játékban. Játék előtt átállíthatod; ha a szín vagy az ikon már foglalt, másikat kapsz.")}</p>
       {(["genres", "eras"] as const).map(key => <label key={key} className="grid gap-1">{tx("{0} (vesszővel elválasztva)", { "0": key === "genres" ? tx("Kedvenc műfajok") : tx("Kedvenc korszakok") })}<Input value={profile[key].join(",")} aria-invalid={!!errors[key]} onChange={e => change({ [key]: e.target.value ? e.target.value.split(",") : [] })} /><FieldError message={errors[key]} /></label>)}
       <Button disabled={busy || !checked?.success || !!errors.handle} onClick={() => submit("profile")}>{tx("Profil mentése")}</Button>
       <p role="status">{notice}</p>

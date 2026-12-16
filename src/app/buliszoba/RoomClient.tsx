@@ -21,7 +21,12 @@ import { TEAM_COLORS, teamNameGlowStyle } from "@/lib/teamColors";
 import { haptic, useOnline, useWakeLock } from "@/lib/device";
 import { playSound } from "@/lib/sounds";
 import { useFullscreenTool, useTvModeTool } from "@/components/shell/headerTools";
-import { Eye, RefreshCcw, SkipForward, Undo2, Volume2, VolumeX, WifiOff } from "lucide-react";
+import { Eye, RefreshCcw, SkipForward, Undo2, WifiOff } from "lucide-react";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import QRCodeDisplay from "../game/components/controldashboard/QRCodeDisplay";
+import RoomFixes from "./RoomFixes";
+import RoomSettings from "./RoomSettings";
+import { setMediaPref, useMediaPrefs } from "./mediaPrefs";
 import SongCard from "../game/components/gameplaytimeline/SongCard";
 import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
@@ -33,9 +38,12 @@ import RoomLobby from "./RoomLobby";
 import RoomMusic from "./RoomMusic";
 import RoomTeams from "./RoomTeams";
 import RoomBuzzer, { BuzzerSwitch } from "./RoomBuzzer";
-import { colorNames } from "./roomColors";
+import LookPicker from "@/components/LookPicker";
+import WinFlash from "@/components/game-fx/WinFlash";
+import { assignLook, profileLook, type PlayerLook } from "@/lib/playerLook";
+import { useNotifications } from "@/lib/useNotifications";
 
-type Fields = Partial<Pick<RoomCommand, "position" | "tokenWinnerId" | "year" | "teamId" | "on">>;
+type Fields = Partial<Omit<RoomCommand, "action" | "round" | "revision">>;
 
 export default function RoomClient({ id }: { id: string }) {
   const tx = useT();
@@ -44,7 +52,8 @@ export default function RoomClient({ id }: { id: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState("");
-  const [color, setColor] = useState("");
+  const [picked, setPicked] = useState<PlayerLook | null>(null);
+  const { profile } = useNotifications();
   const [bonus, setBonus] = useState("");
   // Where a phone's guess flies to: up, towards the shared display.
   const sky = useRef<HTMLSpanElement>(null);
@@ -132,22 +141,40 @@ export default function RoomClient({ id }: { id: string }) {
   const mine = room?.teams.find(t => t.id === room.teamId);
   const placesCard = !!mine && mine.id === active?.id;
   const ownToken = room?.tokens.find(t => t.teamId === mine?.id);
-  const locked = !!room && !room.skipped && room.cardPosition !== null && room.tokens.length > 0;
+  const locked = !!room && !room.skipped && room.cardPosition !== null && (room.tokens.length > 0 || !!room.passed?.length);
   const canWithdraw = !!room && !room.solution && !!mine && (!!ownToken || (placesCard && room.cardPosition !== null && !locked));
-  const availableColors = TEAM_COLORS.filter(c => !room?.teams.some(t => t.color === c));
-  const chosenColor = availableColors.includes(color) ? color : availableColors[0];
+  // The player's own colour and icon, except for what somebody in the room already holds.
+  const look = assignLook(picked ?? (profile ? profileLook(profile) : { color: TEAM_COLORS[0] }), room?.teams ?? []);
   const winner = room?.teams.find(t => t.id === room.roundWinnerId);
   const url = typeof location === "undefined" ? "" : location.origin + "/buliszoba/" + id;
   const playing = room?.status === "playing" && !!active;
-  const hears = display || (!!room?.teamId && !!room.speakers?.includes(room.teamId));
+  // What this device does with the song: play it, show its QR code, or both. A phone's music switch
+  // is kept by the room (the others see who plays), everything else by the device.
+  const prefs = useMediaPrefs();
+  const hears = display ? !prefs.displayMuted : !!room?.teamId && !!room.speakers?.includes(room.teamId);
   const music = room?.playback ?? room?.battle?.playback;
+  const media = hears ? (prefs.qr ? "both" : "play") : (prefs.qr ? "qr" : "off");
+  function chooseMedia(next: "off" | "play" | "qr" | "both") {
+    if (next === media) return;
+    const plays = next === "play" || next === "both";
+    setMediaPref({ qr: next === "qr" || next === "both" });
+    if (display) setMediaPref({ displayMuted: !plays });
+    else if (plays !== hears) void command("music", { on: plays });
+  }
+  /** In strict order: the team whose steal token the round is waiting for. */
+  const tokenTurn = playing && !room.solution && room.turn && room.turn !== room.currentTeamId
+    ? room.teams.find(t => t.id === room.turn) : undefined;
 
   async function move(teamId: string, position: number, slot: Element | null) {
+    if (room!.solution) return void command("fix", { teamId, position });
     const moved = room!.teams.find(t => t.id === teamId);
     if (await command(teamId === room!.currentTeamId ? "place" : "steal", { position, teamId: display ? teamId : undefined }) && !display && moved) flyToken(slot, sky.current, moved.color);
   }
 
   const skippable = playing && !room.solution && !room.skipped && room.cardPosition === null;
+  const pass = tokenTurn && (tokenTurn.id === mine?.id
+    ? <Button size="lg" variant="outline" disabled={disabled} onClick={() => void command("skip")}><SkipForward />{tx("Passzolok")}</Button>
+    : host && <Button size="lg" variant="outline" disabled={disabled} onClick={() => void command("skip")}><SkipForward />{tx("{0} átugrása", { "0": tokenTurn.name })}</Button>);
   const withdraw = canWithdraw && <Button size="lg" variant="outline" disabled={disabled} onClick={() => void command("withdraw")}><Undo2 />{tx("Visszavétel")}</Button>;
 
   // The thumb-reach actions of the current step: the host's, and a team's on its phone.
@@ -168,18 +195,22 @@ export default function RoomClient({ id }: { id: string }) {
       <Button size="lg" disabled={disabled || (room.cardPosition === null && !room.skipped)} onClick={() => void command("reveal")}><Eye />{tx("Felfedés")}</Button>
       {withdraw}
       {skippable && <Button size="lg" variant="outline" disabled={disabled} onClick={() => void command("skip")}><SkipForward />{tx("Kör átugrása")}</Button>}
+      {pass}
       <Button size="lg" variant="outline" disabled={disabled} onClick={() => void command("swap")}><RefreshCcw />{tx("Dalcsere")}</Button>
       {display && <Button size="lg" variant="outline" disabled={disabled || (room.cardPosition === null && !room.tokens.length && !room.skipped)} onClick={() => void command("reset")}><Undo2 />{tx("Tippek visszavétele")}</Button>}
     </>}
   </StickyActionBar>;
-  else if (playing && (canWithdraw || (placesCard && skippable))) bar = <StickyActionBar className="flex-wrap justify-center">
+  else if (playing && (canWithdraw || pass || (placesCard && skippable))) bar = <StickyActionBar className="flex-wrap justify-center">
     {withdraw}
+    {pass}
     {placesCard && skippable && <Button size="lg" variant="outline" disabled={disabled} onClick={() => void command("skip")}><SkipForward />{tx("Nem tudom, átadom a kört")}</Button>}
   </StickyActionBar>;
 
   let instruction = "";
   if (playing) {
     if (room.solution) instruction = tx("Felfedett kör");
+    else if (tokenTurn) instruction = tokenTurn.id === mine?.id ? tx("Te jössz: tegyél lopótokent, vagy passzolj.") : tx("Most {0} tehet lopótokent, vagy passzolhat.", { "0": tokenTurn.name });
+    else if (room.settings?.order === "strict" && (room.skipped || room.cardPosition !== null)) instruction = tx("Mindenki lépett, jöhet a felfedés.");
     else if (room.skipped) instruction = tx("A kört átugrották: a lopótokenek sorrend nélkül mehetnek.");
     else if (room.cardPosition === null) instruction = placesCard ? tx("Te jössz: válaszd ki a dal helyét.") : tx("Várjuk, hogy {0} tippeljen. Utána jöhetnek a lopótokenek.", { "0": active.name });
     else if (placesCard) instruction = locked ? tx("A tipped rögzült, mert már érkezett lopótoken.") : tx("A tipped megvan. Amíg nincs lopótoken, még áthelyezheted.");
@@ -212,18 +243,15 @@ export default function RoomClient({ id }: { id: string }) {
         className="flex min-w-0 flex-col gap-3">
         {room.status === "join" ? <Card className="mx-auto w-full max-w-md gap-4 p-5 animate-pop-in">
           <div className="flex items-center gap-3">
-            <TeamDisc team={{ name, color: chosenColor }} size={52} />
+            <TeamDisc team={{ name, ...look }} size={52} />
             <h2 className="text-xl font-black">{tx("Csatlakozás csapatként")}</h2>
           </div>
           {phones && <p className="text-sm font-semibold text-muted-foreground">{tx("Ebben a szobában mindenki a saját telefonján játszik, és a zene nálad is szól.")}</p>}
-          <form id="room-join" className="grid gap-4" onSubmit={e => { e.preventDefault(); void submit({ action: "join", team: { name, color: chosenColor } }); }}>
+          <form id="room-join" className="grid gap-4" onSubmit={e => { e.preventDefault(); void submit({ action: "join", team: { name, ...look } }); }}>
             <Field label={tx("Csapatnév")}>
               <Input value={name} maxLength={120} onChange={e => setName(e.target.value)} required />
             </Field>
-            <Field label={tx("Csapatszín")}>
-              <Select value={chosenColor ?? ""} onValueChange={setColor}
-                options={availableColors.map(c => ({ value: c, label: tx(colorNames[TEAM_COLORS.indexOf(c)]), color: c }))} />
-            </Field>
+            <LookPicker value={look} onChange={setPicked} others={room.teams} colorLabel={tx("Csapatszín")} />
             {room.teams.length >= room.capacity && <p className="text-sm font-bold">{tx("A szoba megtelt.")}</p>}
           </form>
         </Card> : <>
@@ -233,15 +261,21 @@ export default function RoomClient({ id }: { id: string }) {
               {mine && <TeamDisc team={mine} size={24} />}
               {tx(room.deckName ?? "")}{room.version ? " · v" + room.version : ""} · {display ? tx("Közös kijelző") : mine?.name}
             </p>
-            {mine && <Button size="sm" variant={hears ? "secondary" : "outline"} aria-pressed={hears} disabled={disabled}
-              onClick={() => void command("music", { on: !hears })}>
-              {hears ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}{tx("A zene nálam szól")}
-            </Button>}
+            {(mine || display) && <div data-testid="room-media" className="w-full sm:w-auto">
+              <SegmentedControl value={media} label={tx("A dal ezen az eszközön")} onValueChange={chooseMedia}
+                options={[
+                  ...(display ? [] : [{ value: "off" as const, label: tx("Ki") }]),
+                  { value: "play" as const, label: tx("Zene") },
+                  { value: "qr" as const, label: tx("QR-kód") },
+                  { value: "both" as const, label: tx("Mindkettő") },
+                ]} />
+            </div>}
             {host && <BuzzerSwitch room={room} onView={accept} onError={setError} disabled={disabled} />}
           </div>}
 
           {room.status === "lobby" && <>
             <RoomLobby room={room} url={url} />
+            <RoomSettings room={room} disabled={disabled} onChange={change => void command("settings", change)} />
             {!display && <div className="flex flex-col items-center gap-2 text-center">
               <RoomInvite id={id} url={url} size={phones ? "xl" : undefined} />
               <p className="max-w-prose text-sm font-semibold text-muted-foreground">
@@ -262,18 +296,25 @@ export default function RoomClient({ id }: { id: string }) {
               <FlipReveal><SongCard song={room.solution} /></FlipReveal>
               <p className="text-lg font-black" style={teamNameGlowStyle(winner?.color)}>{winner ? tx("{0} nyerte a kört.", { "0": winner.name }) : tx("Senki sem találta el.")}</p>
               {winner && <Confetti key={room.round} color={winner.color} />}
+              {winner && <WinFlash key={`flash-${room.round}-${winner.id}`} color={winner.color} />}
               {room.memory && <p className="max-w-prose text-sm font-semibold">{room.memory}</p>}
+              <RoomFixes key={"fixes-" + room.round} room={room} song={room.solution} command={command} />
               {!room.solution.audioSrc && <SongReportForm key={room.solution.id} song={room.solution} />}
             </Card>}
           </>}
 
           {/* One place for the music through the round, the reveal and the play-off, so it is never restarted by a re-layout. */}
           {hears && music && <div className={cn("mx-auto w-full min-w-0", display ? "max-w-sm [container-type:inline-size]" : "max-w-md")}>
-            <RoomMusic playback={music} color={active?.color} qr={display && !room.solution} />
+            <RoomMusic playback={music} color={active?.color} qr={display && !room.solution && !prefs.qr} />
+          </div>}
+          {playing && prefs.qr && <div data-testid="room-qr" className="mx-auto flex w-full max-w-xs min-w-0 flex-col items-center [container-type:inline-size]">
+            {room.code ? <QRCodeDisplay spotifyId={room.code} color={active.color} />
+              : <p className="text-center text-sm font-semibold text-muted-foreground">{tx("Ehhez a dalhoz nincs QR-kód.")}</p>}
           </div>}
 
           {playing && <>
-            <RoomBoard room={room} disabled={disabled} onMove={(teamId, position, slot) => void move(teamId, position, slot)} />
+            <RoomBoard room={room} disabled={disabled} onMove={(teamId, position, slot) => void move(teamId, position, slot)}
+              onRemove={teamId => void command("fix", { teamId })} />
             <section className="flex min-w-0 flex-col gap-2">
               <h2 className="t-section">{tx("Csapatok")}</h2>
               <RoomTeams room={room} className={cn("sm:grid-cols-2", display && "fit:grid-cols-3")} />
@@ -282,7 +323,7 @@ export default function RoomClient({ id }: { id: string }) {
 
           {room.battle && <RoomBattle room={room} disabled={disabled} command={command} />}
 
-          {room.status === "finished" && !room.battle && <RoomEnd room={room} />}
+          {room.status === "finished" && !room.battle && <RoomEnd room={room} disabled={disabled} onRematch={() => void command("rematch")} />}
         </>}
       </div>}
   </AppShell>

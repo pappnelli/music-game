@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import gameReducer, {
-  clearGuesses, correctRound, drawNewCard, loadSavedGame, moveCard, nextRound, placeCard, placeToken, removeToken, setShowSolution, startGame,
+  clearGuesses, correctRound, drawNewCard, loadSavedGame, moveCard, moveToken, nextRound, placeCard, placeToken, removeToken, setShowSolution, startGame,
   undo, UNDO_LIMIT, updateActiveGameSettings, updateSongDetails, drawBattleSong, skipBattle, submitBattle, selectSongs,
   type GameState, type Song, type Team,
 } from "../src/lib/store/gameSlice";
 import { advanceSolo, guessSolo, skipSoloSong, startSolo } from "../src/lib/soloGame";
 import { battleTeams, placesOf } from "../src/lib/standings";
 import { applyCommand, viewRoom } from "../src/lib/server/partyRoom";
-import type { RoomCommand } from "../src/lib/roomTypes";
+import type { RoomCommand, RoomState } from "../src/lib/roomTypes";
 import { isCorrectPosition } from "../src/lib/timelinePosition";
 import { demoSongs } from "../src/lib/warmupDeck";
 import { parseSettings, defaultSettings, isTvBrowser } from "../src/lib/settings";
@@ -562,7 +562,7 @@ test("buzzer: a typed answer stays with its team until the reveal, and only the 
   const members = ["A", "B"].map(id => ({ id, name: id, color: id, credential: id }));
   const game = gameReducer(undefined, startGame({ songs: [...anchors, song("c", 1970), song("d", 2000)], teams: ["A", "B"].map(team),
     musicMode: "qr", finalRoundRule: "instant", startingTokens: 2, winCondition: 10 }));
-  const room = { id: "r", revision: 3, state: { deckName: "", version: null, capacity: 5, members, mode: "phones", round: 1, game, pendingSongs: [], memories: {} } };
+  const room = { id: "r", revision: 3, state: { deckName: "", version: null, capacity: 5, members, mode: "phones", settings: { answerSeconds: 10 }, round: 1, game, pendingSongs: [], memories: {} } };
   const seat = (teamId: string, host = false) => ({ room, host, teamId }) as unknown as Parameters<typeof applyCommand>[0];
   const send = (teamId: string, action: RoomCommand["action"], now: number, fields: Partial<RoomCommand> = {}, host = false) =>
     applyCommand(seat(teamId, host), { action, round: 1, revision: 3, ...fields } as RoomCommand, now);
@@ -601,4 +601,190 @@ test("buzzer: the match hint ignores accents, case and additions to the title", 
   assert.ok(artistMatches("beatles", "The Beatles"));
   assert.ok(artistMatches("David Bowie", "Queen & David Bowie"));
   assert.ok(!artistMatches("Abba", "Queen"));
+});
+
+/** A running three-team room: A is on turn, and every command goes in with the room's current revision. */
+function partyOfThree(settings: Partial<RoomState["settings"]> = {}, mode: RoomState["mode"] = "display") {
+  type Seat = Parameters<typeof applyCommand>[0];
+  const rules = { deck: "warmup", genre: [], yearStart: 1900, yearEnd: 2030, songsPerYear: null,
+    startingTokens: 2, winCondition: 10, musicMode: "qr", finalRoundRule: "instant" };
+  const members = ["A", "B", "C"].map(id => ({ id, name: id, color: id, credential: id }));
+  const pendingSongs = [song("a", 1980), song("b", 1980), song("c", 1980), song("x", 1970), song("y", 2000), song("z", 2010)];
+  const room = { id: "room", revision: 1, state: { rules, settings, mode, deckName: "", version: null, capacity: 5, members,
+    round: 0, game: null, pendingSongs, memories: {} } as unknown as RoomState };
+  const as = (teamId: string | null, host = !teamId) => ({ room, host, teamId }) as unknown as Seat;
+  const send = (teamId: string | null, action: RoomCommand["action"], fields: Partial<RoomCommand> = {}, admin = false, now = 1_000) => {
+    applyCommand(as(teamId), { action, revision: room.revision, round: room.state.round, ...fields }, now, admin);
+  };
+  /** The reducer's state is frozen: a test that wants another situation changes a copy. */
+  const tweak = (change: (game: NonNullable<RoomState["game"]>) => void) => {
+    const game = structuredClone(room.state.game!);
+    change(game);
+    room.state.game = game;
+  };
+  /** Starts, with three cards on every timeline so that there is a place for each team. */
+  const start = () => {
+    send(null, "start");
+    tweak(game => { for (const t of game.teams) t.cards = [song(t.id + 1, 1960), song(t.id + 2, 1980), song(t.id + 3, 2000)]; });
+  };
+  return { room, as, send, start, tweak, game: () => room.state.game!, view: () => viewRoom(as(null)) };
+}
+
+test("room, strict order: the tokens go down one team after the other, with passing", () => {
+  const { send, start, game, view, as } = partyOfThree();
+  send(null, "settings", { order: "strict" });
+  assert.throws(() => send("B", "settings", { order: "free" }), /jogosultságod/);
+  start();
+  assert.throws(() => send(null, "settings", { order: "free" }), /indítása előtt/);
+  assert.equal(view().turn, "A");
+  assert.throws(() => send("B", "steal", { position: 0 }), /Előbb a soron lévő/);
+  send("A", "place", { position: 1 });
+  assert.equal(view().turn, "B");
+  assert.throws(() => send("C", "steal", { position: 0 }), /nem ti következtek/);
+  assert.throws(() => send(null, "steal", { position: 0, teamId: "C" }), /nem ti következtek/, "not from the shared display either");
+  assert.throws(() => send("C", "skip"), /jogosultságod/);
+  send("B", "steal", { position: 0 });
+  assert.equal(view().turn, "C");
+  // Until the next one moves, a mis-tap can still be fixed.
+  send("B", "withdraw");
+  assert.equal(view().turn, "B");
+  send("B", "skip");
+  assert.deepEqual([view().turn, view().passed], ["C", ["B"]]);
+  assert.throws(() => send("A", "place", { position: 0 }), /nem mozdítható/, "a pass was a reaction to the guess too");
+  assert.throws(() => send("B", "steal", { position: 0 }), /nem ti következtek/, "a pass is final");
+  send("C", "steal", { position: 0 });
+  assert.equal(view().turn, null);
+  assert.throws(() => send(null, "skip"), /nem lehet átugrani/);
+  send(null, "reveal");
+  send(null, "next");
+  assert.deepEqual([view().turn, view().passed], ["B", []], "the next round starts with the next team");
+
+  // The host passes for whoever does not answer, the team on turn included.
+  send(null, "skip");
+  assert.equal(view().turn, "C");
+  assert.throws(() => send("B", "place", { position: 1 }), /már átadtátok/);
+  send(null, "skip");
+  assert.equal(view().turn, "A");
+  send("A", "steal", { position: 0 });
+  assert.throws(() => send(null, "skip"), /nem lehet átugrani/);
+  assert.equal(game().tokens.length, 1);
+  assert.equal(viewRoom(as("C")).settings!.order, "strict");
+});
+
+test("room, strict order: an earlier token stays once a later team has moved, and a team without tokens is passed over", () => {
+  const { tweak, send, start, view } = partyOfThree({ order: "strict" });
+  start();
+  send("A", "place", { position: 1 });
+  send("B", "steal", { position: 0 });
+  send("C", "skip");
+  assert.throws(() => send("B", "withdraw"), /már lépett valaki/);
+  send(null, "reveal");
+  send(null, "next");
+  // Now B is on turn and C has nothing to put down, so A follows.
+  tweak(game => { game.teams.find(t => t.id === "C")!.tokens = 0; });
+  send("B", "place", { position: 0 });
+  assert.equal(view().turn, "A");
+});
+
+test("room, free order: once the team on turn has placed, anyone may place", () => {
+  const { send, start, view, game } = partyOfThree();
+  start();
+  assert.equal(view().settings!.order, "free");
+  send("A", "place", { position: 1 });
+  assert.equal(view().turn, null);
+  send("C", "steal", { position: 0 });
+  send("B", "steal", { position: 2 });
+  assert.deepEqual(game().tokens.map(t => t.teamId), ["C", "B"]);
+  assert.throws(() => send("A", "skip"), /nem lehet átugrani/);
+});
+
+test("room: after the reveal the host moves tokens and awards the card, and only an admin fixes the song", () => {
+  const { send, game, tweak } = partyOfThree();
+  send(null, "start");
+  assert.throws(() => send(null, "correct", { winnerId: "B" }), /felfedett körben/);
+  tweak(game => {
+    game.currentSong = song("q", 1990);
+    game.teams[0].cards = [song("a", 1980)];
+  });
+  // A guesses "before 1980" (wrong); B meant "after 1980" but tapped nothing.
+  send("A", "place", { position: 0 });
+  send(null, "reveal");
+  assert.equal(game().roundWinnerId, null);
+  assert.throws(() => send("B", "fix", { teamId: "B", position: 1 }), /jogosultságod/);
+  assert.throws(() => send(null, "fix", { teamId: "B", position: 0 }), /nem választható/, "the place is A's");
+  send(null, "fix", { teamId: "B", position: 1 });
+  assert.equal(game().roundWinnerId, "B");
+  assert.equal(game().teams[1].tokens, 1);
+  // It was C's tap, not B's.
+  send(null, "fix", { teamId: "B" });
+  assert.deepEqual([game().roundWinnerId, game().teams[1].tokens], [null, 2]);
+  send(null, "fix", { teamId: "C", position: 1 });
+  assert.deepEqual([game().roundWinnerId, game().teams[2].tokens], ["C", 1]);
+
+  // The year is wrong and nobody is an admin: the host re-judges it, or simply gives the card.
+  send(null, "correct", { year: 1970 });
+  assert.equal(game().roundWinnerId, "A");
+  send(null, "correct", { winnerId: "B" });
+  assert.equal(game().roundWinnerId, "B");
+  assert.throws(() => send("C", "correct", { winnerId: "C" }), /jogosultságod/);
+
+  assert.throws(() => send(null, "songFix", { title: "t", artist: "a", year: 1991 }), /jogosultságod/, "hosting is not administering");
+  send("C", "songFix", { title: "Jó cím", artist: "Jó előadó", year: 1970 }, true);
+  assert.deepEqual([game().currentSong!.title, game().roundWinnerId], ["Jó cím", "B"], "a spelling fix keeps the verdict");
+  send("C", "songFix", { title: "Jó cím", artist: "Jó előadó", year: 1991 }, true);
+  assert.deepEqual([game().currentSong!.year, game().roundWinnerId], [1991, "C"]);
+  send(null, "correct", { winnerId: "B" });
+  send(null, "next");
+  assert.equal(game().teams[1].cards.at(-1)!.id, "q");
+});
+
+test("room: a typed answer gets the room's time, a shouted one gets ten seconds and no typing", () => {
+  const typed = partyOfThree({ answers: "text" });
+  typed.send(null, "start");
+  typed.send("B", "stop");
+  assert.equal(viewRoom(typed.as("B"), 1_000).buzzer!.current!.left, 30_000);
+  typed.send("B", "stopGuess", { title: "cím", on: true }, false, 25_000);
+
+  const longer = partyOfThree({ answers: "text", answerSeconds: 45 }, "phones");
+  longer.send(null, "start");
+  longer.send("B", "stop");
+  longer.send("C", "stop", {}, false, 2_000);
+  assert.equal(viewRoom(longer.as("B"), 47_000).buzzer!.current!.left, 44_000, "the next in the queue gets as long");
+
+  const shouted = partyOfThree({ answers: "shout" }, "phones");
+  shouted.send(null, "start");
+  shouted.send("B", "stop");
+  assert.equal(viewRoom(shouted.as("B"), 1_000).buzzer!.current!.left, 10_000);
+  assert.throws(() => shouted.send("B", "stopGuess", { title: "cím", on: true }), /jogosultságod/);
+});
+
+test("room: a rematch deals the same songs again to the same teams, with empty statistics", () => {
+  const { send, game, room, tweak, view } = partyOfThree();
+  send(null, "start");
+  assert.throws(() => send(null, "rematch"), /befejezett játék/);
+  tweak(game => { game.winCondition = 1; });
+  send("A", "place", { position: 1 });
+  send(null, "reveal");
+  send(null, "next");
+  assert.equal(game().status, "finished");
+  assert.equal(view().stats!.roundLog!.length, 1);
+  const first = [...game().deckIds!].sort(), firstId = game().resultId, round = room.state.round;
+  assert.throws(() => send("B", "rematch"), /jogosultságod/);
+  send(null, "rematch");
+  assert.equal(game().status, "playing");
+  assert.deepEqual([...game().deckIds!].sort(), first);
+  assert.notEqual(game().resultId, firstId);
+  assert.equal(game().roundLog!.length, 0);
+  assert.equal(room.state.round, round + 1);
+  assert.deepEqual(game().teams.map(t => [t.id, t.cards.length, t.tokens]), [["A", 1, 2], ["B", 1, 2], ["C", 1, 2]]);
+});
+
+test("moving the card or a steal token after the reveal scores the round again", () => {
+  const base = start("instant", longDeck);
+  const stealer = base.teams[1].id;
+  const current = { ...base, currentSong: song("x", 1985), teams: base.teams.map((t, i) => (i === 0 ? { ...t, cards: [...anchors] } : t)) };
+  const revealed = apply(current, placeCard({ position: 0 }), placeToken({ teamId: stealer, position: 2 }), setShowSolution(true));
+  assert.equal(revealed.roundWinnerId, null);
+  assert.equal(apply(revealed, moveCard({ newPosition: 1 })).roundWinnerId, base.teams[0].id);
+  assert.equal(apply(revealed, moveToken({ teamId: stealer, newPosition: 1 })).roundWinnerId, stealer);
 });

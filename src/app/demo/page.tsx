@@ -17,7 +17,7 @@ export function generateMetadata() {
 export default async function DemoPage() {
   const tx = await getT();
   return (
-    <AppShell title={tx("Bemelegítés")} help="demo" width="wide" fill back="/" backLabel={tx("Vissza a főoldalra")}>
+    <AppShell title={tx("Bemelegítés")} help="demo" width="full" fill back="/" backLabel={tx("Vissza a főoldalra")}>
       {/* On a low laptop screen the text example does not fit under the game: this column scrolls, not the page. */}
       <div className={cn(scrollColumn, "flex flex-col gap-(--page-gap) fit:flex-1")}>
         <DemoClient />

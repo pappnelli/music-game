@@ -14,7 +14,7 @@ import { setDisplayPrefs, useDisplayPrefs } from "../displayPrefs";
 import SongCard from "../gameplaytimeline/SongCard";
 import RoundWinner from "../statusbar/RoundWinner";
 import AdminSongDialog from "./AdminSongDialog";
-import CorrectRoundDialog from "./CorrectRoundDialog";
+import RoundFixes from "./RoundFixes";
 import QRCodeDisplay from "./QRCodeDisplay";
 import SeekControls from "./SeekControls";
 import { useT } from "@/lib/i18n/client";
@@ -103,11 +103,12 @@ export default function RoundSolutionMedia({ showSolution, currentSong, teamColo
                 <FlipReveal><SongCard song={currentSong} /></FlipReveal>
                 <RoundWinner />
               </div>
+              {trackId && <SeekControls trackId={trackId} />}
+              {currentSong.audioSrc && <ClipPlayer key={`after-${currentSong.id}`} src={currentSong.audioSrc} canSwap={false} />}
+              <RoundFixes key={`fix-${currentSong.id}`} song={currentSong} />
               {currentSong.album && <p className="text-xs font-bold wrap-anywhere">{tx("Album · {0}", { "0": currentSong.album })}</p>}
               {launch && <RevealMemory party key={currentSong.id} id={launch.id} song={currentSong.id} />}
-              {trackId && <SeekControls trackId={trackId} />}
               <div className="flex shrink-0 flex-wrap items-center justify-center gap-1">
-                <CorrectRoundDialog key={`correct-${currentSong.id}`} />
                 {!currentSong.audioSrc && <AdminSongDialog key={`admin-${currentSong.id}`} song={currentSong} />}
                 <SongReportForm key={currentSong.id} song={currentSong} />
               </div>

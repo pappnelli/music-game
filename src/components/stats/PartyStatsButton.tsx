@@ -2,6 +2,7 @@
 
 import { TeamDisc } from "@/components/Disc";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Progress, StatTile } from "@/components/ui/stat-tile";
@@ -66,7 +67,7 @@ function Summary({ summary, day }: { summary: StatSummary; day: boolean }) {
               {[describeScore(team.hits, team.rounds, tx),
                 team.steals > 0 && tx("{0} lopás", { "0": team.steals }),
                 team.streak > 1 && tx("{0} találat egymás után", { "0": team.streak }),
-                !!team.stops && tx("Stop: {0} / {1} jó", { "0": team.stopHits ?? 0, "1": team.stops }),
+                !!team.stops && tx("{0} stop", { "0": team.stops ?? 0 }),
                 day && tx("{0} játék, {1} győzelem", { "0": team.games, "1": team.wins }),
               ].filter(Boolean).join(" · ")}
             </p>
@@ -76,7 +77,7 @@ function Summary({ summary, day }: { summary: StatSummary; day: boolean }) {
                 <span className="min-w-0 font-black wrap-anywhere">{member.name}</span>
                 <span className="shrink-0 font-bold text-muted-foreground">
                   {[describeScore(member.hits, member.rounds, tx),
-                    !!member.stops && tx("Stop: {0} / {1} jó", { "0": member.stopHits ?? 0, "1": member.stops }),
+                    !!member.stops && tx("{0} stop", { "0": member.stops ?? 0 }),
                   ].filter(Boolean).join(" · ")}
                 </span>
               </div>
@@ -100,6 +101,58 @@ function Summary({ summary, day }: { summary: StatSummary; day: boolean }) {
         </section>
       )}
     </div>
+  );
+}
+
+function StatsViews({ dayOnly, view, onViewChange, games }: {
+  dayOnly: boolean; view: "game" | "day"; onViewChange: (view: "game" | "day") => void; games: GameRecord[];
+}) {
+  const tx = useT();
+  const game = useAppSelector(state => state.game);
+  return (
+    <>
+      {!dayOnly && (
+        <SegmentedControl
+          value={view}
+          label={tx("Statisztika")}
+          onValueChange={onViewChange}
+          options={[{ value: "game", label: tx("Ez a játék") }, { value: "day", label: tx("Mai nap") }]}
+        />
+      )}
+      {view === "game" ? <Summary summary={gameSummary(game)} day={false} />
+        : games.length ? <Summary summary={mergeSummaries(games.map(one => one.summary))} day />
+        : <p className="text-sm font-semibold text-muted-foreground">{tx("Ma még nem ért véget játék ezen a készüléken.")}</p>}
+    </>
+  );
+}
+
+/** The statistics of the finished party, open on the page, with today's totals one tap away. */
+export function PartyStats({ remember = true }: {
+  /** Off for a game that is not a party: it stays out of today's party totals, and has no such tab. */
+  remember?: boolean;
+}) {
+  const tx = useT();
+  const game = useAppSelector(state => state.game);
+  const [view, setView] = useState<"game" | "day">("game");
+  const [games, setGames] = useState<GameRecord[]>([]);
+
+  useEffect(() => {
+    if (!remember) return;
+    rememberGame(game);
+    setGames(todaysGames());
+  }, [game, remember]);
+
+  if (game.status !== "finished" || game.teams.length === 0) return null;
+
+  return (
+    <Card data-party-stats="" className="shrink-0 gap-4 p-4 sm:p-5">
+      <h2 className="flex items-center gap-2 text-sm font-black tracking-wide text-foreground uppercase">
+        <BarChart3 className="size-4 text-secondary" aria-hidden />
+        {tx("Statisztika")}
+      </h2>
+      {remember ? <StatsViews dayOnly={false} view={view} onViewChange={setView} games={games} />
+        : <Summary summary={gameSummary(game)} day={false} />}
+    </Card>
   );
 }
 
@@ -135,18 +188,8 @@ export default function PartyStatsButton({ dayOnly = false }: { dayOnly?: boolea
               {dayOnly ? tx("Mai összesítő") : tx("Statisztika")}
             </DialogTitle>
           </DialogHeader>
-          {!dayOnly && (
-            <SegmentedControl
-              value={view}
-              label={tx("Statisztika")}
-              onValueChange={(next: "game" | "day") => setView(next)}
-              options={[{ value: "game", label: tx("Ez a játék") }, { value: "day", label: tx("Mai nap") }]}
-            />
-          )}
-          <div className="min-h-0 flex-1 overflow-y-auto pb-1.5">
-            {view === "game" ? <Summary summary={gameSummary(game)} day={false} />
-              : games.length ? <Summary summary={mergeSummaries(games.map(one => one.summary))} day />
-              : <p className="text-sm font-semibold text-muted-foreground">{tx("Ma még nem ért véget játék ezen a készüléken.")}</p>}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-1.5">
+            <StatsViews dayOnly={dayOnly} view={view} onViewChange={setView} games={games} />
           </div>
         </DialogContent>
       </Dialog>

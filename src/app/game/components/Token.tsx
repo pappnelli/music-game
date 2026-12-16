@@ -1,5 +1,7 @@
 import { Team } from "@/lib/store/gameSlice";
 import { Team as setupTeam } from "@/lib/store/setupSlice";
+import { DiscFace } from "@/components/Disc";
+import { iconId } from "@/lib/playerIcons";
 import { getTeamInitials } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 import { useDraggable } from "@dnd-kit/core";
@@ -14,8 +16,11 @@ import { useRef } from "react";
  * depending on the native click event surviving. */
 const CLICK_DISTANCE_THRESHOLD = 8;
 
+/** A team as a token draws it. With an `icon` (a player icon id) the token is that player's record. */
+export type TokenTeam = (Team | setupTeam) & { icon?: string };
+
 interface TokenProps {
-  team: Team | setupTeam | undefined;
+  team: TokenTeam | { id: string; name: string; color: string; icon?: string } | undefined;
   className?: string | null;
   type?: string | null;
   size?: "sm" | "default" | "lg";
@@ -41,6 +46,7 @@ function tokenSplit(color: string | undefined) {
 
 export default function Token({ team, className, type, size = "default", compact = true, onClick, isSelected = false }: TokenProps) {
   const { color, id: teamId, name: teamName } = team ?? {};
+  const icon = iconId(team && "icon" in team ? team.icon : undefined);
 
   const isGuessingCard = type === "guessing-card" || type === "timeline-guessing-card";
   const isStealToken = type === "token" || type === "timeline-token";
@@ -97,7 +103,8 @@ export default function Token({ team, className, type, size = "default", compact
         }
         title={teamName}
       >
-        <span className="font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">{initials}</span>
+        {icon ? <DiscFace color={color} icon={icon} />
+          : <span className="font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">{initials}</span>}
       </div>
     );
   }
@@ -151,7 +158,8 @@ export default function Token({ team, className, type, size = "default", compact
           } as React.CSSProperties
         }
         className={cn(
-          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center rounded-lg border-2 border-white/40 text-white transition-all active:cursor-grabbing active:shadow-none active:translate-y-1.5",
+          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center border-2 border-white/40 text-white transition-all active:cursor-grabbing active:shadow-none active:translate-y-1.5",
+          icon ? "rounded-full" : "rounded-lg",
           compact ? "size-12 sm:size-14" : "size-16 sm:size-18",
           !isHollow && "animate-float",
           isDragging && "z-10 scale-105 rotate-3",
@@ -161,19 +169,21 @@ export default function Token({ team, className, type, size = "default", compact
         )}
         title={teamName}
       >
-        <span
-          className={cn(
-            "relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]",
-            isHollow && "opacity-50",
-          )}
-        >
-          {initials}
-        </span>
+        {icon ? !isHollow && <DiscFace color={color} icon={icon} /> : (
+          <span
+            className={cn(
+              "relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]",
+              isHollow && "opacity-50",
+            )}
+          >
+            {initials}
+          </span>
+        )}
 
         <span
           aria-hidden
           className={cn(
-            "absolute flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
+            "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
             isGuessingCard ? "bg-accent" : "bg-secondary",
             compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
             isHollow ? "opacity-50" : "animate-wiggle [--anim-duration:1.4s]",
@@ -189,7 +199,7 @@ export default function Token({ team, className, type, size = "default", compact
 }
 
 interface TokenGhostProps {
-  team: Team | setupTeam | undefined;
+  team: TokenProps["team"];
   type: "token" | "guessing-card";
   compact?: boolean;
 }
@@ -200,6 +210,7 @@ interface TokenGhostProps {
  * fighting the real one over the same id) and skips all the click/pointer wiring above. */
 export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
   const { color, name: teamName } = team ?? {};
+  const icon = iconId(team?.icon);
   const isGuessingCard = type === "guessing-card";
   const AccentIcon = isGuessingCard ? CircleHelp : Zap;
   const initials = getTeamInitials(teamName) || "?";
@@ -213,16 +224,18 @@ export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
         } as React.CSSProperties
       }
       className={cn(
-        "relative flex shrink-0 flex-col items-center justify-center rounded-lg border-2 border-white/40 text-white",
+        "relative flex shrink-0 flex-col items-center justify-center border-2 border-white/40 text-white",
+        icon ? "rounded-full" : "rounded-lg",
         compact ? "size-12 sm:size-14" : "size-16 sm:size-18",
       )}
     >
-      <span className="relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">{initials}</span>
+      {icon ? <DiscFace color={color} icon={icon} />
+        : <span className="relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">{initials}</span>}
 
       <span
         aria-hidden
         className={cn(
-          "absolute flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
+          "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
           isGuessingCard ? "bg-accent" : "bg-secondary",
           compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
         )}

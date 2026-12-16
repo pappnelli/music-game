@@ -5,7 +5,7 @@ import { msg } from "@/lib/i18n/core";
 import { battleTeams, placesOf } from "../standings";
 import { capRepeats } from "../deckFilters";
 import { activeMember, stopRecords, type RoundRecord } from "../partyStats";
-import { closeBuzzer, endStop, markRight, newBuzzer, pressStop, setPlaying, settle, type Buzzer } from "../buzzer";
+import { closeBuzzer, endStop, markRight, newBuzzer, pressStop, writeGuess, type StopGuess, setPlaying, settle, type Buzzer } from "../buzzer";
 
 export interface Song {
   id: string;
@@ -36,6 +36,8 @@ export interface Team {
   id: string;
   name: string;
   color: string;
+  /** The icon on the team's record and tokens (an id from `playerIcons`). */
+  icon?: string;
   cards: Song[];
   tokens: number;
   timeline: string[];
@@ -435,6 +437,7 @@ export const gameSlice = createSlice({
       if (!state.showSolution) rememberRound(state, msg("lopótoken lehelyezése"));
       team.tokens -= 1;
       state.tokens.push({ teamId, position });
+      if (state.showSolution) computeRoundWinner(state);
     },
 
     moveToken(state, action: PayloadAction<{ teamId: string; newPosition: number }>) {
@@ -448,6 +451,8 @@ export const gameSlice = createSlice({
 
       if (!state.showSolution) rememberRound(state, msg("lopótoken áthelyezése"));
       token.position = newPosition;
+      // A mis-tap put right after the reveal changes who called it.
+      if (state.showSolution) computeRoundWinner(state);
     },
 
     removeToken(state, action: PayloadAction<{ teamId: string }>) {
@@ -467,12 +472,14 @@ export const gameSlice = createSlice({
       if (state.cardPosition === action.payload.position) return;
       if (!state.showSolution) rememberRound(state, msg("kártya lehelyezése"));
       state.cardPosition = action.payload.position;
+      if (state.showSolution) computeRoundWinner(state);
     },
 
     moveCard(state, action: PayloadAction<{ newPosition: number }>) {
       if (state.cardPosition === action.payload.newPosition) return;
       if (!state.showSolution) rememberRound(state, msg("kártya áthelyezése"));
       state.cardPosition = action.payload.newPosition;
+      if (state.showSolution) computeRoundWinner(state);
     },
 
     removeCard(state) {
@@ -565,7 +572,9 @@ export const gameSlice = createSlice({
 
     /** A stop-button event on the current song. The caller brings the time, so the reducer stays pure. */
     buzz(state, action: PayloadAction<{ now: number } & (
-      | { do: "stop" | "done"; player: string }
+      | { do: "stop"; player: string; ms?: number }
+      | { do: "done"; player: string }
+      | { do: "guess"; player: string; guess: StopGuess }
       | { do: "tick" | "close" }
       | { do: "playing"; on: boolean }
       | { do: "right"; player: string; on: boolean }
@@ -578,7 +587,8 @@ export const gameSlice = createSlice({
       void _of;
       let next: Buzzer;
       switch (event.do) {
-        case "stop": next = pressStop(before, event.player, event.now).buzzer; break;
+        case "stop": next = pressStop(event.ms ? { ...before, ms: event.ms } : { ...before, ms: undefined }, event.player, event.now).buzzer; break;
+        case "guess": next = writeGuess(before, event.player, event.guess, event.now).buzzer; break;
         case "done": next = endStop(before, event.player, event.now); break;
         case "tick": next = settle(before, event.now); break;
         case "close": next = closeBuzzer(before, event.now); break;

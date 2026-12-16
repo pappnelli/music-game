@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { msg } from "@/lib/i18n/core";
 import { handleSchema } from "./handle";
+import { firstIcon } from "./playerIcons";
+import { profileColors } from "./teamColors";
 
 export const exportFileName = "music-game-adataim.json";
-export const avatarSchema = z.enum(["primary", "secondary", "accent"]);
-export const iconChoices = ["🎸", "🎤", "🎧", "🎹", "🥁", "🎺", "🎻", "🪩", "💿", "📻", "🌷", "🌸", "🦋", "🌙", "⭐", "✨", "🔥", "💖", "🌈", "🍓", "🐱", "🦊", "🐼", "🦄"] as const;
-export const iconMax = 3;
+/** A profile's colour: the shared team palette. The first three are what profiles saved before it. */
+export const avatarSchema = z.enum(["primary", "secondary", "accent", ...profileColors]);
+/** The colour of a playlist's record label. */
+export const deckLabelSchema = z.enum(["primary", "secondary", "accent"]);
 // A trailing or doubled comma in the form leaves empty entries: they are dropped, not refused.
 const tags = z.array(z.string().trim().max(64, msg("Egy bejegyzés legfeljebb 64 karakter lehet.")))
   .max(100, msg("Legfeljebb 100 bejegyzés adható meg.")).transform(list => list.filter(Boolean));
@@ -19,7 +22,8 @@ export const profileSchema = z.object({
   name: playerName,
   handle: handleSchema.optional(),
   avatar: avatarSchema,
-  icons: z.array(z.enum(iconChoices)).max(iconMax).default([]),
+  // One icon id. Emoji saved earlier are translated, anything unknown is dropped.
+  icons: z.array(z.string().max(32)).max(10).default([]).transform(list => { const icon = firstIcon(list); return icon ? [icon as string] : []; }),
   genres: tags,
   eras: tags,
 });
@@ -27,7 +31,7 @@ export const playlistMax = 5000;
 export const deckSchema = z.object({
   name: z.string().trim().min(1, msg("Adj nevet a lejátszási listának.")).max(100, msg("A lista neve legfeljebb 100 karakter lehet.")),
   description: z.string().trim().max(250, msg("A leírás legfeljebb 250 karakter lehet.")),
-  label: avatarSchema,
+  label: deckLabelSchema,
   entries: z.array(z.object({ id: z.string().min(1).max(128), memory: z.string().trim().max(500, msg("Egy emlék legfeljebb 500 karakter lehet.")) }))
     .min(1, msg("A listában legyen legalább egy játszható dal.")).max(playlistMax, msg("Egy listában legfeljebb 5000 dal lehet."))
     .refine(entries => new Set(entries.map(e => e.id)).size === entries.length, msg("Egy dal csak egyszer szerepelhet a listában.")),
@@ -35,6 +39,7 @@ export const deckSchema = z.object({
 export const presetSchema = z.object({
   teams: z.array(z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(120),
     members: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+    icon: z.string().max(32).optional(),
     color: z.string().regex(/^var\(--team-(red|blue|green|yellow|purple|orange|pink|cyan|lime|white)\)$/) })).max(50),
   genre: tags, yearStart: z.number().int(), yearEnd: z.number().int(),
   songsPerYear: z.number().int().positive().nullable(), startingTokens: z.number().int().nonnegative(),
@@ -66,7 +71,7 @@ export interface PlayerHome {
   presets: { name: string; rules: PartyPreset }[];
 }
 export interface DeckView {
-  id: string; name: string; description: string; label: PlayerProfile["avatar"]; version: number;
+  id: string; name: string; description: string; label: DeckContent["label"]; version: number;
   creator: string; owner: boolean; shared: boolean; friendsShared: boolean; copyable: boolean; songs: import("./store/gameSlice").Song[];
   /** May save new versions (the owner and co-editors) / may take a copy of their own. */
   editable: boolean; canCopy: boolean;

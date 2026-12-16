@@ -42,6 +42,8 @@ import {
   Team,
 } from "@/lib/store/setupSlice";
 import { getUniqueTeamColor } from "@/lib/teamColors";
+import { assignLook, profileLook } from "@/lib/playerLook";
+import PlayerAvatar from "@/components/PlayerAvatar";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { Disc3, Hourglass, ListMusic, Sliders, Users, Zap } from "lucide-react";
@@ -51,6 +53,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { warmupDeck } from "@/lib/warmupDeck";
 import BackButton from "./components/BackButton";
 import FinalRoundRuleSelector from "./components/FinalRoundRuleSelector";
+import StopAnswersSelector from "@/components/buzzer/StopAnswersSelector";
 import GenreSelector from "./components/GenreSelector";
 import MusicModeSelector from "./components/MusicModeSelector";
 import SavedPresets from "./components/SavedPresets";
@@ -212,6 +215,8 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
         id: team.id,
         name: team.name,
         color: team.color,
+        // Not part of the slice's type: the icon rides along on the team object to the tokens.
+        ...{ icon: (team as { icon?: string }).icon },
         members: team.members,
         cards: [],
         tokens: startingTokens,
@@ -244,6 +249,16 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
       navigate("/game", tx("Indul a játék…"));
     } catch (e) { setNotice(messageOf(e)); }
     finally { setStarting(false); }
+  }
+
+  const profile = home?.profile;
+  const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase("hu") === b.trim().toLocaleLowerCase("hu");
+  function handleAddTeam(name: string) {
+    // The signed-in player's own team starts out as their profile's record, as far as it is free.
+    const look = profile && sameName(name, profile.name)
+      ? assignLook(profileLook(profile), teams)
+      : { color: getUniqueTeamColor(teams) };
+    dispatch(addTeam({ id: crypto.randomUUID(), name, ...look }));
   }
 
   function handleRemoveTeam(id: string) {
@@ -371,6 +386,8 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
               <FinalRoundRuleSelector value={finalRoundRule} onChange={(v) => dispatch(setFinalRoundRule(v))} />
               <PodiumSelector value={podium} onChange={(v) => dispatch(setPodium(v))} />
               <TieBreakSelector value={tieBreak} onChange={(v) => dispatch(setTieBreak(v))} />
+              {/* A room has its own choice, made in its lobby. */}
+              {!roomMode && <StopAnswersSelector />}
             </SettingsPanel>
           </div>
 
@@ -382,7 +399,12 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
               <p>{tx("A csapatok a szoba megnyitása után a közös kijelző QR-kódjával csatlakozhatnak.")}</p>
               {lastRoom && <Button variant="outline" onClick={() => navigate("/buliszoba/" + lastRoom)}>{tx("Vissza a szobába")}</Button>}
             </> : <>
-              <NewTeamInput onAddTeam={(name) => dispatch(addTeam({ id: crypto.randomUUID(), name, color: getUniqueTeamColor(teams) }))} />
+              <NewTeamInput onAddTeam={handleAddTeam} />
+              {profile && !teams.some((team) => sameName(team.name, profile.name)) && (
+                <Button type="button" variant="outline" onClick={() => handleAddTeam(profile.name)}>
+                  <PlayerAvatar size={24} color={profile.avatar} icons={profile.icons} />{tx("Én is játszom")}
+                </Button>
+              )}
 
               <div ref={teamListRef} style={teamListFadeStyle} className="min-h-0 flex-1 lg:overflow-y-auto">
                 <TeamList teams={teams} onRemoveTeam={handleRemoveTeam} reorderTeams={handleReorderTeams} />

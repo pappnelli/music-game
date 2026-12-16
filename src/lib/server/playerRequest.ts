@@ -42,13 +42,17 @@ export function requirePlayer(id: string | null): string {
   return id;
 }
 const requestSessions = new WeakMap<NextRequest, Promise<string | null>>();
+/** The session cookie as better-auth renewed it while reading it, to go back with the response. */
+const renewedCookies = new WeakMap<NextRequest, string[]>();
 
 export function verifiedSessionId(request: NextRequest) {
   let session = requestSessions.get(request);
   if (!session) {
     const auth = hasPlayerSession(request) ? gameAuth() : null;
-    session = auth ? auth.api.getSession({ headers: request.headers }).then(result =>
-      result?.user.emailVerified ? result.session.id : null) : Promise.resolve(null);
+    session = auth ? auth.api.getSession({ headers: request.headers, returnHeaders: true }).then(({ headers, response }) => {
+      renewedCookies.set(request, headers?.getSetCookie() ?? []);
+      return response?.user.emailVerified ? response.session.id : null;
+    }) : Promise.resolve(null);
     requestSessions.set(request, session);
   }
   return session;
@@ -83,7 +87,9 @@ export async function playerRequest(request: NextRequest, handler: () => Promise
         throw new PlayerError(403, msg("Érvénytelen kérés."));
     }
     await verifiedSessionId(request);
-    return await handler();
+    const response = await handler();
+    for (const cookie of renewedCookies.get(request) ?? []) response.headers.append("Set-Cookie", cookie);
+    return response;
   } catch (error) {
     const conflict = error instanceof Error ? [error, error.cause].find((e): e is Error & { code: string; constraint_name?: string; constraint?: string } =>
       typeof e === "object" && e !== null && "code" in e && e.code === "23505") : undefined;

@@ -50,6 +50,7 @@ function addStops(into: Pick<Tally, "stops" | "stopHits">, stops = 0, hits = 0) 
 export interface TeamTally extends Tally {
   name: string;
   color: string;
+  icon?: string;
   games: number;
   wins: number;
   /** Cards collected, without the starting one. */
@@ -113,7 +114,7 @@ export function gameSummary(game: StatGame): StatSummary {
     }
     summary.teams.push({
       ...(stopped.stops ? stopped : {}),
-      name: team.name, color: team.color, games: 1,
+      name: team.name, color: team.color, ...(team.icon ? { icon: team.icon } : {}), games: 1,
       wins: game.winnerIds.includes(team.id) ? 1 : 0,
       cards: Math.max(0, team.cards.length - 1),
       steals: log.filter(round => round.winner === team.id && round.team !== team.id).length,
@@ -155,6 +156,7 @@ export function mergeSummaries(summaries: StatSummary[]): StatSummary {
       if (!into) out.teams.push(into = { ...team, games: 0, wins: 0, cards: 0, steals: 0, hits: 0, rounds: 0, streak: 0, stops: undefined, stopHits: undefined, members: [] });
       addStops(into, team.stops, team.stopHits);
       into.color = team.color;
+      if (team.icon) into.icon = team.icon;
       into.games += team.games;
       into.wins += team.wins;
       into.cards += team.cards;

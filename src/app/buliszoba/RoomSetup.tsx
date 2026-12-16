@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import LookPicker from "@/components/LookPicker";
+import { profileLook, type PlayerLook } from "@/lib/playerLook";
 import { useT } from "@/lib/i18n/client";
 import { msg } from "@/lib/i18n/core";
 import { lastRoomKey, roomApi, setRoomCreateOptions } from "@/lib/roomClient";
@@ -23,7 +24,6 @@ import { useAppNavigate } from "@/lib/useAppNavigate";
 import { useNotifications } from "@/lib/useNotifications";
 import { cn } from "@/lib/utils";
 import SetupClient from "../setup/SetupClient";
-import { colorNames } from "./roomColors";
 
 const modes = [
   { value: "display" as const, icon: Tv, title: msg("Közös képernyő"),
@@ -42,10 +42,11 @@ export default function RoomSetup() {
   const [chosen, setChosen] = useState(false);
   const [mode, setMode] = useState<RoomMode>("display");
   const [typed, setTyped] = useState<string | null>(null);
-  const [color, setColor] = useState<string>(TEAM_COLORS[0]);
+  const [picked, setPicked] = useState<PlayerLook | null>(null);
   const [invitations, setInvitations] = useState<RoomInvitation[]>([]);
   const { profile } = useNotifications();
   const name = typed ?? profile?.name ?? "";
+  const look = picked ?? (profile ? profileLook(profile) : { color: TEAM_COLORS[0] });
   const last = useSyncExternalStore(never, () => localStorage.getItem(lastRoomKey), () => null);
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export default function RoomSetup() {
   if (chosen) return <Provider store={store}><SetupClient roomMode /></Provider>;
 
   function proceed() {
-    setRoomCreateOptions(mode === "phones" ? { mode, player: { name: name.trim(), color } } : { mode });
+    setRoomCreateOptions(mode === "phones" ? { mode, player: { name: name.trim(), ...look } } : { mode });
     setChosen(true);
   }
 
@@ -97,16 +98,13 @@ export default function RoomSetup() {
       <form className="mx-auto flex w-full max-w-md flex-col gap-4" onSubmit={event => { event.preventDefault(); proceed(); }}>
         {mode === "phones" && <Card className="gap-4 p-4 animate-pop-in">
           <div className="flex items-center gap-3">
-            <TeamDisc team={{ name, color }} size={48} />
+            <TeamDisc team={{ name, ...look }} size={48} />
             <h3 className="font-black">{tx("Te is játszol")}</h3>
           </div>
           <Field label={tx("Neved vagy a csapatneved")}>
             <Input value={name} maxLength={120} onChange={event => setTyped(event.target.value)} required />
           </Field>
-          <Field label={tx("Színed")}>
-            <Select value={color} onValueChange={setColor}
-              options={TEAM_COLORS.map((value, index) => ({ value, label: tx(colorNames[index]), color: value }))} />
-          </Field>
+          <LookPicker value={look} onChange={setPicked} colorLabel={tx("Színed")} />
         </Card>}
         <Button type="submit" size="xl" disabled={mode === "phones" && !name.trim()}>{tx("Tovább")}<ArrowRight /></Button>
         {last && <Button type="button" variant="outline" onClick={() => navigate("/buliszoba/" + last)}>{tx("Vissza a szobába")}</Button>}

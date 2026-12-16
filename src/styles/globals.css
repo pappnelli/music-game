@@ -700,16 +700,36 @@ html[data-reduce-motion] *::after {
   }
 }
 
+/* Winner flash (components/game-fx/WinFlash.tsx): one layer gives every pixel the winner's hue,
+   the other tints what has no hue of its own (white or near-black surfaces). */
 .fx-win-flash {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-toast);
+  pointer-events: none;
   opacity: 0;
-  animation: fx-win-flash 900ms ease-out both;
+  background: var(--win);
+  animation: fx-win-flash 1900ms ease-in-out both;
+}
+.fx-win-hue {
+  mix-blend-mode: color;
+}
+.fx-win-tint {
+  mix-blend-mode: multiply;
+  --win-peak: 0.38;
+}
+.dark .fx-win-tint {
+  mix-blend-mode: screen;
+  --win-peak: 0.26;
 }
 @keyframes fx-win-flash {
-  18% {
-    opacity: 0.55;
+  14%,
+  55% {
+    opacity: var(--win-peak, 1);
   }
   100% {
     opacity: 0;
+    visibility: hidden;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -16,14 +16,25 @@ export const playerValidity = 50 * 60_000;
 
 let link: SpotifyLink | null = null;
 let loading: Promise<SpotifyLink> | null = null;
+let tokenRequest: Promise<IssuedToken | null | undefined> | null = null;
 let issued: IssuedToken | null = null;
 const listeners = new Set<() => void>();
 const publish = (next: SpotifyLink) => { link = next; issued = null; listeners.forEach(listener => listener()); };
 
-/** Whether this browser's profile has a Spotify account linked. Asked once, then remembered until it changes. */
+/**
+ * Whether this browser's profile has a Spotify account linked. An answer is remembered until it changes; a question
+ * that got no answer (offline, a phone that has just woken up, a server error) is asked again next time.
+ */
 export function loadSpotifyLink(force = false) {
   if (force) { loading = null; link = null; }
-  loading ??= playerApi<SpotifyLink>("player/spotify").catch(() => unlinked).then(next => { publish(next); return next; });
+  loading ??= playerApi<SpotifyLink>("player/spotify").then(
+    next => { publish(next); return next; },
+    error => {
+      const status = (error as { status?: number }).status ?? 0;
+      if (status >= 400 && status < 500 && status !== 408 && status !== 429) { publish(unlinked); return unlinked; }
+      loading = null;
+      return link ?? unlinked;
+    });
   return loading;
 }
 
@@ -33,8 +44,15 @@ export function loadSpotifyLink(force = false) {
  */
 export async function linkedSpotifyToken(minValidity = callValidity): Promise<IssuedToken | null | undefined> {
   const state = link ?? await loadSpotifyLink();
+  if (!link) return undefined;
   if (!state.linked) return null;
   if (issued && issued.expiresAt - Date.now() > minValidity) return issued;
+  // Everyone who notices the expiry at the same moment waits for the same new token.
+  tokenRequest ??= requestLinkedToken(state).finally(() => { tokenRequest = null; });
+  return tokenRequest;
+}
+
+async function requestLinkedToken(state: SpotifyLink): Promise<IssuedToken | null | undefined> {
   try {
     const { accessToken, expiresIn } = await playerApi<{ accessToken: string; expiresIn: number }>("player/spotify", { action: "token" });
     return (issued = { token: accessToken, expiresAt: Date.now() + expiresIn * 1000 });
@@ -46,8 +64,19 @@ export async function linkedSpotifyToken(minValidity = callValidity): Promise<Is
   }
 }
 
+const sessionRequests = new Map<boolean, Promise<IssuedToken | null | undefined>>();
 /** Asking the session endpoint also refreshes the browser's own sign-in. null: signed out; undefined: unreachable. */
-async function browserSpotifyToken(minValidity: number): Promise<IssuedToken | null | undefined> {
+function browserSpotifyToken(minValidity: number) {
+  const forPlayer = minValidity > callValidity;
+  let running = sessionRequests.get(forPlayer);
+  if (!running) {
+    running = requestBrowserToken(minValidity).finally(() => sessionRequests.delete(forPlayer));
+    sessionRequests.set(forPlayer, running);
+  }
+  return running;
+}
+
+async function requestBrowserToken(minValidity: number): Promise<IssuedToken | null | undefined> {
   try {
     const res = await fetch("/api/auth/session" + (minValidity > callValidity ? "?player=1" : ""), { cache: "no-store" });
     if (!res.ok) return undefined;
@@ -78,6 +107,9 @@ export async function unlinkSpotify() {
   publish({ signedIn: true, linked: false, spotifyUser: null });
 }
 
+/** Whether this page has seen a working Spotify sign-in of the browser. next-auth calls a failed request "signed out". */
+let browserSeen = false;
+
 let linking: Promise<void> | null = null;
 /** Keeps a fresh Spotify sign-in on the profile for good. A failed attempt is simply tried again next visit. */
 async function linkNow() {
@@ -100,11 +132,35 @@ export function useSpotifyConnection(enabled = true) {
     const sync = () => setState(link);
     listeners.add(sync);
     void loadSpotifyLink().then(setState);
-    return () => { listeners.delete(sync); };
+    // A question that got no answer is asked again when the network or the tab comes back, and every half minute.
+    const retry = () => { if (!link && document.visibilityState === "visible") void loadSpotifyLink(); };
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    const timer = setInterval(retry, 30_000);
+    return () => {
+      listeners.delete(sync);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+      clearInterval(timer);
+    };
   }, [enabled]);
 
-  // Only a refused refresh ends the sign-in; a failed attempt to refresh is retried.
-  const browserLogin = status === "authenticated" && session?.error !== "RefreshAccessTokenError";
+  // Only a refused refresh ends the sign-in. "Unauthenticated" counts once the server has said so itself.
+  const signedInNow = status === "authenticated" && session?.error !== "RefreshAccessTokenError";
+  const [trusted, setTrusted] = useState(browserSeen);
+  if (status === "authenticated" && trusted !== signedInNow) setTrusted(signedInNow);
+  useEffect(() => {
+    if (status === "authenticated") { browserSeen = signedInNow; return; }
+    if (status !== "unauthenticated" || !trusted) return;
+    let current = true;
+    const check = () => void browserSpotifyToken(callValidity).then(answer => {
+      if (current && answer === null) { browserSeen = false; setTrusted(false); }
+    });
+    check();
+    window.addEventListener("online", check);
+    return () => { current = false; window.removeEventListener("online", check); };
+  }, [status, signedInNow, trusted]);
+  const browserLogin = status === "authenticated" ? signedInNow : status === "unauthenticated" && trusted;
   const canLink = enabled && browserLogin && !!state?.signedIn && !state.linked;
   useEffect(() => { if (canLink) void linkNow(); }, [canLink]);
 

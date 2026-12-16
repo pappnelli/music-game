@@ -26,12 +26,14 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     return NextResponse.json({ error: translate(requestLocale(request), msg("Érvénytelen kéréstartalom.")) }, { status: 400 });
   }
 
-  const { errors, fields, value } = validateSongInput((body ?? {}) as SongInput, requestT(request));
-  if (errors.length > 0) {
-    return NextResponse.json({ error: errors.join(" "), fields }, { status: 400 });
-  }
-
   try {
+    // Recordings that are only on personal lists have no genre; fixing their year must not need one.
+    const [stored] = await db.select({ genres: songs.genres }).from(songs).where(eq(songs.id, id));
+    if (!stored) return NextResponse.json({ error: translate(requestLocale(request), msg("A dal nem található.")) }, { status: 404 });
+    const { errors, fields, value } = validateSongInput((body ?? {}) as SongInput, requestT(request), { allowNoGenres: !stored.genres?.length });
+    if (errors.length > 0) {
+      return NextResponse.json({ error: errors.join(" "), fields }, { status: 400 });
+    }
     const [row] = await db.update(songs).set(value).where(eq(songs.id, id)).returning();
     if (!row) {
       return NextResponse.json({ error: translate(requestLocale(request), msg("A dal nem található.")) }, { status: 404 });

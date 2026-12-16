@@ -90,9 +90,11 @@ function createGameAuth(baseURL: string, secret: string) {
         mapProfileToUser: async profile => ({ name: playerNameFrom(profile.name, profile.email), image: undefined }),
       },
     } : {},
+    // Rolling: using the app pushes the end out again (at most once a day), so a player stays signed
+    // in until they sign out. 400 days is the longest a browser keeps a cookie.
     session: {
-      expiresIn: 30 * 86400,
-      disableSessionRefresh: true,
+      expiresIn: 400 * 86400,
+      updateAge: 86400,
     },
     emailAndPassword: {
       enabled: true,

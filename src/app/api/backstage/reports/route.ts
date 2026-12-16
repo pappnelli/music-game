@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   const reports = await db.select({
     id: songReports.id, songId: songReports.songId, kind: songReports.kind, reason: songReports.reason,
     heardYear: songReports.heardYear, heardSpotifyId: songReports.heardSpotifyId, recording: songReports.recording,
-    current: { title: songs.title, artist: songs.artist, year: songs.year, album: songs.album, spotifyId: songs.spotifyId },
+    current: { title: songs.title, artist: songs.artist, year: songs.year, album: songs.album, spotifyId: songs.spotifyId, genres: songs.genres },
   }).from(songReports).leftJoin(songs, eq(songs.id, songReports.songId))
     .where(eq(songReports.status, "pending")).orderBy(asc(songReports.createdAt)).limit(100);
   return Response.json(reports);

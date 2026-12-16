@@ -25,7 +25,7 @@ const strips = {
 const face = "border-[color-mix(in_oklch,var(--primary),transparent_50%)] bg-[linear-gradient(165deg,color-mix(in_oklch,var(--primary),var(--background)_85%),var(--background)_50%)]";
 
 /** A card of the one-row timeline. Tapping or hovering shows the whole text. */
-export default function TimelineCard({ card, size, stack, enlarge, delay }: { card: TimelineEntry; size: "board" | "mini"; stack?: boolean; enlarge?: boolean; delay?: number }) {
+export default function TimelineCard({ card, size, enlarge, delay }: { card: TimelineEntry; size: "board" | "mini"; enlarge?: boolean; delay?: number }) {
   const tx = useT();
   const { year, artist, title, note, origin } = card;
   const originName = origin === "start" ? tx("Kezdőkártya") : origin === "stolen" ? tx("Lopott kártya") : undefined;
@@ -43,17 +43,16 @@ export default function TimelineCard({ card, size, stack, enlarge, delay }: { ca
         board
           ? "max-w-40 min-w-22 gap-1 px-1 pt-2.5 pb-1.5 shadow-press-md shadow-primary-deep short:gap-0.5"
           : "@container max-w-30 min-w-14 gap-0.5 px-1 pt-1.5 pb-0.5 shadow-press-sm shadow-primary-deep",
-        stack && "max-sm:min-h-13 max-sm:w-full max-sm:max-w-none max-sm:min-w-0 max-sm:flex-none max-sm:flex-row max-sm:justify-start max-sm:gap-3 max-sm:px-3 max-sm:pt-2.5 max-sm:pb-1.5 max-sm:text-left",
         full && "cursor-zoom-in")}>
       <span aria-hidden className={cn("absolute inset-x-0 top-0 h-1.5", strips[origin ?? "earned"])} />
       <span className={cn("leading-none font-black text-foreground tabular-nums", board ? "text-xl" : "text-sm")}>{year}</span>
       {(artist || title) && (
-        <span className={cn("contents", stack && "max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col")}>
+        <>
           {artist && <span className={cn("w-full leading-tight font-bold wrap-anywhere text-foreground",
-            board ? "line-clamp-2 text-xs short:line-clamp-1" : "hidden truncate text-[0.7rem] @min-[4.75rem]:block", stack && "max-sm:line-clamp-1")}>{artist}</span>}
+            board ? "line-clamp-2 text-xs short:line-clamp-1" : "hidden truncate text-[0.7rem] @min-[4.75rem]:block")}>{artist}</span>}
           {title && <span className={cn("w-full leading-tight wrap-anywhere text-muted-foreground",
-            board ? "line-clamp-2 text-xs short:line-clamp-1" : "hidden truncate text-[0.7rem] @min-[6rem]:block", stack && "max-sm:line-clamp-1")}>{title}</span>}
-        </span>
+            board ? "line-clamp-2 text-xs short:line-clamp-1" : "hidden truncate text-[0.7rem] @min-[6rem]:block")}>{title}</span>}
+        </>
       )}
       {!full && board && (
         <>

@@ -153,7 +153,7 @@ The first layer is the diagonal split: one half tinted lighter, one half tinted 
 
 **Where it spins:** `.icon-disc` (header brand mark, 22px) spins 6s/rotation; `.home-disc .ring` (Home screen logo, 48px inside an 88px floating badge) spins 5s/rotation. `.song-disc` (song-card badge, straddling the top edge of small/medium/large song cards) and `.team-disc` (team list row, 40px) never spin — they're read as static identity badges, not as "currently playing" indicators.
 
-**Player avatar** — `PlayerAvatar`: the disc in the player's colour with up to three chosen emoji on a cream label (`#fdf6ff`) that does not spin. Below 40px only the first emoji shows.
+**Player avatar** — `PlayerAvatar`: the disc in the player's colour (one of the ten team colours) with one chosen icon (`lib/playerIcons.ts`) on a wider cream label (`#fdf6ff`, inset 17%). A team or token carrying an `icon` is drawn the same way (`TeamDisc`, `DiscFace`), and its token turns round. Colour and icon are picked with `LookPicker` everywhere.
 
 **Team disc** — same groove + diagonal-split + white-ring-and-label treatment as `.song-disc`, but the two groove colors are the team's own color and a 25%-darkened version of it (`var(--td-color)` / `color-mix(in oklch, var(--td-color), black 25%)`) instead of primary/secondary, and the resting shadow is tinted to the team color too (`0 2px 0 0 color-mix(in oklch, var(--td-color), black 35%)`).
 

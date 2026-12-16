@@ -1,7 +1,7 @@
 "use client";
 
 import ResultSaveNotice from "@/components/ResultSaveNotice";
-import PartyStatsButton from "@/components/stats/PartyStatsButton";
+import { PartyStats } from "@/components/stats/PartyStatsButton";
 import AppShell from "@/components/shell/AppShell";
 import { useAppSelector } from "@/lib/store/hooks";
 import { battleTeams, placesOf } from "@/lib/standings";
@@ -30,9 +30,10 @@ export default function EndClient() {
           {winningTeams.length === 0 && !tied.length && teams.length > 1 && <Podium teams={teams} places={places} />}
           {tied.length > 0 ? <BattleView teams={tied} place={places[tied[0].id]} />
             : winningTeams.length > 0 && <WinnerView winners={winningTeams} teams={teams} places={places} />}
+          {/* Right under the result, also while a play-off is still open. */}
+          <PartyResultActions />
           <ResultSaveNotice />
-          <PartyStatsButton />
-          {!tied.length && <PartyResultActions />}
+          <PartyStats />
         </div>
         <TeamSummary teams={teams} places={places} />
       </div>

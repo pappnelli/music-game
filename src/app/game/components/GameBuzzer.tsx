@@ -1,24 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Send } from "lucide-react";
+import StopList from "@/components/buzzer/StopList";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import StopPanel, { useNow, type StopPlayer } from "@/components/buzzer/StopPanel";
-import { TeamDisc } from "@/components/Disc";
-import { lastAttempts, newBuzzer, settle, waitFor } from "@/lib/buzzer";
+import { STOP_MS, newBuzzer, settle, waitFor } from "@/lib/buzzer";
 import { useT } from "@/lib/i18n/client";
 import { musicSounding, setMusicHold } from "@/lib/musicHold";
 import { stopPlayer } from "@/lib/partyStats";
 import { buzz } from "@/lib/store/gameSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { haptic } from "@/lib/device";
-import { cn } from "@/lib/utils";
 import { useDisplayPrefs } from "./displayPrefs";
 
 /** The stop buttons of a shared-screen party, and after the reveal the question who named the song. */
 export default function GameBuzzer() {
   const tx = useT();
   const dispatch = useAppDispatch();
-  const { buzzer: enabled } = useDisplayPrefs();
+  const { buzzer: enabled, stopAnswers } = useDisplayPrefs();
   const { status, teams, currentSong, showSolution, buzzer: stored } = useAppSelector(state => state.game);
   const songId = currentSong?.id;
   const buzzer = stored && stored.song === songId ? stored : null;
@@ -68,46 +70,36 @@ export default function GameBuzzer() {
   if (!enabled || status !== "playing" || !songId || teams.length < 2) return null;
 
   const players: StopPlayer[] = teams.flatMap(team => team.members?.length
-    ? team.members.map(member => ({ id: stopPlayer(team.id, member), name: `${member} · ${team.name}`, color: team.color }))
-    : [{ id: team.id, name: team.name, color: team.color }]);
+    ? team.members.map(member => ({ id: stopPlayer(team.id, member), name: `${member} · ${team.name}`, color: team.color, icon: team.icon }))
+    : [{ id: team.id, name: team.name, color: team.color, icon: team.icon }]);
 
   if (showSolution) {
-    const attempts = buzzer ? lastAttempts(buzzer) : [];
-    if (!attempts.length) return null;
-    return (
-      <div data-testid="stop-verdicts" className="flex shrink-0 flex-wrap items-center justify-center gap-2 pb-1">
-        <span className="text-xs font-black tracking-wide text-muted-foreground uppercase">{tx("Stop: ki mondta jól?")}</span>
-        {attempts.map(({ player: id, right }) => {
-          const player = players.find(candidate => candidate.id === id);
-          if (!player) return null;
-          return (
-            <button key={id} type="button" aria-pressed={right}
-              onClick={() => dispatch(buzz({ do: "right", player: id, on: !right, now: Date.now() }))}
-              className={cn("flex min-h-11 max-w-full items-center gap-2 rounded-full border-2 px-3 py-1 text-sm font-black outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/60",
-                !right && "border-border bg-muted/30")}
-              style={right ? {
-                borderColor: player.color,
-                backgroundColor: `color-mix(in oklch, ${player.color}, transparent 84%)`,
-                boxShadow: `0 3px 0 0 color-mix(in oklch, ${player.color}, black 25%)`,
-              } : undefined}
-            >
-              <TeamDisc team={player} size={22} className="shrink-0" />
-              <span className="min-w-0 truncate">{player.name}</span>
-              <Check className={cn("size-4 shrink-0", !right && "opacity-20")} strokeWidth={3} aria-hidden />
-            </button>
-          );
-        })}
-      </div>
-    );
+    const stopped = (buzzer?.tried ?? []).flatMap(id => players.filter(player => player.id === id));
+    return <StopList players={stopped} typed={stopAnswers === "text"} guesses={buzzer?.guesses} />;
   }
 
   const state = live ?? newBuzzer(now);
-  return (
-    <StopPanel players={players} buttons={players} manual={manual}
+  const answering = state.current?.player;
+  return (<>
+    {answering && stopAnswers === "text" && (
+      <form key={answering} data-testid="stop-guess" className="mx-auto grid w-full max-w-md shrink-0 animate-pop-in-fast gap-2 pb-1 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        onSubmit={event => { event.preventDefault(); dispatch(buzz({ do: "done", player: answering, now: Date.now() })); }}>
+        {(["artist", "title"] as const).map(field => (
+          <Field key={field} label={field === "artist" ? tx("Előadó") : tx("Cím")}>
+            <Input autoFocus={field === "artist"} maxLength={200} autoComplete="off" autoCorrect="off" spellCheck={false}
+              value={buzzer?.guesses?.[answering]?.[field] ?? ""}
+              onChange={event => dispatch(buzz({ do: "guess", player: answering, now: Date.now(),
+                guess: { title: "", artist: "", ...buzzer?.guesses?.[answering], [field]: event.target.value } }))} />
+          </Field>
+        ))}
+        <Button type="submit"><Send aria-hidden />{tx("Kész")}</Button>
+      </form>
+    )}
+    <StopPanel players={players} buttons={players} manual={manual} total={buzzer?.ms ?? STOP_MS}
       current={state.current && { id: state.current.player, left: state.current.until - now }}
       queue={state.queue}
       waitFor={id => waitFor(state, id)}
-      onStop={id => { haptic("tap"); dispatch(buzz({ do: "stop", player: id, now: Date.now() })); }}
+      onStop={id => { haptic("tap"); dispatch(buzz({ do: "stop", player: id, now: Date.now(), ...(stopAnswers === "text" ? { ms: 30_000 } : {}) })); }}
       onDone={id => dispatch(buzz({ do: "done", player: id, now: Date.now() }))} />
-  );
+  </>);
 }

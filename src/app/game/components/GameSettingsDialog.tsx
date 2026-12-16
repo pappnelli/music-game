@@ -1,5 +1,6 @@
 "use client";
 
+import StopAnswersSelector from "@/components/buzzer/StopAnswersSelector";
 import FinalRoundRuleSelector from "@/app/setup/components/FinalRoundRuleSelector";
 import GenreSelector from "@/app/setup/components/GenreSelector";
 import MusicModeSelector from "@/app/setup/components/MusicModeSelector";
@@ -122,6 +123,7 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
                 <Switch checked={prefs.buzzer} onCheckedChange={(buzzer) => setDisplayPrefs({ buzzer })} />
               </label>
             </div>
+            {prefs.buzzer && <StopAnswersSelector />}
           </Card>
 
           {rulesEditable && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

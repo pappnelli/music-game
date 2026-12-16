@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FastForward, Rewind } from "lucide-react";
+import { AudioSeekBar } from "@/components/game-fx/SeekBar";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
 import { useSettings } from "@/lib/settings";
@@ -41,12 +41,6 @@ export default function ClipPlayer({ src, canSwap = true, hotkey = false }: {
     }
   }
 
-  function seek(seconds: number) {
-    const player = audio.current;
-    if (!player || !Number.isFinite(player.duration)) return;
-    player.currentTime = Math.max(0, Math.min(player.duration, player.currentTime + seconds));
-  }
-
   useEffect(() => {
     if (!hotkey) return;
     function toggle() {
@@ -61,18 +55,10 @@ export default function ClipPlayer({ src, canSwap = true, hotkey = false }: {
   }, [hotkey]);
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex w-full max-w-md flex-col items-center gap-2">
       <audio ref={audio} src={src} preload="none" onError={() => setFailed(true)} />
       <Button onClick={() => void play()}>{failed ? tx("Lejátszás újrapróbálása") : tx("Részlet lejátszása")}</Button>
-      <div role="group" aria-label={tx("Tekerés a dalban")} className="flex gap-2">
-        {[-5, 5].map((seconds) => (
-          <Button key={seconds} type="button" variant="outline" size="sm" className="gap-1 tabular-nums"
-            aria-label={seconds < 0 ? tx("{0} másodperc vissza", { "0": -seconds }) : tx("{0} másodperc előre", { "0": seconds })}
-            onClick={() => seek(seconds)}>
-            {seconds < 0 ? <Rewind /> : null}{Math.abs(seconds)}{seconds > 0 ? <FastForward /> : null}
-          </Button>
-        ))}
-      </div>
+      <AudioSeekBar audio={audio} />
       {failed && <p role="alert" className="text-sm">
         {canSwap ? tx("A hang lejátszása megszakadt. Próbáld újra, vagy cseréld le a dalt.") : tx("A hang lejátszása megszakadt. Próbáld újra.")}
       </p>}

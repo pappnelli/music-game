@@ -10,10 +10,12 @@ export interface DisplayPrefs {
   popularity: boolean;
   /** The "stop, I know it" buttons. */
   buzzer: boolean;
+  /** Whether the answer to a stop is said out loud or typed in. */
+  stopAnswers: "shout" | "text";
 }
 
 const KEY = "music-game:display";
-const defaults: DisplayPrefs = { qrWhilePlaying: false, popularity: true, buzzer: true };
+const defaults: DisplayPrefs = { qrWhilePlaying: false, popularity: true, buzzer: true, stopAnswers: "shout" };
 const listeners = new Set<() => void>();
 let cached: DisplayPrefs | null = null;
 
@@ -25,6 +27,7 @@ function read(): DisplayPrefs {
       qrWhilePlaying: typeof stored.qrWhilePlaying === "boolean" ? stored.qrWhilePlaying : defaults.qrWhilePlaying,
       popularity: typeof stored.popularity === "boolean" ? stored.popularity : defaults.popularity,
       buzzer: typeof stored.buzzer === "boolean" ? stored.buzzer : defaults.buzzer,
+      stopAnswers: stored.stopAnswers === "text" ? "text" : defaults.stopAnswers,
     };
   } catch {
     cached = defaults;

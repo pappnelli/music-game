@@ -2,7 +2,7 @@ export interface Friend {
   id: string;
   name: string;
   handle: string;
-  avatar: "primary" | "secondary" | "accent";
+  avatar: import("./playerTypes").PlayerProfile["avatar"];
   icons: string[];
 }
 

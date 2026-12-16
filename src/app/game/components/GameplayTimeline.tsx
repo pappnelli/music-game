@@ -49,7 +49,6 @@ export default function GameplayTimeline({
       key={teamId}
       cards={cards}
       enlarge
-      stack
       edgeScroll={active !== null}
       color={targetTeam?.color ?? "var(--border)"}
       focus={cardPosition === null ? null : `slot-${cardPosition}`}

@@ -15,7 +15,8 @@ export default function RoomTeams({ room, className }: { room: RoomView; classNa
       {room.teams.map(team => {
         const active = room.status === "playing" && team.id === room.currentTeamId;
         const guessed = active ? room.cardPosition !== null : room.tokens.some(token => token.teamId === team.id);
-        const status = !open ? null : active ? (guessed ? tx("Tipp megvan") : tx("Gondolkodik…")) : guessed ? tx("Lopás") : null;
+        const status = !open ? null : active ? (guessed ? tx("Tipp megvan") : room.skipped ? tx("Passzolt") : tx("Gondolkodik…"))
+          : guessed ? tx("Lopás") : room.passed?.includes(team.id) ? tx("Passzolt") : room.turn === team.id ? tx("Ő jön") : null;
         return (
           <li key={team.id} className={cn("grid min-w-0 gap-1 rounded-md border-2 border-border bg-muted/40 px-3 py-2 animate-pop-in-fast", !room.battle && room.winnerIds.includes(team.id) && "border-secondary bg-secondary/10")}
             style={active ? { borderColor: team.color } : undefined}>

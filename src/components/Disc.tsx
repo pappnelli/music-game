@@ -1,4 +1,5 @@
 import { CSSProperties, ReactNode } from "react";
+import { iconId, playerIcons } from "@/lib/playerIcons";
 import { getTeamInitials } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +16,8 @@ interface DiscProps {
   shadow?: string;
   /** Optional short text (e.g. team initials) shown on the record label. */
   label?: ReactNode;
+  /** A player icon id (or a legacy emoji) shown on the record label. */
+  icon?: string | null;
   className?: string;
 }
 
@@ -29,7 +32,9 @@ function faceStyle(colorA: string, colorB: string): CSSProperties {
 
 /** The record label: a fixed cream-white circle with a punched spindle-hole dot, regardless of
  * theme. Optionally carries a short label (team initials). */
-function DiscLabel({ size, label }: { size: number; label?: ReactNode }) {
+function DiscLabel({ size, label, icon }: { size: number; label?: ReactNode; icon?: string | null }) {
+  const id = iconId(icon);
+  if (id) return <IconLabel id={id} />;
   return (
     <span
       className="absolute z-1 flex items-center justify-center rounded-full text-center leading-none font-black text-[#2a1240]"
@@ -41,6 +46,28 @@ function DiscLabel({ size, label }: { size: number; label?: ReactNode }) {
       }}
     >
       {/* {label} */}
+    </span>
+  );
+}
+
+/** The label of a record that carries an icon: wider, so the icon stays readable on a small disc.
+ * Sized in percent, so it fits any square it is put in. */
+function IconLabel({ id }: { id: keyof typeof playerIcons }) {
+  const { Icon } = playerIcons[id];
+  return (
+    <span aria-hidden className="absolute inset-[17%] z-1 flex items-center justify-center rounded-full bg-[#fdf6ff] text-[#2a1240] shadow-[inset_0_1px_2px_rgba(0,0,0,.15)]">
+      <Icon className="size-[72%]" strokeWidth={2.4} />
+    </span>
+  );
+}
+
+/** A player's or team's record filling its (relative, square) parent: what a token with an icon is made of. */
+export function DiscFace({ color, icon }: { color: string | undefined; icon: keyof typeof playerIcons }) {
+  const base = color ?? "var(--muted-foreground)";
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+      <span className="absolute inset-0" style={faceStyle(base, `color-mix(in oklch, ${base}, black 25%)`)} />
+      <IconLabel id={icon} />
     </span>
   );
 }
@@ -62,6 +89,7 @@ export default function Disc({
   colorB = "var(--secondary)",
   shadow,
   label,
+  icon,
   className,
 }: DiscProps) {
   const outerStyle: CSSProperties = {
@@ -86,13 +114,13 @@ export default function Disc({
       ) : (
         <span className="absolute inset-0 rounded-full" style={faceStyle(colorA, colorB)} />
       )}
-      <DiscLabel size={size} label={label} />
+      <DiscLabel size={size} label={label} icon={icon} />
     </span>
   );
 }
 
 interface TeamDiscProps {
-  team: { name?: string; color?: string } | undefined;
+  team: { name?: string; color?: string; icon?: string } | undefined;
   size: number;
   className?: string;
 }
@@ -112,6 +140,7 @@ export function TeamDisc({ team, size, className }: TeamDiscProps) {
       colorB={`color-mix(in oklch, ${color}, black 25%)`}
       shadow={`0 ${Math.max(2, Math.round(size / 18))}px 0 0 color-mix(in oklch, ${color}, black 35%)`}
       label={getTeamInitials(team?.name)}
+      icon={team?.icon}
       className={className}
     />
   );
