@@ -13,13 +13,15 @@ import { cn } from "@/lib/utils";
 import { Coins, DiscAlbum, ListOrdered, Medal, Repeat } from "lucide-react";
 import { useRef } from "react";
 import { useT } from "@/lib/i18n/client";
-import { placeOf, ranked } from "./Podium";
+import { ranked } from "@/lib/standings";
 
-export default function TeamSummary({ teams, winnerIds }: { teams: Team[]; winnerIds: string[] }) {
+export default function TeamSummary({ teams, places }: { teams: Team[]; places: Record<string, number> }) {
   const tx = useT();
   const listRef = useRef<HTMLDivElement>(null);
   const listFadeStyle = useEdgeFadeStyle(listRef, "y");
   const completedRounds = useAppSelector(state => state.game.completedRounds);
+  const tieBreak = useAppSelector(state => state.game.tieBreak);
+  const podium = useAppSelector(state => !!state.game.reached);
   const won = teams.reduce((sum, team) => sum + Math.max(0, team.cards.length - 1), 0);
 
   return (
@@ -29,14 +31,21 @@ export default function TeamSummary({ teams, winnerIds }: { teams: Team[]; winne
         {tx("Végeredmény")}
       </h2>
 
+      <p className="t-caption shrink-0">
+        {podium && <>{tx("Elöl a célba érés sorrendje áll.")}{" "}</>}
+        {tieBreak === "values" ? tx("A helyezést a kártyák száma dönti el, egyenlőségnél a tokenek, majd a saját találatok.")
+          : tieBreak === "battle" ? tx("A helyezést a kártyák száma dönti el, egyenlőségnél a zenecsata.")
+          : tx("A helyezést a kártyák száma dönti el.")}
+      </p>
+
       <div className="grid shrink-0 grid-cols-2 gap-2">
         {completedRounds !== undefined && <StatTile label={tx("Lejátszott körök")} value={completedRounds} icon={<Repeat />} />}
         <StatTile label={tx("Megszerzett kártyák")} value={won} icon={<DiscAlbum />} className={cn(completedRounds === undefined && "col-span-2")} />
       </div>
 
       <div ref={listRef} style={listFadeStyle} className="flex flex-col gap-3 pb-1.5 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:pr-1">
-        {ranked(teams, winnerIds).map((team, index) => (
-          <TeamStandingRow key={team.id} team={team} index={index} first={placeOf(team, teams, winnerIds) === 1} />
+        {ranked(teams, places).map((team, index) => (
+          <TeamStandingRow key={team.id} team={team} index={index} first={places[team.id] === 1} />
         ))}
       </div>
     </Card>

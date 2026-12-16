@@ -3,12 +3,13 @@
 import { useState } from "react";
 import ShareResultButton from "@/components/ShareResultButton";
 import { Button } from "@/components/ui/button";
-import { sameDeck } from "@/lib/gameResults";
+import { rematchPool, sameDeck } from "@/lib/gameResults";
 import { messageOf, playerApi, privateKey, saveProgress } from "@/lib/playerClient";
 import { loadSongs } from "@/lib/songLoader";
 import { loadSavedGame, shuffleSongs, startGame, type GameState } from "@/lib/store/gameSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { useAppNavigate } from "@/lib/useAppNavigate";
+import { placesOf, ranked } from "@/lib/standings";
 import { useT } from "@/lib/i18n/client";
 
 export default function PartyResultActions() {
@@ -21,7 +22,7 @@ export default function PartyResultActions() {
   const previousDeck = [...game.usedSongs, ...game.songs];
   const ids = game.deckIds ?? [...new Set(previousDeck.map(song => song.id))];
   if (game.status !== "finished" || !ids.length) return null;
-  const scores = [...game.teams].sort((a, b) => b.cards.length - a.cards.length)
+  const scores = ranked(game.teams, placesOf(game))
     .map(team => ({ name: team.name, score: tx("{0} szerzett kártya", { "0": Math.max(0, team.cards.length - 1) }) }));
 
   async function rematch() {
@@ -31,10 +32,10 @@ export default function PartyResultActions() {
       if (game.launch) {
         await saveProgress(game);
         const next = await playerApi<GameState>("decks", { action: "rematch", id: game.launch.id });
-        sessionStorage.setItem(privateKey("party"), next.launch!.id);
+        localStorage.setItem(privateKey("party"), next.launch!.id);
         dispatch(loadSavedGame(next));
       } else {
-        const catalog = previousDeck.some(song => !song.audioSrc) ? await loadSongs() : game.catalog;
+        const catalog = previousDeck.some(song => !song.audioSrc) ? rematchPool(game, await loadSongs()) : game.catalog;
         const songs = sameDeck(ids, catalog.length ? catalog : previousDeck);
         dispatch(startGame({ ...game, songs: shuffleSongs(songs), catalog,
           startingTokens: game.startingTokens ?? setup.startingTokens }));

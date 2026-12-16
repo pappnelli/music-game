@@ -24,9 +24,9 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; worker-src 'self'; manifest-src 'self'" },
-  // The app never uses the camera, microphone or location itself (phones scan the join QR with
-  // their own camera app). Autoplay and encrypted-media stay allowed for playback/Spotify.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  // The camera is only for the app's own QR scanner (/szkenner); the microphone and location are never
+  // used. Autoplay and encrypted-media stay allowed for playback/Spotify.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), browsing-topics=()" },
   // Only over real HTTPS deployments; browsers ignore it on plain-HTTP localhost anyway.
   // No includeSubDomains/preload until the production domain is decided.
   ...(isProduction ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }] : []),
@@ -42,6 +42,8 @@ const reportOnly = {
 const nextConfig: NextConfig = {
   // Animates page changes through React's <ViewTransition> (see app/template.tsx).
   experimental: { viewTransition: true },
+  // Solo and Music Duel play Spotify-linked songs unless the deployment opts out with "false".
+  env: { ENABLE_SOLO_SPOTIFY_CATALOG: process.env.ENABLE_SOLO_SPOTIFY_CATALOG ?? "true" },
   async headers() {
     return [
       { source: "/:path*", headers: [...securityHeaders, reportOnly] },

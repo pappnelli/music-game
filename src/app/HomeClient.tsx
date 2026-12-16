@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BellRing, ChevronRight, CircleUserRound, ListMusic, PlayCircle, Sparkles, Swords, Tv, User, UserPlus, type LucideIcon } from "lucide-react";
-import PlayerAvatar from "@/components/PlayerAvatar";
+import { ChevronRight, ListMusic, PlayCircle, Sparkles, Swords, Tv, User, type LucideIcon } from "lucide-react";
 import Disc from "@/components/Disc";
 import ModePreview, { type ModeKind } from "@/components/ModePreview";
 import { fillColumns, scrollColumn, stagger } from "@/components/layout/split-view";
@@ -60,25 +59,6 @@ export default function HomeClient() {
     ...(flags.duels ? [{ kind: "duel" as const, href: "/zeneparbaj", title: tx("Zenepárbaj"), description: tx("Hívd ki egy barátodat ugyanarra a listára."), icon: Swords, tone: "primary" as const, count: notes.duels }] : []),
   ];
 
-  const todos = (notes.duels > 0 || (flags.friends && notes.friendRequests > 0)) && (
-    <section aria-label={tx("Rád váró teendők")} className="grid gap-2 sm:grid-cols-2">
-      {flags.friends && notes.friendRequests > 0 && (
-        <Link href="/baratok" className="flex items-center gap-3 rounded-lg border-2 border-secondary bg-secondary/10 p-3 font-black shadow-press-md shadow-secondary-deep transition-all animate-item-in active:translate-y-1 active:shadow-none">
-          <UserPlus className="size-5 shrink-0 text-secondary" aria-hidden />
-          <span className="flex-1">{tx("{0} új barátkérés", { "0": notes.friendRequests })}</span>
-          <ChevronRight className="size-5" aria-hidden />
-        </Link>
-      )}
-      {notes.duels > 0 && (
-        <Link href="/zeneparbaj" className="flex items-center gap-3 rounded-lg border-2 border-primary bg-primary/10 p-3 font-black shadow-press-md shadow-primary-deep transition-all animate-item-in active:translate-y-1 active:shadow-none">
-          <BellRing className="size-5 shrink-0 text-primary" aria-hidden />
-          <span className="flex-1">{tx("{0} párbaj vár a tippjeidre", { "0": notes.duels })}</span>
-          <ChevronRight className="size-5" aria-hidden />
-        </Link>
-      )}
-    </section>
-  );
-
   return (
     <AppShell width="hub" fill mainClassName="py-8">
       <div className={cn(fillColumns, "mx-auto w-full max-w-xl grid-cols-[minmax(0,1fr)] gap-8 md:max-w-3xl lg:max-w-none lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10")}>
@@ -123,21 +103,7 @@ export default function HomeClient() {
               </div>
             </Section>
 
-            {todos}
-
             <InstallOffer />
-
-            {flags.profiles && notes.loaded && (
-              <section aria-label={tx("Játékprofil")} className="flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-muted-foreground">
-                {notes.profile ? <>
-                  <PlayerAvatar size={22} color={notes.profile.avatar} icons={notes.profile.icons} />
-                  <span>{tx("Belépve:")}{" "}<Link href="/profil" className="text-foreground underline-offset-4 hover:underline">{notes.profile.name}</Link></span>
-                </> : <>
-                  <CircleUserRound className="size-5" aria-hidden />
-                  <span>{tx("Mentett listákhoz és barátokhoz")}{" "}<Link href="/profil" className="text-primary underline underline-offset-4">{tx("lépj be a profilodba")}</Link>.</span>
-                </>}
-              </section>
-            )}
           </div>
         </div>
       </div>

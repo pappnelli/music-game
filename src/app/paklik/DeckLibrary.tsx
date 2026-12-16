@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { playerApi, playerHome, messageOf } from "@/lib/playerClient";
 import { shelfLabels, type DeckView, type PlayerHome, type ShelfDeck } from "@/lib/playerTypes";
 import DeckDraft from "./DeckDraft";
+import DeckMembers from "./DeckMembers";
 import { useT } from "@/lib/i18n/client";
 
 /** Brings the editor that just opened into view. */
@@ -61,7 +62,7 @@ export default function DeckLibrary({ importEnabled, profiles, friends }: { impo
     } catch (e) { setMessage(messageOf(e)); }
     finally { setBusy(false); }
   }
-  const shelfColors: Record<ShelfDeck["shelf"], string> = { own: "var(--primary)", friends: "var(--secondary)", saved: "var(--accent)" };
+  const shelfColors: Record<ShelfDeck["shelf"], string> = { own: "var(--primary)", shared: "var(--secondary)", friends: "var(--secondary)", saved: "var(--accent)" };
   const shelves = home && (Object.keys(shelfLabels) as ShelfDeck["shelf"][]).map(shelf => {
     const choices = home.decks.filter(deck => deck.shelf === shelf);
     if (!choices.length && !(shelf === "friends" && friends && home.profile)) return null;
@@ -103,7 +104,7 @@ export default function DeckLibrary({ importEnabled, profiles, friends }: { impo
           </VirtualList>
         </Collapsible>
       </Card>
-      {(view.owner || view.copyable) && <Card className="gap-3 p-5">
+      {(view.owner || view.editable || view.canCopy) && <Card className="gap-3 p-5">
         {view.owner ? <>
           <p className="font-bold">{view.shared ? tx("Meghívólinkkel elérhető.") : view.friendsShared ? tx("Az elfogadott barátaid elérik.") : tx("Privát · csak te éred el.")}</p>
           <div className={cn("grid gap-x-6", friends && "xl:grid-cols-2")}>
@@ -122,10 +123,17 @@ export default function DeckLibrary({ importEnabled, profiles, friends }: { impo
             {view.shared && <Button disabled={busy} variant="outline" onClick={() => action("revoke")}>{tx("Meghívó visszavonása")}</Button>}
           </div>
           {invite && <label className="grid gap-1 text-sm font-bold">{tx("Meghívólink")}<Input readOnly value={invite} onFocus={e => e.target.select()} /></label>}
-        </> : home?.profile ? <Button className="w-fit" disabled={busy} onClick={() => action("copy")}>{tx("Saját másolat készítése")}</Button>
-          : <Link className="underline" href="/profil">{tx("Belépés saját másolat készítéséhez")}</Link>}
+          <DeckMembers deck={view.id} />
+        </> : <>
+          {view.editable && <p className="font-bold">{tx("Ezt a listát társszerkesztőként éred el.")}</p>}
+          <div className="flex flex-wrap gap-2">
+            {view.editable && <Button variant="secondary" onClick={() => setEditing(!editing)}>{editing ? tx("Szerkesztés bezárása") : tx("Lista szerkesztése")}</Button>}
+            {view.canCopy && (home?.profile ? <Button variant={view.editable ? "outline" : "default"} disabled={busy} onClick={() => action("copy")}>{tx("Saját másolat készítése")}</Button>
+              : <Link className="underline" href="/profil">{tx("Belépés saját másolat készítéséhez")}</Link>)}
+          </div>
+        </>}
       </Card>}
-      {editing && view.owner && <div ref={reveal} className="scroll-mt-20"><DeckDraft saved={view} signedIn importEnabled={importEnabled} /></div>}
+      {editing && view.editable && <div ref={reveal} className="scroll-mt-20"><DeckDraft saved={view} signedIn importEnabled={importEnabled} /></div>}
     </>}
     {!detail && home && <>
       {home.profile && !home.decks.some(deck => deck.shelf === "own") && <EmptyState icon={Library} title={tx("Még nincs saját listád")}

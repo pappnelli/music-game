@@ -18,7 +18,9 @@ export function JoinCode({ url, className }: { url: string; className?: string }
 /** Waiting for the teams: the shared display shows the code large, a phone shows who is in. */
 export default function RoomLobby({ room, url }: { room: RoomView; url: string }) {
   const tx = useT();
-  const { host, teams, capacity } = room;
+  const { teams, capacity } = room;
+  // Only a screen nobody plays on is the big invitation; a host who plays sees the lobby like the others.
+  const host = room.host && !room.teamId;
   // The shared display always has one free chair to invite into; no more than the room holds.
   const free = host ? Math.max(0, Math.min(capacity, Math.max(4, teams.length + 1)) - teams.length) : 0;
 

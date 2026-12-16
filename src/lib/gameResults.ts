@@ -16,6 +16,16 @@ export function teamResults(game: Pick<GameState, "teams" | "winnerIds" | "hitsB
   }));
 }
 
+/** Where a rematch finds its recordings: the catalog, plus the songs of Spotify playlists, which only the finished party knows. */
+export function rematchPool(game: Pick<GameState, "catalog" | "songs" | "usedSongs">, catalog: Song[]): Song[] {
+  const known = new Set(catalog.map(song => song.id));
+  const own = [...game.usedSongs, ...game.songs, ...game.catalog]
+    .filter(song => song.id.startsWith("spotify:") && !known.has(song.id) && (known.add(song.id), true))
+    // Without what the finished party wrote on its copies.
+    .map(song => ({ ...song, origin: undefined }));
+  return [...catalog, ...own];
+}
+
 export function sameDeck<T extends Song>(ids: string[], catalog: T[]): T[] {
   const recordings = new Map(catalog.map(song => [song.id, song]));
   return ids.map(id => {

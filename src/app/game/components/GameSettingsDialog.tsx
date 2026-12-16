@@ -3,17 +3,22 @@
 import FinalRoundRuleSelector from "@/app/setup/components/FinalRoundRuleSelector";
 import GenreSelector from "@/app/setup/components/GenreSelector";
 import MusicModeSelector from "@/app/setup/components/MusicModeSelector";
+import RankSelector from "@/app/setup/components/RankSelector";
 import SongsPerYearSelector from "@/app/setup/components/SongsPerYearSelector";
 import WinnerCardsSelector from "@/app/setup/components/WinnerCardsSelector";
 import YearRangeSelector from "@/app/setup/components/YearRangeSelector";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { applyNewFilters, capSongsPerYear, songMatchesFilters } from "@/lib/store/gameSlice";
+import { pickSongs } from "@/lib/deckFilters";
+import { applyNewFilters } from "@/lib/store/gameSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
-import { ListMusic, Settings, Sliders } from "lucide-react";
-import { signIn, useSession } from "next-auth/react";
+import { Eye, ListMusic, Settings, Sliders } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { setDisplayPrefs, useDisplayPrefs } from "./displayPrefs";
+import { signIn } from "next-auth/react";
+import { useSpotifyConnection } from "@/lib/spotifyConnection";
 import { useMemo, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 
@@ -25,10 +30,12 @@ interface GameSettingsDialogProps {
 export default function GameSettingsDialog({ open, onClose }: GameSettingsDialogProps) {
   const tx = useT();
   const dispatch = useAppDispatch();
-  const { data: session } = useSession();
-  const isSpotifyLoggedIn = !!session;
+  const { connected: isSpotifyLoggedIn } = useSpotifyConnection();
 
   const gameState = useAppSelector((s) => s.game);
+  const prefs = useDisplayPrefs();
+  // A game started from a saved list keeps its songs and rules; only the screen can be changed.
+  const rulesEditable = !gameState.launch;
 
   const [localSettings, setLocalSettings] = useState({
     selectedGenres: gameState.selectedGenres,
@@ -38,19 +45,14 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
     winCondition: gameState.winCondition,
     finalRoundRule: gameState.finalRoundRule,
     musicMode: gameState.musicMode,
+    rank: gameState.rank ?? null,
   });
+  const rankable = gameState.catalog.some((song) => song.popularity !== undefined);
 
   // Hány dal felelne meg a még nem alkalmazott (helyi) beállításoknak — ez adja a "nincs elég dal" ellenőrzés alapját.
   const matchingSongsCount = useMemo(() => {
-    const matched = gameState.catalog.filter((song) =>
-      songMatchesFilters(song, {
-        selectedGenres: localSettings.selectedGenres,
-        yearStart: localSettings.yearStart,
-        yearEnd: localSettings.yearEnd,
-      }),
-    );
-    return capSongsPerYear(matched, localSettings.songsPerYear).length;
-  }, [gameState.catalog, localSettings]);
+    return pickSongs(gameState.catalog, { ...localSettings, songsPerArtist: gameState.songsPerArtist, songsPerAlbum: gameState.songsPerAlbum }).length;
+  }, [gameState.catalog, gameState.songsPerArtist, gameState.songsPerAlbum, localSettings]);
 
   const trimmedTeamNames = gameState.teams.map((t) => t.name.trim().toLowerCase());
   const hasDuplicateTeamNames = new Set(trimmedTeamNames).size !== trimmedTeamNames.length;
@@ -100,7 +102,29 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
 
         {/* Two panels, like Setup. Stacks to one column below sm. */}
         <div ref={contentRef} style={fadeStyle} className="min-h-0 overflow-y-auto pb-2">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {/* These take effect at once, without the save button. */}
+          <Card className="mb-4 gap-3 p-4">
+            <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
+              <Eye className="size-4 text-accent" />
+              {tx("Megjelenítés")}
+            </h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
+                {tx("QR-kód zene közben")}
+                <Switch checked={prefs.qrWhilePlaying} onCheckedChange={(qrWhilePlaying) => setDisplayPrefs({ qrWhilePlaying })} />
+              </label>
+              <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
+                {tx("Népszerűség a megfejtésnél")}
+                <Switch checked={prefs.popularity} onCheckedChange={(popularity) => setDisplayPrefs({ popularity })} />
+              </label>
+              <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
+                {tx("Stop gomb (tudom a dalt)")}
+                <Switch checked={prefs.buzzer} onCheckedChange={(buzzer) => setDisplayPrefs({ buzzer })} />
+              </label>
+            </div>
+          </Card>
+
+          {rulesEditable && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Card className="gap-4 p-4 lg:col-span-2">
               <h3 className="flex items-center gap-2 text-xs font-black tracking-wide text-foreground uppercase">
                 <ListMusic className="size-4 text-primary" />
@@ -126,7 +150,9 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
                     onEndChange={(v) => setLocalSettings((s) => ({ ...s, yearEnd: v }))}
                   />
 
-                  <SongsPerYearSelector value={localSettings.songsPerYear} onChange={(v) => setLocalSettings((s) => ({ ...s, songsPerYear: v }))} />
+                  {rankable && <RankSelector value={localSettings.rank} onChange={(v) => setLocalSettings((s) => ({ ...s, rank: v }))} />}
+                  {!(rankable && localSettings.rank) &&
+                    <SongsPerYearSelector value={localSettings.songsPerYear} onChange={(v) => setLocalSettings((s) => ({ ...s, songsPerYear: v }))} />}
 
                   <MusicModeSelector
                     value={localSettings.musicMode}
@@ -151,10 +177,12 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
                 onChange={(v) => setLocalSettings((s) => ({ ...s, finalRoundRule: v }))}
               />
             </Card>
-          </div>
+          </div>}
         </div>
 
-        <DialogFooter className="shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
+        {!rulesEditable ? (
+          <DialogFooter className="shrink-0"><Button type="button" onClick={onClose}>{tx("Kész")}</Button></DialogFooter>
+        ) : <DialogFooter className="shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
           {isSaveDisabled && <p className="text-right text-xs font-semibold text-secondary">{missingRequirements[0]}</p>}
 
           <div className="flex justify-end gap-2">
@@ -166,7 +194,7 @@ export default function GameSettingsDialog({ open, onClose }: GameSettingsDialog
               {tx("Módosítások mentése")}
             </Button>
           </div>
-        </DialogFooter>
+        </DialogFooter>}
       </DialogContent>
     </Dialog>
   );

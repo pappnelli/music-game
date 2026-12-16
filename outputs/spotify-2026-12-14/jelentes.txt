@@ -1,0 +1,791 @@
+﻿Spotify-linkek: hiányok és ütközések | 2026-12-14
+Az 1. pont linkjei mentve és visszaellenőrizve; a számok a mentés előtti állapotot mutatják.
+Dalok: 4721, link nélkül: 648. Közös linken osztozó csoport: 43.
+Menthető: 37 (30 hiányzó, 7 ütköző).
+
+1. Mentett linkek
+hiány | 1969-0383 | 1969 | The 5th Dimension | Aquarius/Let the Sunshine In | https://open.spotify.com/track/0HZlND4giwzgolBpaNIRGV | The 5th Dimension | Aquarius/Let The Sunshine In (The Flesh Failures) - From the Musical "Hair" | The Age Of Aquarius
+hiány | 1982-4012 | 1982 | Afrika Bambaataa & Soulsonic Force | Planet Rock | https://open.spotify.com/track/4FupIlegZgvXUuK79qcoKW | Afrika Bambaataa, The Soulsonic Force | Planet Rock | Planet Rock
+hiány | 1991-1038 | 1991 | Keith Sweat | Your Love | https://open.spotify.com/track/0dvAy9Iaj5zipg8G8b1XgR | Keith Sweat | Your Love | I'll Give All My Love to You
+hiány | 1995-1210 | 1995 | Monica | Don't Take It Personal | https://open.spotify.com/track/2ROc9DAls0BzsDmfVVeKK6 | Monica | Don't Take It Personal (Just One of Dem Days) - Radio Edit | Don't Take It Personal (Just One Of Dem Days)
+hiány | 1997-1297 | 1997 | Puff Daddy & Faith Evans | I'll Be Missing You | https://open.spotify.com/track/5fii2C2yImI0KvaAZZDKrC | Diddy, Faith Evans, 112 | I'll Be Missing You (feat. Faith Evans & 112) | No Way Out
+hiány | 1998-1353 | 1998 | The Prodigy | Firestarter | https://open.spotify.com/track/79CUrU5o2KAVDTNm4x3eGU | The Prodigy | Firestarter | The Fat of the Land
+hiány | 8b3e3cdb-707c-49f2-9a92-50b4850ca488 | 1999 | Dr. Dre feat. Snoop Dogg | Still D.R.E. | https://open.spotify.com/track/503OTo2dSqe7qk76rgsbep | Dr. Dre, Snoop Dogg | Still D.R.E. | 2001
+hiány | 2003-3542 | 2003 | Nelly featuring Kelly Rowland | Dilemma | https://open.spotify.com/track/14MgTooapmJdLlEMAr2zAM | Nelly, Kelly Rowland | Dilemma (feat. Kelly Rowland) | Simply Deep
+hiány | 2004-3560 | 2004 | Club 54 | Meg egyszer | https://open.spotify.com/track/3R9ciFsaxMFgeP7MXw1bJJ | Club 54 | Mégegyszer | Mégegyszer
+hiány | 2009-3624 | 2009 | Pussycat Dolls | Hush Hush | https://open.spotify.com/track/3FcQU3wVVJzs7c29Wi3ces | The Pussycat Dolls | Hush Hush | Doll Domination (Deluxe)
+hiány | 2010-2063 | 2010 | Zedd | Shave It | https://open.spotify.com/track/4bIVkCmRPwWf5chtq3nFUy | Zedd | Shave It | The Aftershave EP
+hiány | 2010-3635 | 2010 | Robbie Williams | Bodies | https://open.spotify.com/track/5zIUWfpssztVpv6HbXq5kT | Robbie Williams | Bodies | Reality Killed The Video Star
+hiány | 2011-3647 | 2011 | Pitbull | Give Me Everything | https://open.spotify.com/track/4QNpBfC0zvjKqPJcyqBy9W | Pitbull, AFROJACK, Ne-Yo, Nayer | Give Me Everything (feat. Nayer) | Planet Pit (Deluxe Version)
+hiány | 2013-3666 | 2013 | Viktor Kiraly | Fire | https://open.spotify.com/track/6Cas1UTNIwDq0gszyspuEo | Király Viktor | Fire | Fire
+hiány | 2015-2382 | 2015 | Big Bang | Bang Bang Bang | https://open.spotify.com/track/36tSJjMdDZeQFFIZIHYtd8 | BIGBANG | BANG BANG BANG | A
+hiány | 2017-3713 | 2017 | The Chainsmokers featuring Halsey | Closer | https://open.spotify.com/track/7crMiinWx373rNBZBaVske | The Chainsmokers, Halsey | Closer | Collage EP
+hiány | 2023-2958 | 2023 | New Jeans | Super Shy | https://open.spotify.com/track/0kwrPQkiGVE8KTHalH1uMo | NewJeans | Super Shy | NewJeans 2nd EP 'Get Up'
+hiány | 2025-3817 | 2025 | Post Malone featuring Morgan Wallen | I Had Some Help | https://open.spotify.com/track/0RKMthG1dz8hGpnCoDw6ae | Post Malone, Morgan Wallen | I Had Some Help (Feat. Morgan Wallen) | F-1 Trillion
+hiány | 1967-3283 | 1967 | The Music Explosion | Little Bit O' Soul | https://open.spotify.com/track/4Cl6BCh0RGp9puOTMkZlMM | Music Explosion | Little Bit O' Soul - Remastered | Little Bit O' Soul - The Best Of
+hiány | 1968-0362 | 1968 | Omega | Petróleumlámpa | https://open.spotify.com/track/36WQNUYsqjW056ckGN9V2m | Gábor Presser, Anna Adamis, Omega | Petróleum lámpa | 10000 lépés
+hiány | 1970-0395 | 1970 | Kool & the Gang | Funky Man | https://open.spotify.com/track/1cYN6EavktZnJDdwlasTEO | Kool & The Gang | Funky Man - Single Version | Gold
+hiány | 1982-0687 | 1982 | Human League | Don't You Want Me (US release) | https://open.spotify.com/track/2s2woISapWlJ62gMrT1cdE | The Human League | Don't You Want Me - 2012 Remaster | Dare/Fascination! (2012 - Remaster)
+hiány | 1987-0906 | 1987 | Whitney Houston | I Wanna Dance with Somebody | https://open.spotify.com/track/3lVZi163UlgmyUlWAXwbkD | Whitney Houston | I Wanna Dance With Somebody (Who Loves Me) - Single Version | The Ultimate Collection
+hiány | 1996-3491 | 1996 | Everything but the Girl | Missing | https://open.spotify.com/track/1LLYmUrNeb77HTwtr4e2Wr | Everything But The Girl | Missing | Amplified Heart
+hiány | 1998-3505 | 1998 | LeAnn Rimes | How Do I Live | https://open.spotify.com/track/6x3W8BISW0cndmf0qQzJWX | LeAnn Rimes | How Do I Live | Ultimate Wedding Hits, Vol 2.
+hiány | 2001-1508 | 2001 | Train | Drops of Jupiter | https://open.spotify.com/track/3JN7bELKmvJW6MjJK5E6ar | Train | Drops of Jupiter (Tell Me) | The Essential 00's Rock
+hiány | 2002-1524 | 2002 | Alice Deejay | Better Off Alone (re-release) | https://open.spotify.com/track/4u4JMXuhg94qU88lzeiiuq | Alice Deejay | Better Off Alone | Better Off Alone
+hiány | 2005-1696 | 2005 | Bone Crusher | Never Scared | https://open.spotify.com/track/5pF5NshgAYNmmPg6QqdVHa | Bone Crusher, Killer Mike, T.I. | Never Scared (feat. Killer Mike & T.I.) - Radio Edit | Never Scared EP
+hiány | 2010-3638 | 2010 | Pussycat Dolls | Hush Hush | https://open.spotify.com/track/0whs9R9Iq5pjC5PGT1HNNq | The Pussycat Dolls | Hush Hush | Doll Domination
+hiány | 2011-3654 | 2011 | Pitbull featuring Ne-Yo | Give Me Everything | https://open.spotify.com/track/0gZJWq096Tx23pQqs2lWTW | Pitbull, Ne-Yo, AFROJACK, Nayer | Give Me Everything (feat. Ne-Yo, Afrojack & Nayer) - Radio Edit | Party Hits
+ütközés | 2017-2554 | 2017 | Jonas Blue | Mama (Acoustic) | https://open.spotify.com/track/2o5woNaj4eQXCwbrJ001A2 | a verzió saját Spotify-oldala
+ütközés | 2024-2998 | 2024 | Ella Henderson, Rudimental | Alibi (Sped Up version) | https://open.spotify.com/track/53t7TB3ykGwqX1v67t9GzQ | a verzió saját Spotify-oldala
+ütközés | 2010-2036 | 2010 | Kesha | We R Who We R (Fred Falke Radio Mix) | https://open.spotify.com/track/05iwWsTh4GDWoUqKSzh5sf | a verzió saját Spotify-oldala
+ütközés | 2025-3087 | 2025 | Rudimental, Khalid | All I Know (piano version) | https://open.spotify.com/track/4EW2Bxt1kBDkNlqw5byc0b | a verzió saját Spotify-oldala
+ütközés | 2018-2666 | 2018 | Why Don’t We | Hooked (Borgeous remix) | https://open.spotify.com/track/61tBvV84sT4t243Vugll3Y | a verzió saját Spotify-oldala
+ütközés | 2015-2416 | 2015 | Nick G, Wiz Khalifa, Charlie Puth | See You Again (Electric Piano Mid-Tempo remix) | https://open.spotify.com/track/5ztjUztABZBn0n1cSMN3j7 | a verzió saját Spotify-oldala
+ütközés | 2018-2629 | 2018 | Ghost | Dance Macabre (Carpenter Brut remix) | https://open.spotify.com/track/4WbB8k3uV9RZ6SlZANJdUI | a verzió saját Spotify-oldala
+
+2. Meghallgatandó jelöltek (nem mentendő automatikusan)
+2009-3621 | 2009 | Madonna | Celebration
+  Madonna | Celebration | Celebration (Remixes) (2009-08-18) | https://open.spotify.com/track/1MQTYbCmC1IvL94JtGB33E
+2010-3636 | 2010 | Madonna | Celebration
+  Madonna, Akon | Celebration (feat. Akon) | Revolver (2009-12-25) | https://open.spotify.com/track/2SWqtM6mPpTonFbzxyHfTZ
+2017-2562 | 2017 | Luis Fonsi & Daddy Yankee | Despacito
+  Luis Fonsi, Andrés Torres, Mauricio Rengifo | Despacito | Despacito (Versión Pop) (2017-03-17) | https://open.spotify.com/track/36NOKjPLZVSqVJSC7iOHIm
+0b95ec3c-5617-47c0-b3e3-e26d3c397454 | 1957 | Jerry Lee Lewis | Whole Lotta Shakin' Goin' On
+  Jerry Lee Lewis, Gerald McGee, David Kemper | Whole Lotta Shakin' Goin' On | Great Balls Of Fire (1989-01-01) | https://open.spotify.com/track/4Hl407BcNRLz0w5RGiXY8c
+  Jerry Lee Lewis | Whole Lotta Shakin' Goin' On | Ferriday Fireball (2006-05-26) | https://open.spotify.com/track/32oKu27Ijsiwwf8wvwcqCW
+  Jerry Lee Lewis | Whole Lotta Shakin' Goin' On | I Am What I Am (2006-03-28) | https://open.spotify.com/track/3bLrZFrrETBlPVtgH3RWM9
+1958-3209 | 1958 | Domenico Modugno | Volare (Nel blu dipinto di blu)
+  Domenico Modugno, Luciano Pavarotti, Orchestra del Teatro Comunale di Bologna, Henry Mancini | Volare | Volare (1987-01-01) | https://open.spotify.com/track/10ULGvF4XQB1plDN0wnDo9
+  Domenico Modugno, André Rieu, Johann Strauss Orchestra | Volare | Un Amour à Venise (2014-09-26) | https://open.spotify.com/track/45lNcm9LtX4oT150BNKjYE
+  Domenico Modugno | Volare - Remastered | Volare (Remastered) (2014-12-01) | https://open.spotify.com/track/6FNdwMZLAWf3v4nx5gH73p
+1963-0263 | 1963 | Astrud Gilberto & Stan Getz | Desafinado
+  George Michael, Astrud Gilberto | Desafinado (with Astrud Gilberto) | Ladies & Gentlemen (1998-11-09) | https://open.spotify.com/track/2i46tNclmnlaov3wxzhP2E
+  George Michael, Astrud Gilberto | Desafinado (with Astrud Gilberto) | Listen Without Prejudice / MTV Unplugged (Deluxe) (2017-10-20) | https://open.spotify.com/track/12mgkzfizFiWfrhr4EOKfn
+  George Michael, Astrud Gilberto | Desafinado (with Astrud Gilberto) | Older (Expanded Edition) (2022-09-30) | https://open.spotify.com/track/0idRDwPnAUrQkLLko4pQZq
+2002-4054 | 2002 | Notar Mary | Itt a piros, hol a piros
+  Márió a harmonikás, Nótár Mary | Itt a piros, hol a piros | Duett Album vol. 2. (2019-11-22) | https://open.spotify.com/track/0sYWfuRlSIGmqnf8VfrwyE
+2004-1678 | 2004 | Terri Clark | Girls Lie Too
+  Terri Clark, Carly Pearce | Girls Lie Too | Terri Clark: Take Two (2024-05-31) | https://open.spotify.com/track/2s5sflGFl3aRKFP915wemw
+  Terri Clark | Girls Lie Too | Greatest Hits: 1994-2004 (2024-05-31) | https://open.spotify.com/track/38zkiGPARJORIAeRDHIxAH
+2004-3569 | 2004 | J-Kwon | Tipsy
+  Don Diablo, J-Kwon | Tipsy | Tipsy (2026-12-11) | https://open.spotify.com/track/7b6SQ8RHaZChOxvdowgHpx
+2018-4406 | 2018 | Piramis | Szallj fel magasra
+  Péter Gallai, Piramis | Szállj fel magasra | Exclusive (1992-09-01) | https://open.spotify.com/track/1zdSY0JqpvUQUDvNaeDSCa
+2022-3768 | 2022 | Tomcraft featuring Moguai & Ilira | Happiness
+  Tomcraft, MOGUAI, ILIRA | Happiness | Happiness (2020-09-25) | https://open.spotify.com/track/7IgA0pcFcslMMsBZsDnWaX
+
+3. Verziók, amelyek az eredeti dal linkjét viselik, és saját linket nem találtam
+2012-2134 | 2012 | Avatar | Let It Burn (remix) | https://open.spotify.com/track/0tPkGeymvg02oRCbrEHr2l
+2013-2273 | 2013 | P!nk, Nate Ruess | Just Give Me a Reason (Liam Keegan radio edit) | https://open.spotify.com/track/1mKXFLRA179hdOWQBwUk9e
+2025-3061 | 2025 | HUNTR/X | Golden (SANN Remix) | https://open.spotify.com/track/1CPZ5BxNNd0n0nF4Orb9JS
+
+4. Gyanús közös linkek (lehet, hogy két külön dal)
+https://open.spotify.com/track/5V1ZR3X9EFVM4atOjtLLan [A kör]
+  1985-3862 | 1985 | EDDA Művek | A kör közepén állok
+  1999-1371 | 1999 | EDDA Művek | A kör
+https://open.spotify.com/track/7gvrntH4fFWZWKwpPLWjgw [Mambo No. 8]
+  1949-0095 | 1949 | Pérez Prado | Mambo No. 8
+  1954-0143 | 1954 | Pérez Prado | Mambo No. 8 (Patricia)
+https://open.spotify.com/track/0uAFEO0AcVenh25RdedJXC [Santa Maria]
+  1978-0575 | 1978 | Neoton Família | Santa Maria
+  1988-0931 | 1988 | Neoton Familia | Santa Maria és a többiek (Válogatott Neoton Slágerek 1976-1984)
+
+5. Ugyanaz a dal kétszer a katalógusban (a link jó, a rekord duplikált)
+https://open.spotify.com/track/4ZTTUAjJCd4NMZmIU7RB4c [Midnight (feat. Liam Payne)]
+  2020-3853 | 2020 | Alesso & Liam Payne | Midnight
+  2020-2735 | 2020 | Alesso, Liam Payne | Midnight Hour
+https://open.spotify.com/track/0A6yh8UG4wk6cKvnfWFYfH [Lehetsz Király]
+  2006-3833 | 2006 | Bereczki Zoltán & Szinetár Dóra & Náray Erika… | Lehetsz Király
+  2005-1755 | 2005 | Zserbó | Lehetsz király (a Rómeó és Júlia c. Musicalből)
+https://open.spotify.com/track/1gihuPhrLraKYrJMAEONyc [Feel So Close - Radio Edit]
+  2012-3846 | 2012 | Calvin Harris | Feel So Close - Radio Edit
+  2011-2074 | 2011 | Calvin Harris | Feel So Close
+https://open.spotify.com/track/7sMgR8Dhlx5DsVGXAjmqii [Happy Radio]
+  1979-3842 | 1979 | Edwin Starr | Happy Radio
+  1979-0593 | 1979 | Edwin Starr | H.A.P.P.Y. Radio
+https://open.spotify.com/track/6dgWWAs5yhWPOtvE1zuoQ1 [Big Girls Don't Cry (Personal)]
+  2007-3844 | 2007 | Fergie | Big Girls Don't Cry (Personal)
+  2007-1840 | 2007 | Fergie | Big Girls Don’t Cry
+https://open.spotify.com/track/6eIRfYN8H61C93XlWMXD0A [Szajber gyerek]
+  2004-3866 | 2004 | Kistehén | Szajber gyerek
+  2005-1722 | 2005 | Little Cow | Szajber gyerek
+https://open.spotify.com/track/3SFWBgcQUC5T6EdDHhjP0u [Bölcsődtől A Sírodig]
+  2014-3836 | 2014 | Kowalsky Meg A Vega | Bölcsődtől A Sírodig
+  2014-2328 | 2014 | Kowalsky meg a Vega | A Bölcsődtől A Sírodig
+https://open.spotify.com/track/7JI1MoBWRQAZFTL5FxrQla [Personality]
+  1959-3837 | 1959 | Lloyd Price | Personality
+  1959-0202 | 1959 | Lloyd Price | Mr. “Personality”
+https://open.spotify.com/track/6KnFEuoatkgSdmGtAHNOFn [Késö már]
+  2012-3834 | 2012 | Muri Enikő | Késö már
+  2012-2149 | 2012 | Enikö Muri | Késö már
+https://open.spotify.com/track/1MNWDLa2LLoWiUkUlCRMMD [Egyszer véget ér]
+  1982-3861 | 1982 | Máté Péter | Egyszer véget ér
+  1977-0557 | 1977 | Péter Máté | Egyszer véget ér
+https://open.spotify.com/track/7BkxbI7EMDBKp1C1YIJgbl [Zene nélkül mit érek én?]
+  1982-3830 | 1982 | Máté Péter | Zene nélkül mit érek én?
+  2023-2966 | 2023 | Péter Máté | Zene nélkül mit érek én?
+https://open.spotify.com/track/0llB8hbxfdmzAHWqMDw4aK [A Tél dala]
+  2005-3867 | 2005 | Nox | Tél dala
+  2004-1660 | 2004 | Nox | A tél dala
+https://open.spotify.com/track/4Z0E6uGuZjAEchfnI0jc2v [Törj ki a csendböl! (X-Faktor 2012 Gyöztes dal)]
+  2012-3835 | 2012 | Oláh Gergő | Törj ki a csendböl!
+  2013-2236 | 2013 | Gergö Oláh | Törj ki a csendböl!
+https://open.spotify.com/track/6DOWdqTboqtYzkX65SJOxU [Ever Fallen In Love - From the Motion Picture "Shrek 2"]
+  2021-3889 | 2021 | Pete Yorn | Ever Fallen In Love - From the Motion Picture "Shrek 2"
+  2021-2832 | 2021 | Pete Yorn | Ever Fallen In Love EP
+https://open.spotify.com/track/1Y1qphrJkrhWRs5lpusc4C ["16 tonna" fekete szén]
+  1999-3864 | 1999 | Republic | 16 tonna fekete szén
+  1998-1342 | 1998 | Republic | '16 tonna' fekete szén
+https://open.spotify.com/track/10LRRKPmx8uHcSxLVWK0ct [Tonight's the Night (Gonna Be Alright) - 2009 Remaster]
+  1976-3838 | 1976 | Rod Stewart | Tonight's the Night
+  1976-0530 | 1976 | Rod Stewart | Tonight's the Night (Gonna Be Alright)
+https://open.spotify.com/track/3qrEG6rQ9Qm72MNWeUKKiU [Wham Bam Shang-A-Lang]
+  1976-3878 | 1976 | Silver | Wham Bam Shang-A-Lang
+  1976-0535 | 1976 | Silver | Wham Bam Shang-A-Lang / Right on Time
+https://open.spotify.com/track/0tF8rH4qp5SF5Kc79QZWn6 [Szóljon hangosan az ének]
+  1982-3831 | 1982 | Soltész Rezső | Szóljon hangosan az ének
+  1991-1053 | 1991 | Rezsö Soltész | Szóljon hangosan az ének
+https://open.spotify.com/track/14EORgkbXqIx5K4Haucmnb [Absolute Zero]
+  2012-3847 | 2012 | Stone Sour | Absolute Zero
+  2012-2192 | 2012 | Stone Sour | Gone Sovereign / Absolute Zero
+https://open.spotify.com/track/0RnCUYXa7jhgTXtiMXF2PQ [You Make Me Feel (Mighty Real)]
+  1978-3840 | 1978 | Sylvester | You Make Me Feel
+  1978-0582 | 1978 | Sylvester | You Make Me Feel (Mighty Real)
+https://open.spotify.com/track/1JSTJqkT5qHq8MDJnJbRE1 [Every Breath You Take]
+  1983-3873 | 1983 | The Police | Every Step You Take
+  1983-0747 | 1983 | The Police | Every Breath You Take
+https://open.spotify.com/track/03A89GAR9MPybXei4sZiYh [Hell You Call A Dream]
+  2024-3890 | 2024 | The Warning | Hell You Call A Dream
+  2024-3034 | 2024 | The Warning | Hell You Call a Dream / Qué Más Quieres
+https://open.spotify.com/track/50XXRUFNjs85P0MjCZ1c9X [We Don't Need Another Hero (Thunderdome)]
+  1985-3843 | 1985 | Tina Turner | We Don't Need Another Hero
+  1985-0825 | 1985 | Tina Turner | We Don’t Need Another Hero (Thunderdome)
+https://open.spotify.com/track/3ypMsqUwfNFMiooMLVHfkp [YMCA]
+  1978-3841 | 1978 | Village People | YMCA
+  1978-0584 | 1978 | Village People | Y.M.C.A.
+https://open.spotify.com/track/004B9QmmDl2s6tYei61Ihe [Kicsit szomorkás a hangulatom]
+  1977-3859 | 1977 | Vámosi János | Kicsit szomorkás a hangulatom
+  1976-0527 | 1976 | János Vámosi | Kicsit szomorkás a hangulatom
+https://open.spotify.com/track/5uuJruktM9fMdN9Va0DUMl [Play That Funky Music]
+  1976-3839 | 1976 | Wild Cherry | Play That Funky Music
+  1976-0539 | 1976 | Wild Cherry | Play That Funky Music / The Lady Wants Your Money
+https://open.spotify.com/track/55ikcenXPbQdzCnO1sOuYg [I Was Made For Lovin’ You - from The Fall Guy]
+  2024-3891 | 2024 | YUNGBLUD | I Was Made For Lovin’ You
+  2024-3035 | 2024 | YUNGBLUD | I Was Made For Lovin' You (from The Fall Guy)
+https://open.spotify.com/track/2b7mGAb183lYhxv5SleDHx [Nem leszek a játékszered]
+  1963-0266 | 1963 | Kovács Kati | Nem leszek a játékszered
+  1973-0462 | 1973 | Kati Kovács | Nem leszek a játékszered
+https://open.spotify.com/track/0GWGZA5mxo9nHuSyrj70uo [When Love Takes Over (feat. Kelly Rowland)]
+  2008-1895 | 2008 | Guetta & Kelly Rowland | When Love Takes Over
+  2009-1956 | 2009 | David Guetta & Kelly Rowland | When Love Takes Over
+https://open.spotify.com/track/1hrfvLgEC9lci0kB89QEQ0 [Carry On]
+  2012-2135 | 2012 | Avenged Sevenfold | Carry On (Call of Duty: Black Ops II Version)
+  2012-3885 | 2012 | Avenged Sevenfold | Carry On
+
+6. Link nélkül maradt (nincs biztos találat, vagy a napi korlát miatt még nem volt keresés)
+1940-0004 | 1940 | Karády Katalin | Ha még egyszer tavasz lenne
+1940-0007 | 1940 | Sárdy János | Egy szoba, konyha
+1940-4057 | 1940 | Patria Nepzenei Gyujtemeny | Tavaszi szel vizet araszt
+1940-4058 | 1940 | Patria Nepzenei Gyujtemeny | Erdo, erdo, erdo
+1941-0014 | 1941 | Karády Katalin | Fátyolos, fekete szememmel
+1941-0016 | 1941 | Sárdy János | Fekete szemek éjszakája
+1941-4059 | 1941 | Patria Nepzenei Gyujtemeny | Hej, Dunarol fuj a szel
+1941-4060 | 1941 | Patria Nepzenei Gyujtemeny | Szant a babam
+1942-0025 | 1942 | Karády Katalin | Fel a fejjel
+1942-0028 | 1942 | Sárdy János | Az élet szép
+1942-0030 | 1942 | Xavier Cugat | Tico-Tico no Fubá
+1942-4061 | 1942 | Patria Nepzenei Gyujtemeny | Kis kacsa furdik
+1942-4062 | 1942 | Patria Nepzenei Gyujtemeny | Cifra palota
+1943-0034 | 1943 | Karády Katalin | Nem loptam én
+1943-0037 | 1943 | Sárdy János | Nem loptam én életembe'
+1943-4063 | 1943 | Patria Nepzenei Gyujtemeny | Este a Bakonyban
+1943-4064 | 1943 | Patria Nepzenei Gyujtemeny | Falu vegen kurta kocsma
+1944-0044 | 1944 | Karády Katalin | Egy csók még nem szerelem
+1944-0046 | 1944 | Pérez Prado | Mambo No. 5 (early version)
+1944-0048 | 1944 | Sárdy János | Nem tudom a neved
+1944-4065 | 1944 | Patria Nepzenei Gyujtemeny | Piros alma leesett a sarba
+1944-4066 | 1944 | Patria Nepzenei Gyujtemeny | Zold erdoben, zold mezoben
+1945-0055 | 1945 | Karády Katalin | Hideg szél fúj
+1945-0059 | 1945 | Sárdy János | Katonadolog
+1945-4067 | 1945 | Patria Nepzenei Gyujtemeny | Szol a kakas mar
+1945-4068 | 1945 | Patria Nepzenei Gyujtemeny | Eg a gyertya, eg
+1946-0064 | 1946 | Kalmár Pál | Add a kezed, kislány
+1946-0065 | 1946 | Kalmár Pál | Mokka
+1946-4069 | 1946 | Patria Nepzenei Gyujtemeny | Elmentem en a szolobe
+1946-4070 | 1946 | Patria Nepzenei Gyujtemeny | A citrusfa levelestul
+1947-0074 | 1947 | Kalmár Pál | Halkan, mint a fuvalom
+1947-0078 | 1947 | Sárdy János | Ilona
+1947-4006 | 1947 | Trio Durango | Quizas, Quizas, Quizas
+1947-4071 | 1947 | Patria Nepzenei Gyujtemeny | Ket szal punkosdrozsa
+1947-4072 | 1947 | Patria Nepzenei Gyujtemeny | Volt egyszer egy kis kanaszlegeny
+1948-0082 | 1948 | Kalmár Pál | Egy régi keringő
+1948-0085 | 1948 | Sárdy János | Legfeljebb csak álmodom
+1948-4073 | 1948 | Patria Nepzenei Gyujtemeny | Kis kertemben uborka
+1948-4074 | 1948 | Patria Nepzenei Gyujtemeny | Sarga csiko, csengo rajta
+1949-0094 | 1949 | Kalmár Pál | Ne sírj Aranyom
+1949-0097 | 1949 | Sárdy János | Zsuzsika
+1949-4075 | 1949 | Patria Nepzenei Gyujtemeny | Amott kerekedik egy fekete felho
+1949-4076 | 1949 | Patria Nepzenei Gyujtemeny | Beres legeny, jol megrakd a szekered
+1950-0102 | 1950 | Kalmár Pál | Marika
+1950-0108 | 1950 | Sárdy János | Marika
+1950-4077 | 1950 | Patria Nepzenei Gyujtemeny | Debrecenbe kene menni
+1950-4078 | 1950 | Patria Nepzenei Gyujtemeny | En vagyok a falu rossza
+1951-0109 | 1951 | Beny Moré | El Barbero
+1951-0117 | 1951 | Záray Márta | Nyár
+1951-0118 | 1951 | Záray Márta | Nyáresti dal
+1951-4079 | 1951 | Magyar Allami Nepi Egyuttes | Hallod-e te, szelid angyal
+1951-4080 | 1951 | Magyar Allami Nepi Egyuttes | Jaj de szepen esik az eso
+1952-0127 | 1952 | Vámosi János | A part, ahol élek
+1952-0128 | 1952 | Vámosi János | Csak egy szál
+1952-4081 | 1952 | Magyar Allami Nepi Egyuttes | Lanc, lanc, eszterlanc
+1952-4082 | 1952 | Magyar Allami Nepi Egyuttes | Megkotom lovamat
+1953-0137 | 1953 | Záray Márta és Vámosi János | Két lyukas garas
+1953-0138 | 1953 | Záray Márta és Vámosi János | Két öreg cigány
+1953-4083 | 1953 | Magyar Allami Nepi Egyuttes | Most jottem Erdelybol
+1953-4084 | 1953 | Magyar Allami Nepi Egyuttes | Sarkon all a nagy vendeglo
+1954-0148 | 1954 | Vámosi János | Csillagfényes éjszaka
+1954-0149 | 1954 | Vámosi János | Emlékszel még
+1954-4085 | 1954 | Magyar Allami Nepi Egyuttes | Turot ettem, megcsomorlottem
+1954-4086 | 1954 | Magyar Allami Nepi Egyuttes | Csillagok, csillagok, szepen ragyogjatok
+1955-0160 | 1955 | Záray Márta | Ha egy nap
+1955-0161 | 1955 | Záray Márta | Nem, nem, soha
+1955-4087 | 1955 | Magyar Allami Nepi Egyuttes | Aki dudas akar lenni
+1955-4088 | 1955 | Magyar Allami Nepi Egyuttes | Hej, tulipan, tulipan
+1956-0171 | 1956 | Vámosi János | Nagymamám tudja
+1956-0172 | 1956 | Vámosi János | Október huszonharmadika
+1956-4089 | 1956 | Magyar Allami Nepi Egyuttes | Ez a kislany gyongyot fuz
+1956-4090 | 1956 | Magyar Allami Nepi Egyuttes | Kortancba hivlak
+1957-0180 | 1957 | Kovács Kati | Nem loptam én
+1957-0184 | 1957 | Vámosi János | Nyári zápor
+1957-4091 | 1957 | Magyar Allami Nepi Egyuttes | Tavaszi szel vizet araszt
+1957-4092 | 1957 | Magyar Allami Nepi Egyuttes | Erdo, erdo, erdo
+1958-0190 | 1958 | Kovács Kati | Ringasd el magad
+1958-0196 | 1958 | Vámosi János | Nem lehetek elég szomorú
+1958-3210 | 1958 | Ross Bagdasarian | Witch Doctor
+1958-3203 | 1958 | Elvis Presley | Don't / I Beg of You
+1958-4093 | 1958 | Magyar Allami Nepi Egyuttes | Hej, Dunarol fuj a szel
+1958-4094 | 1958 | Magyar Allami Nepi Egyuttes | Szant a babam
+1959-0198 | 1959 | Celia Cruz | El Merecumbe
+1959-0207 | 1959 | Vámosi János | Csengő szavú kislány
+1959-0208 | 1959 | Záray Márta és Vámosi János | Nem szoktam könnyet
+1959-4095 | 1959 | Magyar Allami Nepi Egyuttes | Kis kacsa furdik
+1959-4096 | 1959 | Magyar Allami Nepi Egyuttes | Cifra palota
+1960-0212 | 1960 | Celia Cruz | El Que Fue
+1960-0219 | 1960 | Koós János | Boldog vagy
+1960-0226 | 1960 | Zorán | Sose fáj a szívem
+1960-4097 | 1960 | Magyar Allami Nepi Egyuttes | Este a Bakonyban
+1960-4098 | 1960 | Magyar Allami Nepi Egyuttes | Falu vegen kurta kocsma
+1961-0230 | 1961 | Koós János | Nem leszek a játékszered
+1961-0243 | 1961 | Zorán | Nehéz a boldogságtól búcsúzni
+1961-0244 | 1961 | Záray Márta | Nem leszek a játékszered (duett)
+1961-4099 | 1961 | Magyar Allami Nepi Egyuttes | Piros alma leesett a sarba
+1961-4100 | 1961 | Magyar Allami Nepi Egyuttes | Zold erdoben, zold mezoben
+1962-0248 | 1962 | Kovács Kati | Nem szoktam könnyet
+1962-0251 | 1962 | Metró | Boldogság
+1962-0262 | 1962 | Zoltán Katalin | Boldog vagyok
+1962-4101 | 1962 | Magyar Allami Nepi Egyuttes | Szol a kakas mar
+1962-4102 | 1962 | Magyar Allami Nepi Egyuttes | Eg a gyertya, eg
+1962-4322 | 1962 | Illes | Boronda Abel
+1963-0265 | 1963 | Kovács Kati | Add a kezed
+1963-0267 | 1963 | Koós János | Amikor a szívem
+1963-4103 | 1963 | Magyar Allami Nepi Egyuttes | Elmentem en a szolobe
+1963-4104 | 1963 | Magyar Allami Nepi Egyuttes | A citrusfa levelestul
+1963-4324 | 1963 | Locomotiv GT | Bummm
+1964-0284 | 1964 | Illés | Ha elmegyek
+1964-0297 | 1964 | Toldy Mária | Kislány a zongoránál
+1964-0298 | 1964 | Toldy Mária | Álmodj még
+1964-4105 | 1964 | Magyar Allami Nepi Egyuttes | Ket szal punkosdrozsa
+1964-4106 | 1964 | Magyar Allami Nepi Egyuttes | Volt egyszer egy kis kanaszlegeny
+1964-4325 | 1964 | Hungaria | Regi Idok Rock and Rollja
+1965-0305 | 1965 | Metró | Nem tudom a neved
+1965-0316 | 1965 | Zalatnay Sarolta | Nem leszek a játékszered
+1965-4107 | 1965 | Magyar Allami Nepi Egyuttes | Kis kertemben uborka
+1965-4108 | 1965 | Magyar Allami Nepi Egyuttes | Sarga csiko, csengo rajta
+1965-4354 | 1965 | Zoran | Amikor elmentel
+1966-0318 | 1966 | Illés | Amíg élek, várni fogok
+1966-0319 | 1966 | Koncz Zsuzsa | Ringasd el magad
+1966-0321 | 1966 | Metró | Nem tudod merre visz az út
+1966-4109 | 1966 | Magyar Allami Nepi Egyuttes | Amott kerekedik egy fekete felho
+1966-4110 | 1966 | Magyar Allami Nepi Egyuttes | Beres legeny, jol megrakd a szekered
+1966-4355 | 1966 | Koncz Zsuzsa | Mama kerlek
+1967-0344 | 1967 | Omega | Fatörzs volt a kályhánk
+1967-4111 | 1967 | Magyar Allami Nepi Egyuttes | Debrecenbe kene menni
+1967-4112 | 1967 | Magyar Allami Nepi Egyuttes | En vagyok a falu rossza
+1967-4356 | 1967 | Koncz Zsuzsa | Oszinte bohoc
+1968-0355 | 1968 | Illés | Amit szeretnék
+1968-4312 | 1968 | Sebo Egyuttes | Sarga csiko, csengo rajta
+1968-4314 | 1968 | Vujicsics Egyuttes | Kis kertemben uborka
+1969-0388 | 1969 | Zalatnay Sarolta | Nono
+1969-4315 | 1969 | Vujicsics Egyuttes | Beres legeny, jol megrakd a szekered
+1969-4318 | 1969 | Teka Egyuttes | Erdo, erdo, erdo
+1969-4400 | 1969 | Koncz Zsuzsa | Osztalykirandulas
+1970-0396 | 1970 | LGT | Bál a pusztán
+1970-4313 | 1970 | Sebo Egyuttes | Hallod-e te, szelid angyal
+1970-4319 | 1970 | Kalamajka Egyuttes | Tavaszi szel vizet araszt
+1971-0414 | 1971 | Freddie Hart | Easy Loving
+1971-0415 | 1971 | Illés | Ülök egy rózsaszínű kádban
+1971-0418 | 1971 | LGT | Roncsderby
+1971-0432 | 1971 | Zalatnay Sarolta | Boldog Vagyok
+1971-4320 | 1971 | Teka Egyuttes | Hej, Dunarol fuj a szel
+1972-0442 | 1972 | Fania All-Stars | Congo Bongo
+1972-0453 | 1972 | Zorán | Napraforgó
+1972-4317 | 1972 | Vujicsics Egyuttes | Most jottem Erdelybol
+1972-4321 | 1972 | Kalamajka Egyuttes | Erdo, erdo, erdo
+1972-4359 | 1972 | Demjen Ferenc | Hogyan tudnek elni
+1973-0464 | 1973 | LGT | Vad Vidéki Vándorének
+1973-4113 | 1973 | Sebo Egyuttes | Most jottem Erdelybol
+1973-4114 | 1973 | Muzsikas | Sarkon all a nagy vendeglo
+1974-0489 | 1974 | Omega | Élet, halál
+1974-0496 | 1974 | Zorán | Szólj Rám, Ha Hallgatok
+1974-4115 | 1974 | Kalaka | Turot ettem, megcsomorlottem
+1974-4116 | 1974 | Vujicsics Egyuttes | Csillagok, csillagok, szepen ragyogjatok
+1974-4360 | 1974 | Charlie | Nem leszek a bolondod
+1975-0511 | 1975 | Omega | Pearls of Africa
+1975-4117 | 1975 | Kalamajka Egyuttes | Aki dudas akar lenni
+1975-4118 | 1975 | Teka Egyuttes | Hej, tulipan, tulipan
+1975-4361 | 1975 | Koral | Nelkuled
+1976-0540 | 1976 | Zorán | Aranyketrec
+1976-4119 | 1976 | Ghymes | Ez a kislany gyongyot fuz
+1976-4120 | 1976 | Sebo Egyuttes | Kortancba hivlak
+1976-4326 | 1976 | Fonograf | Nem babra megy a jatek
+1976-4372 | 1976 | Illes | Sarga rozsa
+1977-0549 | 1977 | Hungária | Ringó
+1977-4121 | 1977 | Muzsikas | Tavaszi szel vizet araszt
+1977-4122 | 1977 | Kalaka | Erdo, erdo, erdo
+1977-4401 | 1977 | Demjen Ferenc | A vandor
+1978-0574 | 1978 | Neoton Família | Ha én szél lehetnék
+1978-0577 | 1978 | Piramis | Kényszerleszállás
+1978-4123 | 1978 | Vujicsics Egyuttes | Hej, Dunarol fuj a szel
+1978-4124 | 1978 | Kalamajka Egyuttes | Szant a babam
+1978-4373 | 1978 | Illes | Regi Nyar
+1979-0598 | 1979 | M | Pop Muzik
+1979-0600 | 1979 | Neoton Família | Nagyon szerettelek
+1979-0601 | 1979 | P. Mobil | Fel a fejjel
+1979-0605 | 1979 | Piramis | Kell egy csapat
+1979-4125 | 1979 | Teka Egyuttes | Kis kacsa furdik
+1979-4126 | 1979 | Ghymes | Cifra palota
+1979-4402 | 1979 | Presser Gabor | Ordogugra
+1980-0630 | 1980 | Neoton Família | Boci-boci tarka
+1980-0631 | 1980 | Neoton Família | Holnapután lehet
+1980-0632 | 1980 | P. Mobil | Metró
+1980-3385 | 1980 | Hungaria | Rock 'n' Roll Party
+1980-4127 | 1980 | Sebo Egyuttes | Este a Bakonyban
+1980-4128 | 1980 | Muzsikas | Falu vegen kurta kocsma
+1980-4129 | 1980 | Kalaka | Piros alma leesett a sarba
+1980-4130 | 1980 | Vujicsics Egyuttes | Zold erdoben, zold mezoben
+1980-4508 | 1980 | Platon Karataev | For Her
+1981-0660 | 1981 | Karthago | Nem leszek ünneprontó
+1981-0668 | 1981 | Piramis | Ne várd a holnapot
+1981-0678 | 1981 | Yellow Magic Orchestra | Computer Game
+1981-0679 | 1981 | Zámbó Jimmy | Egyedül
+1981-4131 | 1981 | Kalamajka Egyuttes | Szol a kakas mar
+1981-4132 | 1981 | Teka Egyuttes | Eg a gyertya, eg
+1981-4133 | 1981 | Ghymes | Elmentem en a szolobe
+1981-4134 | 1981 | 3+2 Zenekar | A citrusfa levelestul
+1981-4362 | 1981 | Zambo Jimmy | Az utolso randevu
+1981-4363 | 1981 | Zambo Jimmy | Ha en szel volnek
+1981-4512 | 1981 | Platon Karataev | Three Cycles
+1982-0683 | 1982 | Beatrice | A gyűlölet nem old meg semmit
+1982-0688 | 1982 | Hungária | Ólomkatonák
+1982-0710 | 1982 | Zoltán Erika | Jaj Ne, Ne, Ne
+1982-0711 | 1982 | Zámbó Jimmy | Csavargó
+1982-4135 | 1982 | Bodi Guszti es a Fekete Szemek | Ket szal punkosdrozsa
+1982-4136 | 1982 | Sebo Egyuttes | Volt egyszer egy kis kanaszlegeny
+1982-4137 | 1982 | Muzsikas | Kis kertemben uborka
+1982-4138 | 1982 | Kalaka | Sarga csiko, csengo rajta
+1982-4328 | 1982 | Karthago | Kalandra fel
+1982-4329 | 1982 | Piramis | Mindenki maskepp csinalja
+1982-4365 | 1982 | Neoton Familia | Holdfeny kel
+1983-0722 | 1983 | Edda Művek | Amíg élek, szeretlek
+1983-0727 | 1983 | Julio Iglesias | Torero
+1983-0729 | 1983 | Korda György | Egy szoknya, egy nadrág
+1983-0732 | 1983 | Menudo | Cuando Te Bese
+1983-4139 | 1983 | Vujicsics Egyuttes | Amott kerekedik egy fekete felho
+1983-4140 | 1983 | Kalamajka Egyuttes | Beres legeny, jol megrakd a szekered
+1983-4141 | 1983 | Teka Egyuttes | Debrecenbe kene menni
+1983-4142 | 1983 | Ghymes | En vagyok a falu rossza
+1983-4330 | 1983 | Bikini | Alkonyat
+1983-4331 | 1983 | Beatrice | Ciklamen
+1983-4366 | 1983 | Charlie | Nem tudom, hogy tudsz-e
+1984-0763 | 1984 | Edda Művek | Az Idő Ellen
+1984-4143 | 1984 | 3+2 Zenekar | Hallod-e te, szelid angyal
+1984-4144 | 1984 | Bodi Guszti es a Fekete Szemek | Jaj de szepen esik az eso
+1984-4145 | 1984 | Sebo Egyuttes | Lanc, lanc, eszterlanc
+1984-4146 | 1984 | Muzsikas | Megkotom lovamat
+1984-4332 | 1984 | P. Mobil | Rohanas
+1984-4367 | 1984 | Zambo Jimmy | Nelkuled szomoru a szoba
+1984-4403 | 1984 | Presser Gabor | Amiota megvan a szeretem
+1985-0796 | 1985 | Beatrice | Ébredj magyar
+1985-0806 | 1985 | Julio Iglesias | 1-2-3
+1985-0813 | 1985 | Pokolgép | Fekete Angyal
+1985-0816 | 1985 | Rocío Dúrcal | Inolvidable
+1985-0817 | 1985 | Ryuichi Sakamoto | Field Work
+1985-0827 | 1985 | V'Moto-Rock | Ördögkirály
+1985-0828 | 1985 | Wham! | Careless Whisper
+1985-0831 | 1985 | Zoltán Erika | Nekem te kellesz
+1985-4147 | 1985 | Kalaka | Most jottem Erdelybol
+1985-4148 | 1985 | Vujicsics Egyuttes | Sarkon all a nagy vendeglo
+1985-4149 | 1985 | Kalamajka Egyuttes | Turot ettem, megcsomorlottem
+1985-4150 | 1985 | Teka Egyuttes | Csillagok, csillagok, szepen ragyogjatok
+1985-4333 | 1985 | Hobo Blues Band | Vadaszat
+1985-4334 | 1985 | P. Mobil | Ne kerdezd
+1985-4374 | 1985 | Omega | Az Olomkatona
+1986-0837 | 1986 | Braulio | Cuando Tú Te Vas
+1986-0864 | 1986 | Tankcsapda | Overdrive
+1986-3424 | 1986 | Dionne and Friends | That's What Friends Are For
+1986-4151 | 1986 | Ghymes | Aki dudas akar lenni
+1986-4152 | 1986 | 3+2 Zenekar | Hej, tulipan, tulipan
+1986-4153 | 1986 | Bodi Guszti es a Fekete Szemek | Ez a kislany gyongyot fuz
+1986-4154 | 1986 | Sebo Egyuttes | Tavaszi szel vizet araszt
+1987-0871 | 1987 | Bikini | Buldózer
+1987-0872 | 1987 | Bikini | Ne várj csodát
+1987-0900 | 1987 | Steve 'Silk' Hurley | Jack Your Body
+1987-4155 | 1987 | Muzsikas | Erdo, erdo, erdo
+1987-4156 | 1987 | Kalaka | Hej, Dunarol fuj a szel
+1987-4157 | 1987 | Vujicsics Egyuttes | Szant a babam
+1987-4158 | 1987 | Kalamajka Egyuttes | Kis kacsa furdik
+1987-4375 | 1987 | Omega | 10000 lepes
+1988-0919 | 1988 | Emmanuel | Con Tinta Sangre
+1988-0924 | 1988 | José José | Fue Mucho Mejor
+1988-0943 | 1988 | Zámbó Jimmy | Ha újra kezdeném
+1988-4159 | 1988 | Teka Egyuttes | Cifra palota
+1988-4160 | 1988 | Ghymes | Este a Bakonyban
+1988-4161 | 1988 | 3+2 Zenekar | Falu vegen kurta kocsma
+1988-4162 | 1988 | Bodi Guszti es a Fekete Szemek | Piros alma leesett a sarba
+1988-4376 | 1988 | Locomotiv GT | Kedves Baratom
+1988-4377 | 1988 | Locomotiv GT | He, He, He
+1989-0964 | 1989 | Garth Brooks | Much Too Young (To Feel This Damn Old)
+1989-3945 | 1989 | Exodus | Toxic Waste
+1989-4163 | 1989 | Sebo Egyuttes | Zold erdoben, zold mezoben
+1989-4164 | 1989 | Muzsikas | Szol a kakas mar
+1989-4165 | 1989 | Kalaka | Eg a gyertya, eg
+1989-4166 | 1989 | Vujicsics Egyuttes | Elmentem en a szolobe
+1990-0997 | 1990 | Garth Brooks | Friends in Low Places
+1990-0998 | 1990 | Garth Brooks | The Dance
+1990-1014 | 1990 | Tankcsapda | Mennyország
+1990-4167 | 1990 | Kalamajka Egyuttes | A citrusfa levelestul
+1990-4168 | 1990 | Teka Egyuttes | Ket szal punkosdrozsa
+1990-4169 | 1990 | Ghymes | Volt egyszer egy kis kanaszlegeny
+1990-4170 | 1990 | 3+2 Zenekar | Kis kertemben uborka
+1990-4501 | 1990 | Wellhello | Aj lav ju
+1990-4502 | 1990 | Wellhello | Nem adom fel
+1990-4503 | 1990 | Wellhello | Tur do flanc
+1990-4504 | 1990 | Wellhello | Lesz meg rosszabb
+1991-1025 | 1991 | C+C Music Factory | Gonna Make You Sweat
+1991-1032 | 1991 | Garth Brooks | Shameless
+1991-1033 | 1991 | Garth Brooks | The Thunder Rolls
+1991-1054 | 1991 | Tankcsapda | Ígéretföldje
+1991-1059 | 1991 | Zoltán Erika | Rám gondolj
+1991-4171 | 1991 | Bodi Guszti es a Fekete Szemek | Sarga csiko, csengo rajta
+1991-4172 | 1991 | Sebo Egyuttes | Amott kerekedik egy fekete felho
+1991-4173 | 1991 | Muzsikas | Beres legeny, jol megrakd a szekered
+1991-4174 | 1991 | Kalaka | Debrecenbe kene menni
+1991-4335 | 1991 | Tankcsapda | Adj gazt!
+1991-4336 | 1991 | Republic | Boldog Nevnapot
+1991-4473 | 1991 | Road | Tegyuk fel...
+1991-4505 | 1991 | Halott Penz | Elnunk kellett volna
+1991-4513 | 1991 | Animal Cannibals | Duma
+1992-1078 | 1992 | Kim Wan-sun | Yeoja Ineun Guhro
+1992-1089 | 1992 | Seo Taiji and Boys | Nan Arayo
+1992-4175 | 1992 | Vujicsics Egyuttes | En vagyok a falu rossza
+1992-4176 | 1992 | Kalamajka Egyuttes | Hallod-e te, szelid angyal
+1992-4177 | 1992 | Teka Egyuttes | Jaj de szepen esik az eso
+1992-4178 | 1992 | Ghymes | Lanc, lanc, eszterlanc
+1992-4514 | 1992 | Animal Cannibals | Rozsdas kerites
+1992-4538 | 1992 | Kispal es a Borz | Fold kaland ilyesmi...
+1993-1106 | 1993 | Deux | Injeong Sajeong Bol Geot Eobtda
+1993-1107 | 1993 | Deux | Woodstock in Baekam-ri
+1993-1117 | 1993 | Kispál és a Borz | Kis herceg
+1993-1124 | 1993 | Seo Taiji and Boys | Hayeoga
+1993-1129 | 1993 | Tankcsapda | Görbetükör
+1993-1130 | 1993 | Tankcsapda | Hűvös vér
+1993-4179 | 1993 | 3+2 Zenekar | Megkotom lovamat
+1993-4180 | 1993 | Bodi Guszti es a Fekete Szemek | Most jottem Erdelybol
+1993-4181 | 1993 | Sebo Egyuttes | Sarkon all a nagy vendeglo
+1993-4182 | 1993 | Muzsikas | Turot ettem, megcsomorlottem
+1993-4431 | 1993 | Akos | Ikon
+1993-4434 | 1993 | Toth Vera | Nem baj, ha semmi nem jon konnyen
+1993-4515 | 1993 | Animal Cannibals | Ott jon a Muki
+1993-4539 | 1993 | Quimby | A Sip of Story
+1994-1152 | 1994 | Deux | The Grave of Rose
+1994-1166 | 1994 | Roo'ra | Sorrowful Confession
+1994-4183 | 1994 | Kalaka | Csillagok, csillagok, szepen ragyogjatok
+1994-4184 | 1994 | Vujicsics Egyuttes | Aki dudas akar lenni
+1994-4185 | 1994 | Kalamajka Egyuttes | Hej, tulipan, tulipan
+1994-4186 | 1994 | Teka Egyuttes | Ez a kislany gyongyot fuz
+1994-4337 | 1994 | Kispal es a Borz | Ha latod, hivj fol!
+1994-4338 | 1994 | Quimby | Feher babak es Fekete rozsak
+1994-4540 | 1994 | Kispal es a Borz | Sika, kasza, lec
+1995-1186 | 1995 | Alejandro Fernández | Que Voy a Hacer Sin Ti
+1995-1196 | 1995 | Deux | I Wanna Be Free
+1995-1217 | 1995 | Roo'ra | Handshake
+1995-4187 | 1995 | Ghymes | Kortancba hivlak
+1995-4188 | 1995 | 3+2 Zenekar | Tavaszi szel vizet araszt
+1995-4189 | 1995 | Bodi Guszti es a Fekete Szemek | Erdo, erdo, erdo
+1995-4190 | 1995 | Sebo Egyuttes | Hej, Dunarol fuj a szel
+1995-4541 | 1995 | Quimby | Jerrycan Dance
+1996-1227 | 1996 | Alejandro Fernández | Antes
+1996-1234 | 1996 | Cool | Aloha
+1996-1243 | 1996 | H.O.T. | Warrior's Descendant (전사의 후예)
+1996-1256 | 1996 | Roo'ra | Fire
+1996-4191 | 1996 | Muzsikas | Szant a babam
+1996-4192 | 1996 | Kalaka | Kis kacsa furdik
+1996-4193 | 1996 | Vujicsics Egyuttes | Cifra palota
+1996-4194 | 1996 | Kalamajka Egyuttes | Este a Bakonyban
+1996-4444 | 1996 | Zambo Jimmy | Rozsaszal
+1996-4445 | 1996 | Hevesi Tamas | Csak egy szoval mondd
+1996-4446 | 1996 | Hevesi Tamas | A szel fujja
+1997-1285 | 1997 | Garth Brooks | In Another's Eyes
+1997-1286 | 1997 | Garth Brooks | Longneck Bottle
+1997-1292 | 1997 | Kim Gun-mo | Rendezvous
+1997-1298 | 1997 | Quimby | Fapofa
+1997-1304 | 1997 | Sechs Kies | Hakwon Byeolgok
+1997-4195 | 1997 | 3+2 Zenekar | Piros alma leesett a sarba
+1997-4196 | 1997 | Bodi Guszti es a Fekete Szemek | Zold erdoben, zold mezoben
+1997-4197 | 1997 | Notar Mary | Szol a kakas mar
+1997-4198 | 1997 | Mahatma | Eg a gyertya, eg
+1997-4517 | 1997 | Ganxsta Zolee es a Kartel | Jegre teszlek
+1997-4543 | 1997 | Kispal es a Borz | Balnak ki a partra
+1997-4544 | 1997 | Kispal es a Borz | Happy Borzday
+1997-4545 | 1997 | Quimby | Diligramm
+1998-3504 | 1998 | Elton John | Candle in the Wind 1997
+1998-3509 | 1998 | Destiny's Child | No No No
+1998-4199 | 1998 | Fekete Vonat | Elmentem en a szolobe
+1998-4200 | 1998 | Bango Margit | A citrusfa levelestul
+1998-4201 | 1998 | Csocso | Ket szal punkosdrozsa
+1998-4202 | 1998 | Ihaj Csuhaj | Volt egyszer egy kis kanaszlegeny
+1998-4339 | 1998 | P. Box | Amokfutok ejszakaja
+1998-4490 | 1998 | Fekete Vonat | Fekete Vonat
+1999-1386 | 1999 | Marc Anthony | No Me Ames
+1999-1405 | 1999 | g.o.d | To Mother (어머님께)
+1999-1406 | 1999 | Ámokfutók | Az utolsó dal
+1999-4203 | 1999 | Roma Del Fuego | Kis kertemben uborka
+1999-4204 | 1999 | Aleska | Sarga csiko, csengo rajta
+1999-4205 | 1999 | Csik Zenekar | Amott kerekedik egy fekete felho
+1999-4206 | 1999 | Kowalsky Meg A Vega | Beres legeny, jol megrakd a szekered
+1999-4340 | 1999 | Beatrice | Nem leszek streber
+1999-4378 | 1999 | Hungaria | O, Maria!
+1999-4546 | 1999 | Quimby | Ekszerelmere
+2000-1423 | 2000 | Enrique Iglesias | Sólo Me Importas Tú
+2000-1455 | 2000 | g.o.d | Lies (거짓말)
+2000-1456 | 2000 | g.o.d | To Mother
+2000-4207 | 2000 | Sebo Egyuttes | Debrecenbe kene menni
+2000-4208 | 2000 | Muzsikas | En vagyok a falu rossza
+2000-4209 | 2000 | Kalaka | Hallod-e te, szelid angyal
+2000-4210 | 2000 | Vujicsics Egyuttes | Jaj de szepen esik az eso
+2000-4519 | 2000 | Ganxsta Zolee es a Kartel | Rosszfiuk
+2000-4547 | 2000 | Kispal es a Borz | KispalraMix
+2001-1461 | 2001 | Baby V.O.X | Uh Oh
+2001-1514 | 2001 | Zséda | Csak egy szó
+2001-1517 | 2001 | g.o.d | Road
+2001-4211 | 2001 | Kalamajka Egyuttes | Lanc, lanc, eszterlanc
+2001-4212 | 2001 | Teka Egyuttes | Megkotom lovamat
+2001-4213 | 2001 | Ghymes | Most jottem Erdelybol
+2001-4214 | 2001 | 3+2 Zenekar | Sarkon all a nagy vendeglo
+2001-4341 | 2001 | Heaven Street Seven | Angyalvar
+2001-4342 | 2001 | Hiperkarma | Kedvesem
+2001-4494 | 2001 | L.L. Junior | Akarom hogy erezd
+2001-4520 | 2001 | Ganxsta Zolee es a Kartel | Pokoli lecke
+2001-4548 | 2001 | Quimby | Morzsak es szilankok
+2002-1551 | 2002 | Rain | Bad Guy
+2002-1555 | 2002 | Shinhwa | Wedding Dress
+2002-4215 | 2002 | Bodi Guszti es a Fekete Szemek | Turot ettem, megcsomorlottem
+2002-4216 | 2002 | Notar Mary | Csillagok, csillagok, szepen ragyogjatok
+2002-4217 | 2002 | Mahatma | Aki dudas akar lenni
+2002-4343 | 2002 | 30Y | Villamcsapas
+2002-4344 | 2002 | Kispal es a Borz | Angyal
+2002-4496 | 2002 | L.L. Junior | Alomszep Lany
+2003-1597 | 2003 | Kispál és a Borz | Angyal, csak vidáman
+2003-3545 | 2003 | Jennifer Lopez | Jenny from the Block
+2003-3551 | 2003 | Lil Jon & The East Side Boyz featuring Ying Yang Twins | Get Low
+2003-4218 | 2003 | Fekete Vonat | Hej, tulipan, tulipan
+2003-4219 | 2003 | Bango Margit | Ez a kislany gyongyot fuz
+2003-4220 | 2003 | Csocso | Kortancba hivlak
+2003-4345 | 2003 | Republic | Halcsontfuzo
+2003-4346 | 2003 | Magna Cum Laude | Delibab
+2003-4497 | 2003 | L.L. Junior | Cigany csillag
+2003-4522 | 2003 | Ganxsta Zolee es a Kartel | Greatest sHit
+2003-4550 | 2003 | Kispal es a Borz | Turistak barhol
+2004-3558 | 2004 | Milk & Sugar | Let The Sunshine In
+2004-4221 | 2004 | Ihaj Csuhaj | Tavaszi szel vizet araszt
+2004-4222 | 2004 | Roma Del Fuego | Erdo, erdo, erdo
+2004-4223 | 2004 | Aleska | Hej, Dunarol fuj a szel
+2004-4347 | 2004 | Carson Coma | Delibab
+2004-4551 | 2004 | Kispal es a Borz | En, szeretlek, teged
+2005-1753 | 2005 | Tóth Gabi | Az utcán
+2005-4224 | 2005 | Csik Zenekar | Szant a babam
+2005-4225 | 2005 | Kowalsky Meg A Vega | Kis kacsa furdik
+2005-4226 | 2005 | Sebo Egyuttes | Cifra palota
+2005-4227 | 2005 | Muzsikas | Este a Bakonyban
+2005-4524 | 2005 | Ganxsta Zolee es a Kartel | Jubileumi album
+2005-4552 | 2005 | Quimby | Kilegzes
+2006-1812 | 2006 | TVXQ | O
+2006-1813 | 2006 | TVXQ | O-Jung.Ban.Hap
+2006-4228 | 2006 | Kalaka | Falu vegen kurta kocsma
+2006-4229 | 2006 | Vujicsics Egyuttes | Piros alma leesett a sarba
+2006-4230 | 2006 | Kalamajka Egyuttes | Zold erdoben, zold mezoben
+2006-4231 | 2006 | Teka Egyuttes | Szol a kakas mar
+2006-4500 | 2006 | L.L. Junior | Csavargo
+2006-4553 | 2006 | Quimby | Family tugedor
+2007-1864 | 2007 | Radics Gigi | Ha eljön a nyár
+2007-4232 | 2007 | Ghymes | Eg a gyertya, eg
+2007-4233 | 2007 | 3+2 Zenekar | Elmentem en a szolobe
+2007-4234 | 2007 | Bodi Guszti es a Fekete Szemek | A citrusfa levelestul
+2007-4235 | 2007 | Notar Mary | Ket szal punkosdrozsa
+2007-4379 | 2007 | Karthago | Ne vard a wamzert
+2007-4554 | 2007 | Kispal es a Borz | 20 ev - A legjobb pillanatokert
+2008-1881 | 2008 | Alexandre Pires | No Nos Pares
+2008-4236 | 2008 | Mahatma | Volt egyszer egy kis kanaszlegeny
+2008-4237 | 2008 | Fekete Vonat | Kis kertemben uborka
+2008-4238 | 2008 | Bango Margit | Sarga csiko, csengo rajta
+2008-4239 | 2008 | Csocso | Amott kerekedik egy fekete felho
+2008-4380 | 2008 | Piramis | Sose halunk meg
+2008-4381 | 2008 | Bikini | Ne varj, ne varj holnapig
+2008-4382 | 2008 | Beatrice | Ez a hazank
+2008-4383 | 2008 | P. Mobil | Ideges vagyok
+2009-1981 | 2009 | Punnany Massif | Egyszer volt
+2009-4240 | 2009 | Ihaj Csuhaj | Beres legeny, jol megrakd a szekered
+2009-4241 | 2009 | Roma Del Fuego | Debrecenbe kene menni
+2009-4242 | 2009 | Aleska | En vagyok a falu rossza
+2009-4243 | 2009 | Csik Zenekar | Hallod-e te, szelid angyal
+2009-4368 | 2009 | Azahriah | 1997
+2009-4384 | 2009 | Hobo Blues Band | Karnyujtasnyira
+2009-4526 | 2009 | Ganxsta Zolee es a Kartel | Amikor mar azt hitted, hogy vege
+2009-4555 | 2009 | Quimby | Larmagyujtogeto
+2010-2060 | 2010 | Vastag Csaba | Ne engedj el
+2010-3639 | 2010 | Viktor Varga | Lehet zold az eg
+2010-4244 | 2010 | Kowalsky Meg A Vega | Jaj de szepen esik az eso
+2010-4245 | 2010 | Sebo Egyuttes | Megkotom lovamat
+2010-4246 | 2010 | Muzsikas | Most jottem Erdelybol
+2010-4247 | 2010 | Kalaka | Sarkon all a nagy vendeglo
+2010-4348 | 2010 | Carson Coma | Csillag leszel
+2010-4349 | 2010 | Bagossy Brothers Company | Hello
+2010-4527 | 2010 | Curtis | Felkel a Nap
+2010-4556 | 2010 | Kispal es a Borz | Napozz Holddal
+2011-2099 | 2011 | Majka | Curtis vagyok
+2011-4248 | 2011 | Vujicsics Egyuttes | Turot ettem, megcsomorlottem
+2011-4249 | 2011 | Kalamajka Egyuttes | Csillagok, csillagok, szepen ragyogjatok
+2011-4250 | 2011 | Teka Egyuttes | Aki dudas akar lenni
+2011-4251 | 2011 | Ghymes | Hej, tulipan, tulipan
+2011-4350 | 2011 | 30Y | Ha kihuny
+2011-4351 | 2011 | Hiperkarma | Aludnod kellene
+2011-4352 | 2011 | Kowalsky meg a Vega | Angyal, ments meg
+2011-4558 | 2011 | Quimby | Instant szeansz
+2012-4252 | 2012 | 3+2 Zenekar | Ez a kislany gyongyot fuz
+2012-4253 | 2012 | Bodi Guszti es a Fekete Szemek | Kortancba hivlak
+2012-4254 | 2012 | Notar Mary | Tavaszi szel vizet araszt
+2012-4255 | 2012 | Mahatma | Erdo, erdo, erdo
+2012-4353 | 2012 | Carson Coma | Delibab 2
+2012-4385 | 2012 | Tankcsapda | Menj a picsaba
+2012-4386 | 2012 | Tankcsapda | Ido van
+2012-4528 | 2012 | Curtis | Bomba vagy Babyv (feat. Majka)
+2012-4529 | 2012 | Curtis | Belehalok (feat. Majka)
+2013-3670 | 2013 | Asaf Avidan | One Day / Reckoning Song
+2013-4256 | 2013 | Fekete Vonat | Hej, Dunarol fuj a szel
+2013-4257 | 2013 | Bango Margit | Szant a babam
+2013-4258 | 2013 | Csocso | Kis kacsa furdik
+2013-4259 | 2013 | Ihaj Csuhaj | Cifra palota
+2013-4389 | 2013 | Republic | Nem tancoltam meg veled
+2013-4531 | 2013 | Curtis | Apam (feat. Kuli)
+2013-4532 | 2013 | Curtis | Szotyi van?! (feat. BLR)
+2013-4559 | 2013 | Quimby | Kaktuszliget
+2014-4000 | 2014 | Enrique Iglesias | Bailando
+2014-4260 | 2014 | Roma Del Fuego | Este a Bakonyban
+2014-4261 | 2014 | Aleska | Falu vegen kurta kocsma
+2014-4262 | 2014 | Csik Zenekar | Piros alma leesett a sarba
+2014-4263 | 2014 | Kowalsky Meg A Vega | Zold erdoben, zold mezoben
+2015-2403 | 2015 | Halott Pénz | Repülök
+2015-2427 | 2015 | Ricky Martin | Vida
+2015-4264 | 2015 | Sebo Egyuttes | Szol a kakas mar
+2015-4265 | 2015 | Muzsikas | Eg a gyertya, eg
+2015-4266 | 2015 | Kalaka | Elmentem en a szolobe
+2015-4267 | 2015 | Vujicsics Egyuttes | A citrusfa levelestul
+2015-4390 | 2015 | Kispal es a Borz | Gezenguz
+2016-4268 | 2016 | Kalamajka Egyuttes | Ket szal punkosdrozsa
+2016-4269 | 2016 | Teka Egyuttes | Volt egyszer egy kis kanaszlegeny
+2016-4270 | 2016 | Ghymes | Kis kertemben uborka
+2016-4271 | 2016 | 3+2 Zenekar | Sarga csiko, csengo rajta
+2016-4393 | 2016 | Quimby | Ne engedd el a kezem
+2017-2569 | 2017 | Margaret Island | Szekvenciák
+2017-4272 | 2017 | Bodi Guszti es a Fekete Szemek | Amott kerekedik egy fekete felho
+2017-4273 | 2017 | Notar Mary | Beres legeny, jol megrakd a szekered
+2017-4274 | 2017 | Mahatma | Debrecenbe kene menni
+2017-4275 | 2017 | Fekete Vonat | En vagyok a falu rossza
+2017-4394 | 2017 | P. Box | A boldogsag szine kek
+2017-4395 | 2017 | Heaven Street Seven | Boldogsag hercege
+2017-4396 | 2017 | Magna Cum Laude | Angyal
+2017-4397 | 2017 | Bagossy Brothers Company | Napok
+2018-4276 | 2018 | Bango Margit | Hallod-e te, szelid angyal
+2018-4277 | 2018 | Csocso | Jaj de szepen esik az eso
+2018-4278 | 2018 | Ihaj Csuhaj | Lanc, lanc, eszterlanc
+2018-4279 | 2018 | Roma Del Fuego | Megkotom lovamat
+2018-4398 | 2018 | Kowalsky meg a Vega | Delibab
+2018-4404 | 2018 | Beatrice | 8 ora munka
+2018-4405 | 2018 | Bikini | Reszegen ki visz majd haza
+2019-2732 | 2019 | Wellhello | Idegtépő
+2019-3740 | 2019 | Post Malone and Swae Lee | Sunflower
+2019-4280 | 2019 | Aleska | Most jottem Erdelybol
+2019-4281 | 2019 | Csik Zenekar | Sarkon all a nagy vendeglo
+2019-4282 | 2019 | Kowalsky Meg A Vega | Turot ettem, megcsomorlottem
+2019-4283 | 2019 | Sebo Egyuttes | Csillagok, csillagok, szepen ragyogjatok
+2020-4284 | 2020 | Muzsikas | Aki dudas akar lenni
+2020-4285 | 2020 | Kalaka | Hej, tulipan, tulipan
+2020-4286 | 2020 | Vujicsics Egyuttes | Ez a kislany gyongyot fuz
+2020-4287 | 2020 | Kalamajka Egyuttes | Kortancba hivlak
+2020-4425 | 2020 | Edda Muvek | Minden sarkon
+2020-4426 | 2020 | P. Mobil | Ketforintos dal
+2021-2786 | 2021 | Azahriah | Szia Édesem
+2021-3756 | 2021 | Elton John and Dua Lipa | Cold Heart
+2021-4288 | 2021 | Teka Egyuttes | Tavaszi szel vizet araszt
+2021-4289 | 2021 | Ghymes | Erdo, erdo, erdo
+2021-4290 | 2021 | 3+2 Zenekar | Hej, Dunarol fuj a szel
+2021-4291 | 2021 | Bodi Guszti es a Fekete Szemek | Szant a babam
+2021-4427 | 2021 | Hungaria | Hotel Mentol
+2022-2884 | 2022 | New Jeans | Attention
+2022-2889 | 2022 | Nora En Pure | Mama Africa
+2022-3776 | 2022 | Elton John and Dua Lipa | Cold Heart
+2022-4292 | 2022 | Notar Mary | Kis kacsa furdik
+2022-4293 | 2022 | Mahatma | Cifra palota
+2022-4294 | 2022 | Fekete Vonat | Este a Bakonyban
+2022-4295 | 2022 | Bango Margit | Falu vegen kurta kocsma
+2022-4436 | 2022 | Bergendy | Consuelo
+2023-2917 | 2023 | Azahriah | Elment a busz
+2023-4018 | 2023 | Fridayy | Trust Issues
+2023-4296 | 2023 | Csocso | Piros alma leesett a sarba
+2023-4297 | 2023 | Ihaj Csuhaj | Zold erdoben, zold mezoben
+2023-4298 | 2023 | Roma Del Fuego | Szol a kakas mar
+2023-4299 | 2023 | Aleska | Eg a gyertya, eg
+2023-4437 | 2023 | Skorpio | Boldogtalan
+2023-4438 | 2023 | General | Boldogsag
+2024-2988 | 2024 | Beton.Hofi | Kokó
+2024-2997 | 2024 | Desh | Éjfél
+2024-4300 | 2024 | Csik Zenekar | Elmentem en a szolobe
+2024-4301 | 2024 | Kowalsky Meg A Vega | A citrusfa levelestul
+2024-4302 | 2024 | Sebo Egyuttes | Ket szal punkosdrozsa
+2024-4303 | 2024 | Muzsikas | Volt egyszer egy kis kanaszlegeny
+2024-4369 | 2024 | Azahriah | Idekotlek
+2024-4370 | 2024 | Azahriah | Mit csinalnal
+2024-4439 | 2024 | Dolly Roll | Rock and Roll Party
+2024-4440 | 2024 | Deak Bill Gyula | Igy neveltelek
+2024-4441 | 2024 | P. Mobil | Fekete-feher
+2024-4442 | 2024 | Bergendy | 15 Perc Az Elet
+2025-3059 | 2025 | Fuerza Regida | Tu Sicaria
+2025-3077 | 2025 | New Jeans | Pit Stop
+2025-3084 | 2025 | Rauw Alejandro | Bebe (2025)
+2025-4304 | 2025 | Kalaka | Kis kertemben uborka
+2025-4305 | 2025 | Vujicsics Egyuttes | Sarga csiko, csengo rajta
+2025-4306 | 2025 | Kalamajka Egyuttes | Amott kerekedik egy fekete felho
+2025-4307 | 2025 | Teka Egyuttes | Beres legeny, jol megrakd a szekered
+2025-4443 | 2025 | Skorpio | Ne allj meg
+2026-4036 | 2026 | Rolling Stones | Foreign Tongues
+2026-4049 | 2026 | Rob Zombie | The Great Satan
+2026-4050 | 2026 | Dimmu Borgir | Grand Serpent Rising
+2026-4308 | 2026 | Ghymes | Debrecenbe kene menni
+2026-4309 | 2026 | 3+2 Zenekar | En vagyok a falu rossza
+2026-4310 | 2026 | Bodi Guszti es a Fekete Szemek | Hallod-e te, szelid angyal
+2026-4311 | 2026 | Notar Mary | Jaj de szepen esik az eso
+2026-4371 | 2026 | Curtis | Ezer Sziluett
+2026-4447 | 2026 | Kovacs Kati | Add nekem az esteket
+2026-4450 | 2026 | Carson Coma | Purgatorium
+2026-4452 | 2026 | Bagossy Brothers Company | Csillagpor
+2026-4453 | 2026 | Azahriah | Szia
+2026-4454 | 2026 | Follow The Flow | Hajnal

@@ -4,7 +4,7 @@ import { msg, pageLocale, translate } from "@/lib/i18n/core";
 export class RequestError extends Error {
   constructor(public status: number, message: string, public fields: Record<string, string> = {}) { super(message); }
 }
-export async function playerApi<T>(route: "player" | "player/export" | "player/handle" | "player/history" | "player/mail" | "player/settings" | "push" | "decks" | "friends" | "duels", body?: object, query?: URLSearchParams): Promise<T> {
+export async function playerApi<T>(route: "player" | "player/spotify" | "decks/spotify" | "player/export" | "player/handle" | "player/history" | "player/mail" | "player/settings" | "push" | "decks" | "friends" | "duels", body?: object, query?: URLSearchParams): Promise<T> {
   const response = await fetch("/api/" + route + (query ? "?" + query : ""), { method: body ? "POST" : "GET", cache: "no-store",
     headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
   const value = await response.json();
@@ -18,8 +18,8 @@ export const messageOf = (e: unknown) => translate(pageLocale(), e instanceof Er
 export const privateKey = (mode: "party" | "solo") => "music-game:launch:" + mode;
 export const profileChange = "music-game:profile-change";
 export function leaveProfile(target = "/paklik") {
-  sessionStorage.removeItem(privateKey("party"));
-  sessionStorage.removeItem(privateKey("solo"));
+  localStorage.removeItem(privateKey("party"));
+  localStorage.removeItem(privateKey("solo"));
   localStorage.setItem(profileChange, crypto.randomUUID());
   location.replace(target);
 }

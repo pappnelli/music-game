@@ -22,7 +22,7 @@ export default function RoundWinner() {
 
   return (
     <div
-      className="relative mb-[5px] flex w-full shrink-0 flex-col items-center gap-1.5 overflow-hidden rounded-lg border-2 px-4 py-3 text-center animate-pop-in"
+      className="relative mb-[5px] flex w-full shrink-0 flex-col items-center gap-1.5 overflow-hidden rounded-lg border-2 px-4 py-3 text-center animate-pop-in [@container(max-height:34rem)]:gap-0.5! [@container(max-height:34rem)]:py-2!"
       style={{
         borderColor: winner.color,
         background: `linear-gradient(150deg, color-mix(in oklch, ${winner.color}, white 25%), color-mix(in oklch, ${winner.color}, black 10%))`,
@@ -39,7 +39,7 @@ export default function RoundWinner() {
         className="absolute right-3 bottom-2 size-3 text-white/80 animate-twinkle [animation-delay:0.3s]"
       />
 
-      <span className="relative flex size-9 items-center justify-center rounded-full border-2 border-white/50 bg-white/20 shadow-press-xs shadow-black/25 animate-wiggle [--anim-duration:1.2s]">
+      <span className="relative flex size-9 items-center [@container(max-height:34rem)]:hidden! justify-center rounded-full border-2 border-white/50 bg-white/20 shadow-press-xs shadow-black/25 animate-wiggle [--anim-duration:1.2s]">
         <Trophy className="size-5 text-white drop-shadow" />
       </span>
 

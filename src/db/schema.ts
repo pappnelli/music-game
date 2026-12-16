@@ -139,6 +139,17 @@ export const versions = pgTable("deck_versions", {
   content: jsonb().$type<DeckContent>().notNull(),
 }, (t) => [primaryKey({ columns: [t.deck, t.version] })]);
 
+/** People the owner shared a list with by name. Removing the row revokes the access. */
+export const deckMembers = pgTable("deck_members", {
+  deck: uuid().notNull().references(() => decks.id, { onDelete: "cascade" }),
+  player: uuid().notNull().references(() => players.id, { onDelete: "cascade" }),
+  role: text().$type<"view" | "edit">().notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.deck, t.player] }),
+  index("deck_members_player_idx").on(t.player),
+  check("deck_members_role", sql`${t.role} in ('view', 'edit')`),
+]);
+
 export const launches = pgTable("deck_launches", {
   id: uuid().primaryKey().defaultRandom(),
   deck: uuid().notNull().references(() => decks.id, { onDelete: "cascade" }),
@@ -241,3 +252,14 @@ export const pushSubscriptions = pgTable("push_subscriptions", {
   session: text().notNull().references(() => playerSessions.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("push_subscriptions_player_idx").on(t.player)]);
+
+/** The Spotify account a profile is linked to. The refresh token is stored encrypted, so the link survives
+ * cleared cookies and new devices until the player unlinks it or revokes access at Spotify. */
+export const playerSpotify = pgTable("player_spotify", {
+  player: uuid().primaryKey().references(() => players.id, { onDelete: "cascade" }),
+  spotifyUser: text("spotify_user").notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  scope: text().notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});

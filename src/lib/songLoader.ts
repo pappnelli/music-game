@@ -1,5 +1,31 @@
 import { Song } from "./store/gameSlice";
 import { msg } from "@/lib/i18n/core";
+import { reviewImport, type ImportRow } from "./deckImport";
+import { playerApi } from "./playerClient";
+
+/** The songs of the player's Spotify playlists: the catalog's recording (and its checked year) where
+ * there is one, otherwise the track itself with its album's release year. */
+export async function loadSpotifyLists(ids: string[]): Promise<Song[]> {
+  if (!ids.length) return [];
+  const [{ rows }, catalog] = await Promise.all([
+    playerApi<{ rows: ImportRow[] }>("decks/spotify", { action: "tracks", ids }),
+    loadSongs(),
+  ]);
+  return songsFromSpotifyRows(rows, catalog);
+}
+
+export function songsFromSpotifyRows(rows: ImportRow[], catalog: Song[]): Song[] {
+  const found = new Map<string, Song>();
+  for (const { row, song } of reviewImport(rows, catalog, {})) {
+    const year = Number(row.year);
+    const picked = song ? { ...song, spotifyId: row.spotifyId ?? song.spotifyId }
+      : row.spotifyId && year >= 1900 ? { id: "spotify:" + row.spotifyId, title: row.title, artist: row.artist, year, genres: [], spotifyId: row.spotifyId }
+      : null;
+    if (!picked || !(picked.spotifyId || picked.audioSrc) || found.has(picked.id)) continue;
+    found.set(picked.id, { ...picked, genres: picked.genres.length ? picked.genres : ["Spotify"] });
+  }
+  return [...found.values()];
+}
 
 interface RawExcelRow {
   year?: string | number;

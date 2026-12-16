@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { loadCatalog } from "@/lib/songLoader";
+import { spotifyTrackId } from "@/lib/spotifyLinks";
 import { startSolo, type SoloGame } from "@/lib/soloGame";
 import { shuffleSongs, type Song } from "@/lib/store/gameSlice";
 import { builtInDeck, warmupDeck } from "@/lib/warmupDeck";
@@ -55,7 +56,7 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
   useEffect(() => {
     let active = true;
     const requested = new URLSearchParams(location.search).get("pakli");
-    const run = sessionStorage.getItem(privateKey("solo"));
+    const run = localStorage.getItem(privateKey("solo"));
     if (requested) { setDeck(requested); setGame(null); }
     playerHome().then(h => { if (active) setShelf(h.decks); }).catch(() => {});
     if (!requested && run) {
@@ -85,11 +86,11 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
     setGame(next);
     try {
       if (next?.launch) {
-        sessionStorage.setItem(privateKey("solo"), next.launch.id);
+        localStorage.setItem(privateKey("solo"), next.launch.id);
         void saveProgress(next).catch(() => setStorageError(true));
         return;
       }
-      sessionStorage.removeItem(privateKey("solo"));
+      localStorage.removeItem(privateKey("solo"));
       if (next) localStorage.setItem(storageKey, JSON.stringify(next));
       else localStorage.removeItem(storageKey);
       setStorageError(false);
@@ -103,7 +104,7 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
     setLoadError(false);
     try {
       const rows = await loadCatalog();
-      setCatalog(rows.filter((song) => song.audioSrc || song.spotifyId?.match(/^(?:https:\/\/open\.spotify\.com\/track\/)?[a-zA-Z0-9]{22}(?:\?.*)?$/)));
+      setCatalog(rows.filter((song) => song.audioSrc || spotifyTrackId(song.spotifyId)));
     } catch {
       setLoadError(true);
     } finally {
@@ -176,7 +177,7 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
             setLoading(true);
             try {
               const fresh = deck === "catalog" ? (await loadCatalog()).filter(song =>
-                (song.audioSrc || song.spotifyId?.match(/^(?:https:\/\/open\.spotify\.com\/track\/)?[a-zA-Z0-9]{22}(?:\?.*)?$/))
+                (song.audioSrc || spotifyTrackId(song.spotifyId))
                   && (!genre || song.genres.includes(genre)) && (!from || song.year >= Number(from)) && (!to || song.year <= Number(to)),
               ) : songs;
               if (!fresh.length) throw new Error(tx("A daltár változott. Bővítsd a szűrőket."));

@@ -17,13 +17,13 @@ export default function RoomTeams({ room, className }: { room: RoomView; classNa
         const guessed = active ? room.cardPosition !== null : room.tokens.some(token => token.teamId === team.id);
         const status = !open ? null : active ? (guessed ? tx("Tipp megvan") : tx("Gondolkodik…")) : guessed ? tx("Lopás") : null;
         return (
-          <li key={team.id} className={cn("grid min-w-0 gap-1 rounded-md border-2 border-border bg-muted/40 px-3 py-2 animate-pop-in-fast", room.winnerIds.includes(team.id) && "border-secondary bg-secondary/10")}
+          <li key={team.id} className={cn("grid min-w-0 gap-1 rounded-md border-2 border-border bg-muted/40 px-3 py-2 animate-pop-in-fast", !room.battle && room.winnerIds.includes(team.id) && "border-secondary bg-secondary/10")}
             style={active ? { borderColor: team.color } : undefined}>
             <div className="flex min-w-0 items-center gap-2.5">
               <TeamDisc team={team} size={36} />
               <span className="min-w-0 flex-1">
                 <span className={cn("block wrap-anywhere", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>{team.name}</span>
-                <span className="block text-sm font-semibold text-muted-foreground">{tx("{0} kártya · {1} token", { "0": team.cards.length, "1": team.tokens })}</span>
+                <span className="block text-sm font-semibold text-muted-foreground">{tx("{0} kártya · {1} token", { "0": team.cards.length, "1": team.tokens })}{room.reached?.includes(team.id) && <>{" · "}{tx("Célban")}</>}</span>
               </span>
               {status && (
                 <span key={status} className={cn("shrink-0 rounded-full px-2.5 py-1 text-xs font-black animate-pop-in",

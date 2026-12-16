@@ -95,15 +95,16 @@ export default function TimelineSlot({
   const isHighlighted = isCardOver || isTokenOver || isSelectedAndHovered;
   const isFilled = isCardPlaced || isTokenPlaced;
 
-  // While something is in hand, the free places "breathe" to show where it can go.
-  const inHand = isDraggingCard || isDraggingToken || !!selectedCard || !!selectedToken;
-  const isFree = !showSolution && !isFilled && !isHighlighted;
+  // A free place is invisible until the dragged piece is over it. Picked up with a tap, a touch
+  // screen has no hover, so there the places show faintly until one is tapped.
+  const isArmedTarget = isSelectable && !isFilled && !isHighlighted;
 
   return (
     <div
       ref={setNodeRef}
       data-token-ui=""
       data-timeline-key={`slot-${index}`}
+      data-slot-index={index}
       role={!showSolution && !isFilled ? "button" : undefined}
       tabIndex={!showSolution && !isFilled ? 0 : undefined}
       aria-label={!showSolution && !isFilled ? tx("Helyezd ide: {0}", { "0": describePosition(index, cards, tx) }) : undefined}
@@ -114,21 +115,23 @@ export default function TimelineSlot({
         }
       }}
       onClick={() => onSlotClick(index)}
-      onMouseEnter={() => isSelectable && onSlotHover(index)}
-      onMouseLeave={() => isSelectable && onSlotHover(null)}
       className={cn(
-        "group/slot relative z-1 flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none transition-[width] duration-200 ease-out focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-        isHighlighted || isFilled ? "w-16" : showSolution ? "w-3" : "w-10 sm:w-11",
+        "group/slot relative flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none transition-[width,height] duration-200 ease-out",
+        isHighlighted ? "z-10" : "z-1",
+        // A free place keeps its width while the piece is over it: the row must not move under it.
+        isFilled ? "w-16 max-sm:h-16 max-sm:w-full" : "w-3 max-sm:h-3 max-sm:w-full",
         isSelectable && "cursor-pointer",
       )}
     >
       <div
         className={cn(
-          "relative flex h-4/5 shrink-0 items-center justify-center rounded-md transition-all duration-200",
-          isHighlighted ? "w-14 animate-pulse border-2 border-dashed border-primary bg-primary/15"
-            : isFilled ? "w-14 animate-pop-in"
-            : isFree && "w-5 border-2 border-dashed border-primary/45 bg-background/80 group-hover/slot:border-primary",
-          isFree && inHand && "fx-breathe border-primary/70",
+          "flex shrink-0 items-center justify-center rounded-md",
+          isFilled ? "relative h-4/5 w-14 animate-pop-in max-sm:h-14"
+            : "pointer-events-none absolute h-4/5 w-14 border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150 max-sm:h-10 max-sm:w-4/5",
+          !isFilled && (isHighlighted ? "animate-pulse opacity-100"
+            : isArmedTarget ? "opacity-0 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60 max-sm:[@media(hover:none)]:h-2 max-sm:[@media(hover:none)]:w-2/5"
+            : "opacity-0 group-focus-visible/slot:opacity-100"),
+          !isFilled && showSolution && "hidden",
         )}
       >
         {isCardPlaced && (

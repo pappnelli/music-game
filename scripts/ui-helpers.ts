@@ -6,9 +6,7 @@ export async function choose(trigger: Locator, value: string) {
   await trigger.page().locator(`[role=option][data-value="${value}"]`).click();
 }
 
-/** The profile's notification switches: their own tab from a laptop up, part of "Fiók" below. */
+/** The notification switches: their own tab of the settings. */
 export async function openNotifications(page: Page) {
-  await page.getByRole("tab", { name: "Fiók" }).waitFor();
-  const own = page.getByRole("tab", { name: "Értesítések" });
-  await (await own.count() ? own : page.getByRole("tab", { name: "Fiók" })).click();
+  await page.getByRole("tab", { name: "Értesítések" }).click();
 }

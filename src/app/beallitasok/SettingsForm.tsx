@@ -6,8 +6,7 @@ import { useTheme } from "next-themes";
 import { BellRing, Languages, Monitor, Moon, Sparkles, Sun, Tv, Vibrate, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { scrollColumn, stagger } from "@/components/layout/split-view";
-import { cn } from "@/lib/utils";
+import { stagger } from "@/components/layout/split-view";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Slider } from "@/components/ui/slider";
@@ -67,7 +66,7 @@ export default function SettingsForm() {
   const column = "flex min-w-0 flex-col gap-(--page-gap) animate-item-in";
 
   return (
-    <div className={cn(scrollColumn, "flex flex-col gap-(--page-gap) fit:flex-1")}>
+    <div className="flex shrink-0 flex-col gap-(--page-gap)">
       <p role="status" className="text-sm font-semibold text-muted-foreground">
         {tx(where[sync])}
         {sync === "guest" && <> <Link href="/profil" className="text-primary underline underline-offset-4">{tx("Játékprofillal")}</Link>{" "}{tx("több eszközön is megmaradnak.")}</>}

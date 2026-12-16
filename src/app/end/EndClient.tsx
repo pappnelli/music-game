@@ -1,15 +1,22 @@
 "use client";
 
 import ResultSaveNotice from "@/components/ResultSaveNotice";
+import PartyStatsButton from "@/components/stats/PartyStatsButton";
 import AppShell from "@/components/shell/AppShell";
 import { useAppSelector } from "@/lib/store/hooks";
+import { battleTeams, placesOf } from "@/lib/standings";
+import BattleView from "./components/BattleView";
 import NoSongsView from "./components/NoSongsView";
+import Podium from "./components/Podium";
 import PartyResultActions from "./components/PartyResultActions";
 import TeamSummary from "./components/TeamSummary";
 import WinnerView from "./components/WinnerView";
 
 export default function EndClient() {
-  const { winnerIds, teams } = useAppSelector((s) => s.game);
+  const game = useAppSelector((s) => s.game);
+  const { winnerIds, teams } = game;
+  const places = placesOf(game);
+  const tied = battleTeams(game);
 
   const winningTeams = teams.filter((t) => winnerIds.includes(t.id));
 
@@ -19,11 +26,15 @@ export default function EndClient() {
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 fit:grid fit:min-h-0 fit:max-w-none fit:flex-1 fit:grid-cols-[minmax(20rem,0.7fr)_minmax(0,1.3fr)] fit:grid-rows-[minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4 fit:min-h-0 fit:overflow-y-auto fit:px-1 fit:pb-3">
           {winningTeams.length === 0 && <NoSongsView />}
-          {winningTeams.length > 0 && <WinnerView winners={winningTeams} teams={teams} />}
+          {/* No winner to announce (the songs ran out): the standings still get their podium. */}
+          {winningTeams.length === 0 && !tied.length && teams.length > 1 && <Podium teams={teams} places={places} />}
+          {tied.length > 0 ? <BattleView teams={tied} place={places[tied[0].id]} />
+            : winningTeams.length > 0 && <WinnerView winners={winningTeams} teams={teams} places={places} />}
           <ResultSaveNotice />
-          <PartyResultActions />
+          <PartyStatsButton />
+          {!tied.length && <PartyResultActions />}
         </div>
-        <TeamSummary teams={teams} winnerIds={winnerIds} />
+        <TeamSummary teams={teams} places={places} />
       </div>
     </AppShell>
   );

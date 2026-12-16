@@ -1,11 +1,16 @@
 import type { Song } from "./store/gameSlice";
 import { playlistMax } from "./playerTypes";
 import { msg } from "@/lib/i18n/core";
+import { spotifyTrackId } from "./spotifyLinks";
 
 export interface ImportRow {
   artist: string;
   title: string;
   year: string;
+  /** The Spotify track the row came from: the surest way to find it in the catalog. */
+  spotifyId?: string;
+  /** The year is only a hint (the album's year, not the recording's), so it must not rule out a single match. */
+  approx?: boolean;
 }
 
 export interface ImportMatch {
@@ -31,8 +36,11 @@ export function hasAudio(song: Song) {
 export function reviewImport(rows: ImportRow[], catalog: Song[], selections: Record<number, string>): ImportMatch[] {
   const index = new Map<string, Song[]>();
   const songsById = new Map(catalog.map((song) => [song.id, song]));
+  const bySpotify = new Map<string, Song>();
   const seen = new Set<string>();
   for (const song of catalog) {
+    const id = spotifyTrackId(song.spotifyId);
+    if (id && !bySpotify.has(id)) bySpotify.set(id, song);
     const name = key(song.artist, song.title);
     const group = index.get(name);
     if (group) group.push(song);
@@ -40,11 +48,13 @@ export function reviewImport(rows: ImportRow[], catalog: Song[], selections: Rec
   }
 
   return rows.map((row, rowIndex) => {
-    const candidates = index.get(key(row.artist, row.title)) ?? [];
+    const exact = row.spotifyId ? bySpotify.get(row.spotifyId) : undefined;
+    const candidates = exact ? [exact] : index.get(key(row.artist, row.title)) ?? [];
     const chosen = songsById.get(selections[rowIndex]);
     const year = Number(row.year);
     const matchingYear = candidates.filter((song) => song.year === year);
-    const song = chosen ?? (matchingYear.length === 1 ? matchingYear[0] : undefined);
+    const song = chosen ?? exact ?? (matchingYear.length === 1 ? matchingYear[0]
+      : row.approx && candidates.length === 1 ? candidates[0] : undefined);
     if (!song) {
       if (!candidates.length) return { row, candidates, issue: "unmatched" };
       if (!year && candidates.length === 1) return { row, candidates, issue: "missing-year" };
@@ -75,11 +85,13 @@ export async function readSongImport(file: File): Promise<ImportRow[]> {
   const artist = columns.findIndex((name) => ["artist", "eloado"].includes(name));
   const title = columns.findIndex((name) => ["title", "cim"].includes(name));
   const year = columns.findIndex((name) => ["year", "ev", "evszam"].includes(name));
+  const link = columns.findIndex((name) => name.startsWith("spotify") || ["link", "url", "uri"].includes(name));
   if (artist === -1 || title === -1) throw new Error(msg("A táblázat első sorában szerepeljen az előadó és a cím oszlopneve."));
   if (rows.length > playlistMax) throw new Error(msg("Egyszerre legfeljebb 5000 dal importálható."));
   return rows.map((row) => ({
     artist: String(row[artist] ?? "").trim(),
     title: String(row[title] ?? "").trim(),
     year: String(row[year] ?? "").trim(),
+    ...(link === -1 ? {} : { spotifyId: spotifyTrackId(String(row[link] ?? "")) ?? undefined }),
   }));
 }

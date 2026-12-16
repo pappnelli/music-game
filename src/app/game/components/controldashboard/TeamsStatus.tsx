@@ -4,14 +4,16 @@ import { spring } from "@/components/ui/motion";
 import * as m from "motion/react-m";
 import { Card } from "@/components/ui/card";
 import { Team, TokenPlacement } from "@/lib/store/gameSlice";
+import { useAppSelector } from "@/lib/store/hooks";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 import { Active } from "@dnd-kit/core";
-import { ChevronDown, ChevronUp, Coins, DiscAlbum, Mic2, Users } from "lucide-react";
+import { ChevronDown, ChevronUp, Coins, DiscAlbum, Medal, Mic2, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SelectedCard, SelectedToken } from "../../GameClient";
 import Token from "../Token";
 import { useT } from "@/lib/i18n/client";
+import { activeMember } from "@/lib/partyStats";
 
 interface TeamsStatusProps {
   teams: Team[];
@@ -39,6 +41,7 @@ export default function TeamsStatus({
   onCardClick,
 }: TeamsStatusProps) {
   const tx = useT();
+  const reached = useAppSelector(state => state.game.reached);
   // Phones and upright tablets: the teams are a strip that pulls up into the whole list.
   const [open, setOpen] = useState(false);
   const pulledFrom = useRef<number | null>(null);
@@ -68,7 +71,7 @@ export default function TeamsStatus({
           pulledFrom.current = null;
           if (Math.abs(pulled) > 24) { event.preventDefault(); setOpen(pulled < 0); }
         }}
-        className="flex min-h-8 shrink-0 touch-none flex-col items-center justify-center gap-1 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 tablet-land:hidden fit:hidden"
+        className="flex min-h-8 shrink-0 touch-none flex-col items-center justify-center gap-1 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:hidden tablet-land:hidden fit:hidden"
       >
         <span aria-hidden className="h-1.5 w-12 rounded-full bg-primary/40" />
         <span className="flex items-center gap-1 text-xs font-black tracking-wide uppercase">
@@ -76,7 +79,7 @@ export default function TeamsStatus({
           <ChevronUp className={cn("size-3.5 transition-transform", open && "rotate-180")} aria-hidden />
         </span>
       </button>
-      <h2 className="hidden shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase fit:flex">
+      <h2 className="hidden shrink-0 items-center gap-2 px-1 text-xs font-black tracking-wide text-foreground uppercase max-sm:flex fit:flex">
         <Users className="size-4 text-primary" />
         {tx("Csapatok")}
       </h2>
@@ -86,6 +89,8 @@ export default function TeamsStatus({
         className={cn(
           "flex min-w-0 gap-2 pb-1.5 pr-0.5",
           open ? "max-h-[27dvh] flex-col overflow-y-auto" : "flex-row items-start overflow-x-auto",
+          // A phone shows them two to a row and scrolls the page, never sideways.
+          "max-sm:grid max-sm:max-h-none max-sm:grid-cols-2 max-sm:items-start max-sm:overflow-visible",
           "tablet-land:max-h-none tablet-land:flex-row tablet-land:items-start tablet-land:overflow-x-auto tablet-land:overflow-y-hidden",
           "fit:min-h-0 fit:flex-1 fit:flex-col fit:items-stretch fit:gap-2.5 fit:overflow-x-hidden fit:overflow-y-auto",
         )}
@@ -96,7 +101,8 @@ export default function TeamsStatus({
           const hasToken = team.tokens > 0;
           const usedToken = usedTokens.some((t) => t.teamId === team.id);
           const draggingToken = active?.data.current?.teamId === team.id;
-          const canUseToken = !isActive && hasToken && !usedToken && cardPosition !== null && !showSolution && !draggingToken;
+          const done = reached?.[team.id] !== undefined;
+          const canUseToken = !done && !isActive && hasToken && !usedToken && cardPosition !== null && !showSolution && !draggingToken;
 
           const actionSlotVisible = isActive ? !showSolution && guessingCardShows : canUseToken;
 
@@ -106,6 +112,7 @@ export default function TeamsStatus({
               team={team}
               wide={open}
               isActive={isActive}
+              done={done}
               actionSlotVisible={actionSlotVisible}
               isTokenSelected={selectedToken?.teamId === team.id}
               isCardSelected={!!selectedCard}
@@ -124,6 +131,8 @@ interface TeamStatusRowProps {
   /** The row takes the whole width (pulled-up list). */
   wide: boolean;
   isActive: boolean;
+  /** Already has the winning number of cards while the podium is still played for. */
+  done: boolean;
   actionSlotVisible: boolean;
   isTokenSelected: boolean;
   isCardSelected: boolean;
@@ -135,6 +144,7 @@ function TeamStatusRow({
   team,
   wide,
   isActive,
+  done,
   actionSlotVisible,
   isTokenSelected,
   isCardSelected,
@@ -143,6 +153,7 @@ function TeamStatusRow({
 }: TeamStatusRowProps) {
   const tx = useT();
   const sortedCards = [...team.cards].sort((a, b) => a.year - b.year);
+  const member = useAppSelector(state => isActive ? activeMember(team, state.game.roundsByTeam?.[team.id] ?? 0) : undefined);
 
   // The active team's timeline is already the big drag-and-drop timeline up top, so only other
   // teams get a collapsible history strip here.
@@ -173,8 +184,10 @@ function TeamStatusRow({
       transition={spring}
       data-team-row={team.id}
       className={cn(
-        "flex min-w-0 shrink-0 flex-col gap-2 rounded-md border-2 p-2 fit:w-full fit:p-2.5",
+        "flex min-w-0 shrink-0 flex-col gap-2 rounded-md border-2 p-2 max-sm:w-auto fit:w-full fit:p-2.5",
         wide ? "w-full tablet-land:w-64" : "w-60 tablet-land:w-64",
+        // An opened timeline needs the whole row.
+        isExpanded && "max-sm:col-span-2",
         isActive
           ? "border-primary bg-primary/10 shadow-press-md shadow-primary-deep"
           : "border-border bg-card/60",
@@ -182,7 +195,7 @@ function TeamStatusRow({
     >
       <div className="flex min-w-0 items-center gap-2">
         {/* The disc is sized in pixels, so TV mode enlarges it by hand. */}
-        <span className="flex shrink-0 tv:[zoom:1.8]"><TeamDisc team={team} size={40} /></span>
+        <span className="flex shrink-0 max-sm:hidden tv:[zoom:1.8]"><TeamDisc team={team} size={40} /></span>
 
         <div className="flex min-w-0 flex-1 flex-col">
           {isActive && (
@@ -191,9 +204,16 @@ function TeamStatusRow({
               {tx("Aktív csapat")}
             </span>
           )}
+          {done && (
+            <span className="flex items-center gap-1 text-xs font-black tracking-wide text-secondary uppercase">
+              <Medal className="size-3" />
+              {tx("Célban")}
+            </span>
+          )}
           <span className={cn("truncate text-base", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
             {team.name}
           </span>
+          {member && <span className="text-xs font-bold text-foreground wrap-anywhere">{tx("Most: {0}", { "0": member })}</span>}
           <span className="flex items-center gap-2.5 text-xs font-bold text-muted-foreground">
             <span className="flex items-center gap-1 text-secondary">
               <Coins className="size-3" />

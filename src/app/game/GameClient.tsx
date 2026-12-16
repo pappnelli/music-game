@@ -2,17 +2,17 @@
 
 import { abortGame, moveCard, moveToken, placeCard, placeToken } from "@/lib/store/gameSlice";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/lib/store/hooks";
-import { teamResults } from "@/lib/gameResults";
-import { newId } from "@/lib/newId";
-import { recordResult } from "@/lib/resultRecorder";
-import { builtInDeck } from "@/lib/warmupDeck";
 import { useAppNavigate } from "@/lib/useAppNavigate";
+import { recordParty } from "@/lib/recordParty";
+import { battleTeams } from "@/lib/standings";
 import {
   Active,
   DndContext,
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
+  closestCenter,
+  type CollisionDetection,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -27,9 +27,11 @@ import { describePosition } from "@/lib/timelinePosition";
 import { cn } from "@/lib/utils";
 import { useWakeLock } from "@/lib/device";
 import RoundEffects from "./components/RoundEffects";
+import GameBuzzer from "./components/GameBuzzer";
 import AppShell from "@/components/shell/AppShell";
 import { useFullscreenTool, useTvModeTool } from "@/components/shell/headerTools";
 import { LogOut, Settings } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import ActionsPanel from "./components/controldashboard/ActionsPanel";
 import RoundSolutionMedia from "./components/controldashboard/RoundSolutionMedia";
 import TeamsStatus from "./components/controldashboard/TeamsStatus";
@@ -39,6 +41,31 @@ import ShortcutsDialog from "./components/ShortcutsDialog";
 import { useGameShortcuts } from "./components/useGameShortcuts";
 import { TokenGhost } from "./components/Token";
 import { useT } from "@/lib/i18n/client";
+
+/** The place nearest to a point. The places sit between the cards, so the answer changes exactly
+ * at the middle of each card; they need no visible or wide target of their own. */
+function nearestSlot(x: number, y: number): number | null {
+  let best: number | null = null;
+  let bestDistance = Infinity;
+  for (const slot of document.querySelectorAll<HTMLElement>("[data-board-timeline] [data-slot-index]")) {
+    const box = slot.getBoundingClientRect();
+    const distance = Math.hypot(x - (box.left + box.width / 2), y - (box.top + box.height / 2));
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = Number(slot.dataset.slotIndex);
+    }
+  }
+  return best;
+}
+
+const slotUnderPointer: CollisionDetection = (args) => {
+  const pointer = args.pointerCoordinates;
+  if (!pointer) return closestCenter(args); // keyboard dragging
+  const box = document.querySelector("[data-board-timeline]")?.getBoundingClientRect();
+  if (!box || pointer.x < box.left - 16 || pointer.x > box.right + 16 || pointer.y < box.top - 16 || pointer.y > box.bottom + 16) return [];
+  const index = nearestSlot(pointer.x, pointer.y);
+  return index === null ? [] : [{ id: `slot-${index}` }];
+};
 
 /** A team's steal token "armed" for click-to-place, as an alternative to dragging it.
  * `fromPosition` is set when picking an already-placed token back up to move it. */
@@ -61,7 +88,7 @@ export default function GameClient() {
   const navigate = useAppNavigate();
   const dispatch = useAppDispatch();
 
-  const { teams, status, currentTeamId, musicMode, tokens, cardPosition, showSolution, currentSong, launch, roundWinnerId } = useAppSelector((s) => s.game);
+  const { teams, status, currentTeamId, musicMode, tokens, cardPosition, showSolution, currentSong, roundWinnerId } = useAppSelector((s) => s.game);
   const isPlaybackActive = searchParams.get("playback") === "active";
   // A party runs on a shared TV/laptop: keep the screen from dimming between rounds.
   useWakeLock(status === "playing");
@@ -84,11 +111,8 @@ export default function GameClient() {
     previousStatus.current = status;
     if (!finishedNow) return;
     const game = store.getState().game;
-    void recordResult({
-      kind: "party", id: game.launch?.id ?? game.resultId ?? newId(),
-      deck: game.launch?.deck ?? builtInDeck(game.deckIds),
-      teams: teamResults(game),
-    });
+    // With a play-off pending the winner is not known yet; the end screen records it.
+    if (!battleTeams(game).length) recordParty(game);
   }, [status, store]);
 
   useEffect(() => {
@@ -304,6 +328,7 @@ export default function GameClient() {
     <>
       <DndContext
         sensors={sensors}
+        collisionDetection={slotUnderPointer}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         // Horizontal auto-scroll threshold at 0 disables it: dragging near the left/right edge must
@@ -317,16 +342,41 @@ export default function GameClient() {
           width="full"
           title="Music Game"
           help="party"
+          // Outside the tools, so a phone shows it in the header instead of folding it into the menu.
+          actions={
+            <IconButton label={tx("Játékbeállítások")} side="bottom" className="size-10 shrink-0" aria-haspopup="dialog" onClick={() => setIsSettingsOpen(true)}>
+              <Settings className="size-5" aria-hidden />
+            </IconButton>
+          }
           tools={[
-            launch ? null : { id: "settings", icon: Settings, label: tx("Játékbeállítások"), opensDialog: true, onSelect: () => setIsSettingsOpen(true) },
             tvTool,
             fullscreenTool,
             { id: "abort", icon: LogOut, label: tx("Játék befejezése"), opensDialog: true, destructive: true, onSelect: () => setIsAbortOpen(true) },
           ]}
           mainClassName="gap-3 py-3 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))] sm:py-4 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:pl-[max(1rem,env(safe-area-inset-left))] tall:overflow-y-auto fit:overflow-hidden"
         >
-            <div className="relative shrink-0">
-              <div className="rounded-lg border-2 border-primary/25 bg-card/60 shadow-press-md">
+            {/* Edge to edge: the strip takes back the page's side padding. */}
+            <div className="relative -mr-[max(0.75rem,env(safe-area-inset-right))] -ml-[max(0.75rem,env(safe-area-inset-left))] shrink-0 sm:-mr-[max(1rem,env(safe-area-inset-right))] sm:-ml-[max(1rem,env(safe-area-inset-left))]">
+              {/* With a piece picked up by a tap, a tap anywhere on the strip goes to the nearest place. */}
+              <div
+                data-board-timeline=""
+                data-token-ui={selectedToken || selectedCard ? "" : undefined}
+                onPointerMove={(event) => {
+                  if ((selectedToken || selectedCard) && event.pointerType === "mouse") setHoveredSlotIndex(nearestSlot(event.clientX, event.clientY));
+                }}
+                onPointerLeave={() => setHoveredSlotIndex(null)}
+                onClickCapture={(event) => {
+                  if (!selectedToken && !selectedCard) return;
+                  const target = event.target as HTMLElement;
+                  if (event.detail === 0 || target.closest("[aria-pressed]")) return;
+                  const index = nearestSlot(event.clientX, event.clientY);
+                  if (index === null) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  handleSlotClick(index);
+                }}
+                className="border-y-2 border-primary/25 bg-card/60 shadow-press-md"
+              >
                 <GameplayTimeline
                   teamId={currentTeamId}
                   active={active}
@@ -347,10 +397,12 @@ export default function GameClient() {
               )}
             </div>
 
+            <GameBuzzer />
+
             {/* Phones: answer, teams, actions from top to bottom. A sideways tablet puts the teams
                 above two columns; from a laptop up it is three columns side by side. */}
-            <div className="flex min-h-0 flex-1 flex-col gap-3 tablet-land:grid tablet-land:grid-cols-[minmax(0,1.2fr)_minmax(15rem,1fr)] tablet-land:grid-rows-[auto_minmax(0,1fr)] fit:grid-cols-[minmax(0,1fr)_minmax(18rem,1.15fr)_minmax(15rem,0.75fr)] fit:grid-rows-[minmax(0,1fr)] fit:pb-1.5">
-              <div className="order-2 min-h-0 min-w-0 shrink-0 tablet-land:order-1 tablet-land:col-span-2 fit:col-span-1">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 max-sm:flex-none tablet-land:grid tablet-land:grid-cols-[minmax(0,1.2fr)_minmax(15rem,1fr)] tablet-land:grid-rows-[auto_minmax(0,1fr)] fit:grid-cols-[minmax(0,1fr)_minmax(18rem,1.15fr)_minmax(15rem,0.75fr)] fit:grid-rows-[minmax(0,1fr)] fit:pb-1.5">
+              <div className={cn("order-2 min-h-0 min-w-0 shrink-0 tablet-land:order-1 tablet-land:col-span-2 fit:col-span-1", !showSolution && "max-sm:order-1")}>
                 <TeamsStatus
                   teams={reorderedTeams}
                   currentTeamId={currentTeamId}
@@ -366,7 +418,7 @@ export default function GameClient() {
               </div>
 
               <div key={showSolution ? `answer-${currentSong?.id}` : "question"}
-                className={cn("order-1 flex min-h-80 min-w-0 flex-1 flex-col rounded-lg tall:min-h-32 tablet-land:order-2 tablet-land:min-h-64 tablet-land:tall:min-h-44", showSolution && !roundWinnerId && "fx-shake fx-flash-bad")}>
+                className={cn("order-1 flex min-h-80 min-w-0 flex-1 flex-col rounded-lg max-sm:min-h-0! max-sm:flex-none tall:min-h-32 tablet-land:order-2 tablet-land:min-h-64 tablet-land:tall:min-h-44", !showSolution && "max-sm:order-2", showSolution && !roundWinnerId && "fx-shake fx-flash-bad")}>
                 <RoundSolutionMedia
                   showSolution={showSolution}
                   currentSong={currentSong}

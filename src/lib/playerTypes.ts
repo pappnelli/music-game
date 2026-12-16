@@ -34,10 +34,19 @@ export const deckSchema = z.object({
 });
 export const presetSchema = z.object({
   teams: z.array(z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(120),
+    members: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
     color: z.string().regex(/^var\(--team-(red|blue|green|yellow|purple|orange|pink|cyan|lime|white)\)$/) })).max(50),
   genre: tags, yearStart: z.number().int(), yearEnd: z.number().int(),
   songsPerYear: z.number().int().positive().nullable(), startingTokens: z.number().int().nonnegative(),
   winCondition: z.number().int().min(2), finalRoundRule: z.enum(["instant", "complete"]),
+  tieBreak: z.enum(["values", "battle"]).optional(),
+  podium: z.boolean().optional(),
+  rank: z.object({ by: z.enum(["all", "year", "genre"]), from: z.number().int().min(1).max(999), to: z.number().int().min(1).max(999),
+    short: z.enum(["partial", "skip"]) }).refine(rule => rule.from <= rule.to).nullable().optional(),
+  songsPerArtist: z.number().int().positive().nullable().optional(),
+  songsPerAlbum: z.number().int().positive().nullable().optional(),
+  popularity: z.object({ min: z.number().int().min(0).max(100), max: z.number().int().min(0).max(100) })
+    .refine(range => range.min <= range.max).nullable().optional(),
   musicMode: z.enum(["qr", "spotify"]), deck: z.string().max(100).default("catalog"),
 });
 export type PlayerProfile = z.infer<typeof profileSchema>;
@@ -45,9 +54,9 @@ export type PartyPreset = z.infer<typeof presetSchema>;
 export type DeckContent = z.infer<typeof deckSchema>;
 export interface ShelfDeck {
   id: string; name: string; owner: boolean; ownerId: string; creator: string; friendsShared: boolean;
-  shelf: "own" | "friends" | "saved";
+  shelf: "own" | "shared" | "friends" | "saved";
 }
-export const shelfLabels = { own: msg("Saját"), friends: msg("Barátoktól"), saved: msg("Mentettek") } as const;
+export const shelfLabels = { own: msg("Saját"), shared: msg("Velem megosztva"), friends: msg("Barátoktól"), saved: msg("Mentettek") } as const;
 export interface PlayerHome {
   profile: (PlayerProfile & { handle: string; email: string; hasPassword: boolean }) | null;
   admin?: boolean;
@@ -57,6 +66,8 @@ export interface PlayerHome {
 export interface DeckView {
   id: string; name: string; description: string; label: PlayerProfile["avatar"]; version: number;
   creator: string; owner: boolean; shared: boolean; friendsShared: boolean; copyable: boolean; songs: import("./store/gameSlice").Song[];
+  /** May save new versions (the owner and co-editors) / may take a copy of their own. */
+  editable: boolean; canCopy: boolean;
   entries?: DeckContent["entries"];
 }
 export interface PrivateLaunch { id: string; deck: string; version: number }

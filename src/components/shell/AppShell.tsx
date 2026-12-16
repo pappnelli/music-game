@@ -8,7 +8,6 @@ import { useTheme } from "next-themes";
 import AppBackground from "@/components/AppBackground";
 import Disc from "@/components/Disc";
 import ThemeToggle from "@/components/ThemeToggle";
-import LanguageToggle from "@/components/LanguageToggle";
 import HelpDialog from "@/components/help/HelpDialog";
 import { helpModes, type HelpMode } from "@/components/help/helpModes";
 import PageHeader from "@/components/layout/page-header";
@@ -19,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 import { useNavFlags } from "./NavFlagsProvider";
 import { ToolButtons, ToolMenu, type HeaderTool } from "./headerTools";
-import { AccountMenu, appLinks, navItems, SideNav, TabBar } from "./Navigation";
+import { LoginButton, navItems, SideNav, TabBar } from "./Navigation";
 
 const FocusContext = createContext<(on: boolean) => void>(() => {});
 
@@ -110,16 +109,14 @@ export default function AppShell({
   const mark = <Disc size={26} spin spinDuration="6s" shadow="0 2px 0 0 color-mix(in oklch, var(--primary), black 30%)" />;
   // The side bar carries the logo itself, so the header drops it there.
   const logoClass = cn("shrink-0 rounded-full p-1", showNav && "nav-side:hidden");
-  const emptyOnWide = showNav && !title && !back && !actions && headerTools.length === 0;
 
   return (
     <FocusContext.Provider value={setFocus}>
       <div className={cn("relative flex min-h-dvh", fill === "board" ? "tall:h-dvh tall:overflow-hidden" : fill && "fit:h-dvh fit:overflow-hidden")}>
         <AppBackground />
-        {showNav && <SideNav items={items} pathname={pathname} notes={notes} flags={flags} />}
+        {showNav && <SideNav items={items} pathname={pathname} notes={notes} />}
         <div className={cn("relative flex min-w-0 flex-1 flex-col", showNav && "pb-[calc(4rem+env(safe-area-inset-bottom))] nav-side:pb-0")}>
           <PageHeader
-            className={cn(emptyOnWide && "nav-wide:hidden")}
             innerClassName={showNav ? widths[width] : "max-w-none"}
             heading={title ? "h1" : "span"}
             title={title ?? "Music Game"}
@@ -137,11 +134,16 @@ export default function AppShell({
               {actions}
               {headerTools.length > 0 && <ToolButtons tools={headerTools} className={cn(fold && "max-sm:hidden")} />}
               {fold && <ToolMenu tools={menuTools} className="sm:hidden" />}
-              <div className={cn("flex items-center gap-2", fold && "max-sm:hidden", showNav && "nav-wide:hidden")}>
-                {!focus && <LanguageToggle />}
-                <ThemeToggle />
-                {!focus && <AccountMenu flags={flags} notes={notes} />}
-              </div>
+              {/* Game screens have no navigation, so the theme switch stays at hand there. */}
+              {focus ? <ThemeToggle className={cn(fold && "max-sm:hidden")} /> : <>
+                {/* Help is always the "?" at the top; screens with a mode of their own open it in place. */}
+                {!help && pathname !== "/sugo" && (
+                  <IconButton asChild label={tx("Súgó")} side="bottom" className="size-10 shrink-0">
+                    <Link href="/sugo"><CircleHelp className="size-5" aria-hidden /></Link>
+                  </IconButton>
+                )}
+                <LoginButton flags={flags} notes={notes} />
+              </>}
             </>}
           />
           <main ref={mainRef} style={mainStyle}
@@ -159,18 +161,13 @@ export default function AppShell({
   );
 }
 
-/** Footer: credit plus the help, settings, legal and contact links, where no side bar carries them. */
+/** Footer: credit plus the legal and contact links. With a side bar they are in the settings only. */
 export function AppFooter({ links = legalLinks, className }: { links?: { href: string; label: string }[]; className?: string }) {
   const tx = useT();
   return (
     <footer className={cn("relative border-t-2 border-border bg-background/60 backdrop-blur-xl", className)}>
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-xs font-bold text-muted-foreground sm:px-6">
         <span className="flex items-center gap-2"><Disc size={16} /> Music Game by Nelli</span>
-        <nav aria-label={tx("Súgó és beállítások")}>
-          <ul className="flex flex-wrap gap-x-4">
-            {appLinks.map(link => <li key={link.href}><Link className="inline-flex min-h-10 items-center hover:text-foreground hover:underline" href={link.href}>{tx(link.label)}</Link></li>)}
-          </ul>
-        </nav>
         {links.length > 0 && (
           <nav aria-label={tx("Jogi és kapcsolati linkek")}>
             <ul className="flex flex-wrap gap-x-4">

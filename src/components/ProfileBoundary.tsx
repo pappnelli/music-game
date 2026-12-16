@@ -6,8 +6,8 @@ export default function ProfileBoundary() {
   useEffect(() => {
     function changed(e: StorageEvent) {
       if (e.key === profileChange) {
-        sessionStorage.removeItem(privateKey("party"));
-        sessionStorage.removeItem(privateKey("solo"));
+        localStorage.removeItem(privateKey("party"));
+        localStorage.removeItem(privateKey("solo"));
         location.reload();
       }
     }

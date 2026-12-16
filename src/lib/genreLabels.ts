@@ -20,6 +20,7 @@ export const GENRE_LABELS: Record<string, string> = {
   "r&b": "R&B",
   rock: "Rock",
   b: "B",
+  community: "Community",
 
   "hun-alt": "Alt",
   "hun-folk": "Folk",
@@ -32,6 +33,8 @@ export const GENRE_LABELS: Record<string, string> = {
 
 const HUN_PREFIX = "hun-";
 const OTHER_GENRE_KEY = "b";
+/** The genre of songs players added from a Spotify link: it is what makes them part of the public catalog. */
+export const communityGenre = "community";
 
 function normalizeGenre(genre: string): string {
   return genre.trim().toLowerCase();

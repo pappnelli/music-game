@@ -6,7 +6,7 @@ import { Team } from "@/lib/store/setupSlice";
 import { closestCenter, DndContext, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Pencil, Trash2, Users } from "lucide-react";
+import { GripVertical, Pencil, Trash2, UserPlus, Users } from "lucide-react";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 import EditTeamDialog from "./EditTeamDialog";
@@ -107,12 +107,18 @@ function SortableTeamItem({ team, index, onEditTeam, onRemoveTeam }: SortableTea
 
       <TeamDisc team={team} size={36} />
 
-      <span title={team.name} className={cn("ml-1 line-clamp-2 min-w-24 flex-1 text-sm leading-tight wrap-anywhere", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
-        {team.name}
+      <span className="ml-1 flex min-w-24 flex-1 flex-col">
+        <span title={team.name} className={cn("line-clamp-2 text-sm leading-tight wrap-anywhere", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>
+          {team.name}
+        </span>
+        {!!team.members?.length && <span className="line-clamp-2 text-xs font-semibold text-muted-foreground wrap-anywhere">{team.members.join(", ")}</span>}
       </span>
 
       {/* The actions wrap under the name together when the column is too narrow for both. */}
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
+      <IconButton size="icon-sm" onClick={onEditTeam} label={tx("{0} tagjai", { "0": team.name })}>
+        <UserPlus size={15} />
+      </IconButton>
       <IconButton size="icon-sm" onClick={onEditTeam} label={tx("{0} szerkesztése", { "0": team.name })}>
         <Pencil size={15} />
       </IconButton>

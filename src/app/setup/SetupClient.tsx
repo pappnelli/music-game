@@ -9,12 +9,13 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { genreLabel } from "@/lib/genreLabels";
 import { Select } from "@/components/ui/select";
-import { loadCatalog } from "@/lib/songLoader";
+import { loadCatalog, loadSpotifyLists } from "@/lib/songLoader";
+import { pickSongs, withinPopularity } from "@/lib/deckFilters";
 import { playerApi, playerHome, messageOf, privateKey } from "@/lib/playerClient";
 import type { PlayerHome, DeckView } from "@/lib/playerTypes";
 import { lastRoomKey, roomApi } from "@/lib/roomClient";
 import { loadSavedGame, type GameState } from "@/lib/store/gameSlice";
-import { capSongsPerYear, clearAbortedStatus, type Song, type Team as GameTeam, shuffleSongs, songMatchesFilters, startGame } from "@/lib/store/gameSlice";
+import { clearAbortedStatus, type Song, type Team as GameTeam, shuffleSongs, startGame } from "@/lib/store/gameSlice";
 import { useAppDispatch, useAppSelector } from "@/lib/store/hooks";
 import {
   addTeam,
@@ -26,8 +27,15 @@ import {
   setFinalRoundRule,
   setGenre,
   setMusicMode,
+  setPodium,
+  setRank,
   setSongsPerYear,
+  setSongsPerArtist,
+  setSongsPerAlbum,
+  setPopularity,
+  setSpotifyLists,
   setStartingTokens,
+  setTieBreak,
   setWinCondition,
   setYearEnd,
   setYearStart,
@@ -37,7 +45,8 @@ import { getUniqueTeamColor } from "@/lib/teamColors";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { Disc3, Hourglass, ListMusic, Sliders, Users, Zap } from "lucide-react";
-import { signIn, useSession } from "next-auth/react";
+import { signIn } from "next-auth/react";
+import { useSpotifyConnection } from "@/lib/spotifyConnection";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { warmupDeck } from "@/lib/warmupDeck";
 import BackButton from "./components/BackButton";
@@ -47,12 +56,20 @@ import MusicModeSelector from "./components/MusicModeSelector";
 import SavedPresets from "./components/SavedPresets";
 import SettingsPanel from "./components/SettingsPanel";
 import NewTeamInput from "./components/NewTeamInput";
+import PodiumSelector from "./components/PodiumSelector";
+import RankSelector from "./components/RankSelector";
 import SongsPerYearSelector from "./components/SongsPerYearSelector";
 import StartGameButton from "./components/StartGameButton";
 import StartTokenSelector from "./components/StartTokenSelector";
 import TeamList from "./components/TeamList";
+import TieBreakSelector from "./components/TieBreakSelector";
 import WinnerCardsSelector from "./components/WinnerCardsSelector";
+import PopularitySelector from "./components/PopularitySelector";
+import SongLimitsSelector from "./components/SongLimitsSelector";
+import SpotifyListsPicker from "./components/SpotifyListsPicker";
 import YearRangeSelector from "./components/YearRangeSelector";
+import FingerTeamPicker from "./components/FingerTeamPicker";
+import PartyStatsButton from "@/components/stats/PartyStatsButton";
 import { useT } from "@/lib/i18n/client";
 
 function subscribeLastRoom(change: () => void) {
@@ -72,14 +89,16 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
   const lastRoom = useSyncExternalStore(subscribeLastRoom,
     () => roomMode ? localStorage.getItem(lastRoomKey) : null, () => null);
   const [retry, setRetry] = useState(0);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<false | string>(false);
   const shelfChoices = useShelfOptions(home?.decks ?? []);
 
-  const { status } = useSession();
-  const isSpotifyLoggedIn = status === "authenticated";
+  // Connected through the profile's stored link, or this browser's sign-in (unless its token can no longer be refreshed).
+  const { connected: isSpotifyLoggedIn } = useSpotifyConnection();
 
   const setup = useAppSelector(s => s.setup);
-  const { deck = "catalog", genre, genres, yearStart, yearEnd, minAvailableYear, maxAvailableYear, songsPerYear, startingTokens, winCondition, teams, musicMode, finalRoundRule } = setup;
+  const { deck = "catalog", genre, genres, yearStart, yearEnd, minAvailableYear, maxAvailableYear, songsPerYear, startingTokens, winCondition, teams, musicMode, finalRoundRule, tieBreak = "values", podium = false, rank = null, songsPerArtist = null, songsPerAlbum = null, popularity = null, spotifyLists } = setup;
+  const listIds = deck === "spotify" ? (spotifyLists ?? []).map(list => list.id).join(",") : "";
+  const sourceKey = deck === "spotify" ? deck + ":" + listIds : deck;
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("pakli");
     if (id) dispatch(setDeck(id));
@@ -87,12 +106,13 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
   }, [dispatch]);
 
   const gameStatus = useAppSelector((s) => s.game.status);
-  const catalog = catalogResult?.deck === deck ? catalogResult.songs : undefined;
-  const filteredSongs = useMemo(
-    () => (catalog ?? []).filter((song) => songMatchesFilters(song, { selectedGenres: genre, yearStart, yearEnd })),
-    [catalog, genre, yearStart, yearEnd],
+  const catalog = catalogResult?.deck === sourceKey ? catalogResult.songs : undefined;
+  const songCount = useMemo(
+    () => pickSongs(catalog ?? [], { selectedGenres: genre, yearStart, yearEnd, songsPerYear, rank, songsPerArtist, songsPerAlbum, popularity }).length,
+    [catalog, genre, yearStart, yearEnd, songsPerYear, rank, songsPerArtist, songsPerAlbum, popularity],
   );
-  const songCount = capSongsPerYear(filteredSongs, songsPerYear).length;
+  const rankable = useMemo(() => !!catalog?.some((song) => song.popularity !== undefined), [catalog]);
+  const ranking = rankable && rank;
 
   const trimmedTeamNames = teams.map((t) => t.name.trim().toLowerCase());
   const hasDuplicateTeamNames = new Set(trimmedTeamNames).size !== trimmedTeamNames.length;
@@ -100,7 +120,9 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
   const missingRequirements = [
     !roomMode && teams.length < 2 && tx("Adj hozzá legalább két csapatot"),
     !roomMode && hasDuplicateTeamNames && tx("A csapatnevek legyenek különbözők"),
-    !!catalog && genre.length === 0 && tx("Válassz legalább egy műfajt"),
+    roomMode && deck === "spotify" && tx("A buliszobához válassz másik lejátszási listát"),
+    deck === "spotify" && !listIds && tx("Válassz legalább egy Spotify-lejátszólistát"),
+    !!catalog && (deck !== "spotify" || !!listIds) && genre.length === 0 && tx("Válassz legalább egy műfajt"),
     (!yearStart || !yearEnd) && tx("Adj meg érvényes évkört"),
     !!yearStart && !!yearEnd && yearStart > yearEnd && tx("A kezdő év nem lehet későbbi a záró évnél"),
     !catalog && tx("Várd meg, amíg betölt a lista"),
@@ -120,6 +142,8 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
   const musicSummary = [
     genreSummary,
     `${yearStart}–${yearEnd}`,
+    ranking && tx("{0}–{1}. hely", { "0": ranking.from, "1": ranking.to }),
+    popularity && tx("Népszerűség: {0}–{1}", { "0": popularity.min, "1": popularity.max }),
     !roomMode && deck !== "warmup" && (musicMode === "spotify" ? "Spotify" : tx("QR-kód")),
     catalog && tx("{0} dal", { "0": songCount }),
   ].filter(Boolean).join(" · ");
@@ -130,19 +154,20 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
     let cancelled = false;
     async function loadDeck() {
       try {
-        const privateDeck = !["warmup", "catalog"].includes(deck)
+        const privateDeck = !["warmup", "catalog", "spotify"].includes(deck)
           ? await playerApi<DeckView>("decks", { action: "view", id: deck }) : undefined;
-        const songs = privateDeck?.songs ?? (deck === "warmup" ? warmupDeck : await loadCatalog());
+        const songs = privateDeck?.songs ?? (deck === "warmup" ? warmupDeck
+          : deck === "spotify" ? await loadSpotifyLists(listIds ? listIds.split(",") : []) : await loadCatalog());
         if (cancelled) return;
         dispatch(initFiltersFromCatalog(songs));
-        setCatalogResult({ deck, songs, version: privateDeck?.version });
-      } catch {
-        if (!cancelled) setLoadError(true);
+        setCatalogResult({ deck: sourceKey, songs, version: privateDeck?.version });
+      } catch (e) {
+        if (!cancelled) setLoadError(deck === "spotify" ? messageOf(e) : tx("Nem sikerült betölteni a daltárat."));
       }
     }
     void loadDeck();
     return () => { cancelled = true; };
-  }, [deck, dispatch, retry]);
+  }, [deck, listIds, sourceKey, dispatch, retry, tx]);
 
   useEffect(() => {
     if (!roomMode && gameStatus === "aborted") {
@@ -159,7 +184,7 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
     if (roomMode) {
       setStarting(true);
       try {
-        const room = await roomApi<{ id: string }>("", { rules: { ...setup, deck, musicMode: "qr" }, version: catalogResult?.version });
+        const room = await roomApi<{ id: string }>("", { rules: { ...setup, deck, musicMode: "qr", tieBreak }, version: catalogResult?.version });
         localStorage.setItem(lastRoomKey, room.id);
         navigate("/buliszoba/" + room.id);
       } catch (e) { setNotice(messageOf(e)); }
@@ -169,8 +194,8 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
     if (catalogResult?.version) {
       setStarting(true);
       try {
-        const game = await playerApi<GameState>("decks", { action: "start", id: deck, version: catalogResult.version, mode: "party", rules: setup });
-        sessionStorage.setItem(privateKey("party"), game.launch!.id);
+        const game = await playerApi<GameState>("decks", { action: "start", id: deck, version: catalogResult.version, mode: "party", rules: { ...setup, tieBreak } });
+        localStorage.setItem(privateKey("party"), game.launch!.id);
         dispatch(loadSavedGame(game));
         navigate("/game", tx("Indul a játék…"));
       } catch (e) { setNotice(messageOf(e)); }
@@ -180,14 +205,14 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
     setStarting(true);
     try {
       const freshCatalog = deck === "catalog" ? await loadCatalog() : catalog;
-      const freshSongs = capSongsPerYear(shuffleSongs(freshCatalog.filter(song =>
-        songMatchesFilters(song, { selectedGenres: genre, yearStart, yearEnd }))), songsPerYear);
+      const freshSongs = pickSongs(shuffleSongs(freshCatalog), { selectedGenres: genre, yearStart, yearEnd, songsPerYear, rank, songsPerArtist, songsPerAlbum, popularity });
       if (freshSongs.length < teams.length * 2) throw new Error(tx("A daltár változott. Bővítsd a szűrőket, vagy válassz másik listát."));
-      sessionStorage.removeItem(privateKey("party"));
+      localStorage.removeItem(privateKey("party"));
       const initializedTeams: GameTeam[] = teams.map((team) => ({
         id: team.id,
         name: team.name,
         color: team.color,
+        members: team.members,
         cards: [],
         tokens: startingTokens,
         timeline: [],
@@ -200,13 +225,19 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
           yearStart,
           yearEnd,
           songsPerYear,
+          songsPerArtist,
+          songsPerAlbum,
           songs: freshSongs,
-          catalog: freshCatalog,
+          // Changing the filters during the game must not bring back what the popularity range left out.
+          catalog: withinPopularity(freshCatalog, popularity),
           teams: initializedTeams,
           startingTokens: startingTokens,
           winCondition: winCondition,
           musicMode: musicMode,
           finalRoundRule,
+          tieBreak,
+          podium,
+          rank,
         }),
       );
 
@@ -259,6 +290,7 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
                     { value: "catalog", label: tx("Teljes katalógus") },
                     { value: "warmup", label: tx("Klasszikus mintalista") },
                   ] },
+                  ...(roomMode ? [] : [{ group: "Spotify", options: [{ value: "spotify", label: tx("Spotify-lejátszólistáim") }] }]),
                   ...shelfChoices,
                 ]} onValueChange={(next) => {
                   setLoadError(false);
@@ -266,9 +298,13 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
                   dispatch(setDeck(next));
                 }} />
               </Field>
+              {deck === "spotify" && <SpotifyListsPicker value={spotifyLists ?? []} onChange={(lists) => {
+                setLoadError(false);
+                dispatch(setSpotifyLists(lists));
+              }} />}
               {!catalog && (loadError ? (
                 <div role="alert" className="space-y-2 text-sm">
-                  <p>{tx("Nem sikerült betölteni a daltárat.")}</p>
+                  <p>{loadError}</p>
                   <Button variant="outline" onClick={() => { setLoadError(false); setRetry(retry + 1); }}>{tx("Újrapróbálás")}</Button>
                 </div>
               ) : <p role="status" className="flex items-center gap-2 text-sm"><Disc3 className="size-4 animate-spin motion-reduce:animate-none" />{" "}{tx("Lista betöltése…")}</p>)}
@@ -286,7 +322,11 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
                 onEndChange={(v) => dispatch(setYearEnd(v))}
               />
 
-              <SongsPerYearSelector value={songsPerYear} onChange={(v) => dispatch(setSongsPerYear(v))} />
+              {rankable && <RankSelector value={rank} onChange={(v) => dispatch(setRank(v))} />}
+              {(rankable || popularity) && <PopularitySelector value={popularity} onChange={(v) => dispatch(setPopularity(v))} />}
+              {!ranking && <SongsPerYearSelector value={songsPerYear} onChange={(v) => dispatch(setSongsPerYear(v))} />}
+              <SongLimitsSelector perArtist={songsPerArtist} perAlbum={songsPerAlbum}
+                onArtistChange={(v) => dispatch(setSongsPerArtist(v))} onAlbumChange={(v) => dispatch(setSongsPerAlbum(v))} />
 
               {!roomMode && deck !== "warmup" && <MusicModeSelector
                 value={musicMode}
@@ -329,6 +369,8 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
               <StartTokenSelector value={startingTokens} onChange={(v) => dispatch(setStartingTokens(v))} />
               <WinnerCardsSelector value={winCondition} onChange={(v) => dispatch(setWinCondition(v))} />
               <FinalRoundRuleSelector value={finalRoundRule} onChange={(v) => dispatch(setFinalRoundRule(v))} />
+              <PodiumSelector value={podium} onChange={(v) => dispatch(setPodium(v))} />
+              <TieBreakSelector value={tieBreak} onChange={(v) => dispatch(setTieBreak(v))} />
             </SettingsPanel>
           </div>
 
@@ -344,6 +386,10 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
 
               <div ref={teamListRef} style={teamListFadeStyle} className="min-h-0 flex-1 lg:overflow-y-auto">
                 <TeamList teams={teams} onRemoveTeam={handleRemoveTeam} reorderTeams={handleReorderTeams} />
+              </div>
+              <div className="flex shrink-0 flex-wrap justify-center gap-2 pb-1.5">
+                <FingerTeamPicker />
+                <PartyStatsButton dayOnly />
               </div>
             </>}
           </Card>

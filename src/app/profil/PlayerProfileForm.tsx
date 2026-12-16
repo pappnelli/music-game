@@ -15,14 +15,12 @@ import FieldError from "@/components/FieldError";
 import { handleMax, handleProblem, normalizeHandle } from "@/lib/handle";
 import { exportFileName, iconChoices, iconMax, profileSchema, type PlayerHome, type PlayerProfile } from "@/lib/playerTypes";
 import { refreshNotifications } from "@/lib/useNotifications";
-import MailSettingsCard from "./MailSettingsCard";
 import { HistoryList, HistoryStats, usePlayerHistory } from "./PlayerHistoryCard";
 import { fillColumns, scrollColumn } from "@/components/layout/split-view";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
-import PushSettingsCard from "./PushSettingsCard";
 import { exitAccount, PlayerAccountSettings, PlayerSignIn } from "./PlayerAccountForm";
 
 export default function PlayerProfileForm({ resetToken, invalidLink, googleFailed, google, mail }: { resetToken?: string; invalidLink?: boolean; googleFailed?: boolean; google?: boolean; mail?: boolean }) {
@@ -128,8 +126,6 @@ export default function PlayerProfileForm({ resetToken, invalidLink, googleFaile
     </Card>
     <HistoryStats {...history} />
   </>;
-  const notifications = <div className="grid items-start gap-(--page-gap) 2xl:grid-cols-2"><MailSettingsCard /><PushSettingsCard /></div>;
-
   const account = <div className="grid items-start gap-(--page-gap) 2xl:grid-cols-2">
     <Card className="gap-4 p-5">
       <h2 className="text-lg font-black">{tx("Profil adatai")}</h2>
@@ -179,7 +175,7 @@ export default function PlayerProfileForm({ resetToken, invalidLink, googleFaile
     </Card>
   </div>;
 
-  const current = wide ? (tab === "profile" ? "history" : tab) : (tab === "notifications" ? "account" : tab);
+  const current = wide && tab === "profile" ? "history" : tab;
   const panel = cn(scrollColumn, "flex flex-col gap-(--page-gap) fit:flex-1");
   return (
     <div className={cn(fillColumns, "grid-cols-[minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]")}>
@@ -188,13 +184,11 @@ export default function PlayerProfileForm({ resetToken, invalidLink, googleFaile
         <TabsList>
           {!wide && <TabsTrigger value="profile">{tx("Profil")}</TabsTrigger>}
           <TabsTrigger value="history">{tx("Előzmények")}</TabsTrigger>
-          {wide && <TabsTrigger value="notifications">{tx("Értesítések")}</TabsTrigger>}
           <TabsTrigger value="account">{tx("Fiók")}</TabsTrigger>
         </TabsList>
         {!wide && <TabsContent value="profile" className={panel}>{summary}</TabsContent>}
         <TabsContent value="history" className={panel}><HistoryList {...history} /></TabsContent>
-        {wide && <TabsContent value="notifications" className={panel}>{notifications}</TabsContent>}
-        <TabsContent value="account" className={panel}>{account}{!wide && notifications}</TabsContent>
+        <TabsContent value="account" className={panel}>{account}</TabsContent>
       </Tabs>
     </div>
   );

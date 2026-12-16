@@ -6,14 +6,16 @@ import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import VirtualList from "@/components/VirtualList";
-import { Replace, Trash2 } from "lucide-react";
+import { Check, Download, ListPlus, Music, Plus, Replace, Trash2 } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { CheckboxField } from "@/components/ui/checkbox";
 import { Input, Textarea } from "@/components/ui/input";
 import { parsePastedSongs, readSongImport, reviewImport, type ImportMatch, type ImportRow } from "@/lib/deckImport";
 import { loadSongs } from "@/lib/songLoader";
-import { playerApi, messageOf } from "@/lib/playerClient";
-import { deckSchema, playlistMax, type DeckView, type DeckContent } from "@/lib/playerTypes";
+import { downloadCsv, songsToCsv } from "@/lib/deckExport";
+import { splitSpotifyLines, spotifyTrackId } from "@/lib/spotifyLinks";
+import { playerApi, playerHome, messageOf } from "@/lib/playerClient";
+import { deckSchema, playlistMax, type DeckView, type DeckContent, type ShelfDeck } from "@/lib/playerTypes";
 import FieldError from "@/components/FieldError";
 import type { Song } from "@/lib/store/gameSlice";
 import { warmupDeck } from "@/lib/warmupDeck";
@@ -26,6 +28,29 @@ type Draft = { name: string; description: string; paste: string; rows: ImportRow
 const storageKey = "music-game:guest-deck-draft:v1";
 const emptyDraft: Draft = { name: "", description: "", paste: "", rows: [], selected: {} };
 const subscribe = () => () => {};
+
+/** A Spotify track the catalog does not know yet: the player checks its year, then it joins the public catalog. */
+function PublishSong({ row, onAdded }: { row: ImportRow; onAdded: (song: Song) => void }) {
+  const tx = useT();
+  const [year, setYear] = useState(row.year);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function add() {
+    setBusy(true);
+    setError("");
+    try {
+      const { song } = await playerApi<{ song: Song }>("decks/spotify", { action: "publish", link: row.spotifyId, year: Number(year) });
+      onAdded(song);
+    } catch (e) { setError(messageOf(e)); setBusy(false); }
+  }
+  return <div className="flex min-w-0 items-center gap-1" title={error || tx("A dal mindenkinek megjelenik a daltárban. Ellenőrizd az évszámot: a Spotify az album évét adja.")}>
+    <Input className="w-20 shrink-0" inputMode="numeric" maxLength={4} aria-label={tx("Megjelenési év")} aria-invalid={!!error}
+      value={year} onChange={event => setYear(event.target.value)} />
+    <Button variant="outline" className="min-w-0" disabled={busy || !/^\d{4}$/.test(year)} onClick={() => void add()}>
+      <span className="truncate">{error || tx("Hozzáadás a daltárhoz")}</span>
+    </Button>
+  </div>;
+}
 const statuses: Record<NonNullable<ImportMatch["issue"]>, string> = {
   "missing-year": msg("Hiányzó évszám"),
   "year-mismatch": msg("Eltérő évszám"),
@@ -63,6 +88,7 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
   const [ready, setReady] = useState(false);
   const [retry, setRetry] = useState(0);
   const [fileError, setFileError] = useState("");
+  const [exported, setExported] = useState("");
   const [reading, setReading] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [query, setQuery] = useState("");
@@ -70,6 +96,18 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
   const [pending, setPending] = useState<ImportRow[] | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [attempted, setAttempted] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
+  const [ownDecks, setOwnDecks] = useState<ShelfDeck[]>([]);
+  const [target, setTarget] = useState("");
+  const canAppend = signedIn && profiles && !saved;
+  useEffect(() => {
+    if (!canAppend) return;
+    let mounted = true;
+    void playerHome().then(home => {
+      if (mounted) setOwnDecks(home.decks.filter(deck => deck.shelf === "own" || deck.shelf === "shared"));
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, [canAppend]);
 
   useEffect(() => {
     let mounted = true;
@@ -104,8 +142,8 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
     pending && tx("Döntsd el az újraimportálást: csere vagy mégse."),
   ].filter(Boolean) as string[];
 
-  const results = search.length >= 2
-    ? catalog.filter((song) => `${song.artist} ${song.title}`.toLowerCase().includes(search)).slice(0, 12)
+  const results = search.length >= 2 || browsing
+    ? catalog.filter((song) => !search || `${song.artist} ${song.title}`.toLowerCase().includes(search))
     : [];
 
   function update(value: Draft) {
@@ -129,9 +167,27 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
     try {
       const content: DeckContent = { name: draft.name, description: draft.description, label: draft.label ?? "primary",
         entries: matches.flatMap(m => m.song && !m.issue ? [{ id: m.song.id, memory: draft.memories?.[m.song.id] ?? "" }] : []) };
+      // A song that came in by Spotify link is public for everyone, also when the database already had it hidden.
+      for (const { row, song, issue } of matches) {
+        if (issue || !row.spotifyId || !song || song.genres.length || !spotifyTrackId(song.spotifyId)) continue;
+        await playerApi("decks/spotify", { action: "publish", link: song.spotifyId, year: song.year }).catch(() => {});
+      }
       const result = await playerApi<{ id: string }>("decks", { action: saved ? "save" : "create", id: saved?.id, version: saved?.version, content });
       if (!saved) localStorage.removeItem(storageKey);
       location.assign("/paklik?id=" + result.id);
+    } catch (e) { setFileError(messageOf(e)); setSaving(false); }
+  }
+
+  /** Adds the playable songs of this draft (an imported export, for example) to the end of a saved list. */
+  async function appendToDeck() {
+    const songs = [...currentIds].filter(id => matches.some(match => match.song?.id === id && !match.issue));
+    if (!songs.length) { setFileError(tx("A listában legyen legalább egy játszható dal.")); return; }
+    setSaving(true);
+    setFileError("");
+    try {
+      await playerApi("decks", { action: "append", id: target, songs });
+      localStorage.removeItem(storageKey);
+      location.assign("/paklik?id=" + target);
     } catch (e) { setFileError(messageOf(e)); setSaving(false); }
   }
 
@@ -146,6 +202,45 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
       return;
     }
     update({ ...draft, rows, selected: {} });
+  }
+
+  /** Pasted text may hold Spotify links (playlist, album, track): those are read through Spotify, the other lines as typed. */
+  async function previewPasted() {
+    const { refs, rest } = splitSpotifyLines(draft.paste);
+    const typed = parsePastedSongs(rest);
+    if (!refs.length) { preview(typed); return; }
+    setReading(true);
+    setFileError("");
+    try {
+      const { rows } = await playerApi<{ rows: ImportRow[] }>("player/spotify", { action: "import",
+        links: refs.map(ref => `https://open.spotify.com/${ref.kind}/${ref.id}`) });
+      preview([...rows, ...typed].slice(0, playlistMax));
+    } catch (e) {
+      setFileError(messageOf(e));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  function exportCsv() {
+    downloadCsv(draft.name, songsToCsv(matches.flatMap(({ song, issue }) => song && issue !== "duplicate" ? [song] : [])));
+  }
+
+  /** Saves the matched songs as a private playlist in the player's Spotify account. */
+  async function exportToSpotify() {
+    const ids = matches.flatMap(({ song, issue }) => song && issue !== "duplicate" ? [spotifyTrackId(song.spotifyId) ?? []].flat() : []);
+    if (!ids.length) { setFileError(tx("Egyik dalhoz sincs Spotify-azonosító, ezért nincs mit exportálni.")); return; }
+    setReading(true);
+    setFileError("");
+    setExported("");
+    try {
+      const { url, count } = await playerApi<{ url: string; count: number }>("player/spotify", { action: "export", name: draft.name.trim() || "Music Game", ids });
+      setExported(tx("Kész: {0} dal került a Spotify-lejátszólistába.", { "0": count }) + " " + url);
+    } catch (e) {
+      setFileError(messageOf(e));
+    } finally {
+      setReading(false);
+    }
   }
 
   function selectSong(song: Song) {
@@ -197,8 +292,9 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
             placeholder={tx("Előadó – Cím – Év")}
             value={draft.paste} onChange={(event) => update({ ...draft, paste: event.target.value })} />
         </Field>
+        <p className="t-caption">{tx("Soronként egy dal, vagy Spotify-link: lejátszólista, album vagy dal. A CSV első sorában artist, title, year (és opcionálisan spotify) oszlop legyen.")}</p>
         <div className="flex flex-wrap items-end gap-3">
-          <Button disabled={reading} onClick={() => preview(parsePastedSongs(draft.paste))}>{tx("Lista ellenőrzése")}</Button>
+          <Button disabled={reading} onClick={() => void previewPasted()}>{tx("Lista ellenőrzése")}</Button>
           <label className="grid min-w-0 gap-1 text-sm font-bold">{tx("CSV vagy XLSX")}
             <Input type="file" accept=".csv,.xlsx" disabled={reading} onChange={async (event) => {
               const file = event.target.files?.[0];
@@ -216,6 +312,11 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
           </label>
         </div>
         </>}
+        {matches.length > 0 && <Button variant="outline" className="w-fit" onClick={exportCsv}>
+          <Download aria-hidden />{tx("Lista exportálása (CSV)")}</Button>}
+        {matches.length > 0 && <Button variant="outline" className="w-fit" disabled={reading} onClick={() => void exportToSpotify()}>
+          <Music aria-hidden />{tx("Mentés Spotify-lejátszólistába")}</Button>}
+        {exported && <p role="status" className="text-sm font-bold wrap-anywhere">{exported}</p>}
         {fileError && <p role="alert" className="text-sm">{fileError}</p>}
         {saveError && <p role="alert" className="text-sm">{tx("A böngészőben nem sikerült menteni a piszkozatot.")}</p>}
         {pending && (
@@ -227,6 +328,11 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
                 setReplacement(null);
                 setPending(null);
               }}>{tx("Lista cseréje")}</Button>
+              <Button variant="secondary" onClick={() => {
+                update({ ...draft, rows: [...draft.rows, ...pending].slice(0, playlistMax) });
+                setReplacement(null);
+                setPending(null);
+              }}>{tx("Hozzáadás a listához")}</Button>
               <Button variant="outline" onClick={() => setPending(null)}>{tx("Mégse")}</Button>
             </div>
           </div>
@@ -235,6 +341,16 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
           {problems.map(problem => <li key={problem}>{problem}</li>)}</ul>}
         {profiles && <Button disabled={saving} onClick={saveDeck}>
           {saved ? tx("Új verzió mentése") : tx("Mentés a listáim közé")}</Button>}
+        {canAppend && ownDecks.length > 0 && matches.length > 0 && <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 basis-48"><Field label={tx("Vagy add egy meglévő listádhoz")}>
+            <Select value={target} onValueChange={setTarget} options={[
+              { value: "", label: tx("Válassz listát") },
+              ...ownDecks.map(deck => ({ value: deck.id, label: deck.shelf === "own" ? deck.name : `${deck.name} · ${deck.creator}` })),
+            ]} />
+          </Field></div>
+          <Button variant="outline" disabled={saving || !target || !playable} onClick={() => void appendToDeck()}>
+            <ListPlus aria-hidden />{tx("Dalok hozzáadása")}</Button>
+        </div>}
       </Card>
       <Card className="gap-4 p-5">
         <h2 className="text-xl font-black">{tx("Katalógus és importelőnézet")}</h2>
@@ -251,15 +367,23 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
           <Input value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
         {replacement !== null && <Button variant="outline" className="w-fit" onClick={() => setReplacement(null)}>{tx("Egyeztetés megszakítása")}</Button>}
-        {results.length > 0 && <ul className="grid gap-2">
-          {results.map((song) => (
-            <li key={song.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>{song.artist} – {song.title} ({song.year})</span>
-              <Button variant="outline" disabled={replacement === null && (draft.rows.length >= playlistMax || currentIds.has(song.id))}
-                onClick={() => selectSong(song)}>{replacement === null ? tx("Hozzáadás") : tx("Kiválasztás")}</Button>
-            </li>
-          ))}
-        </ul>}
+        <Button variant="outline" className="w-fit" aria-expanded={browsing} onClick={() => setBrowsing(!browsing)}>
+          <ListPlus aria-hidden />{browsing ? tx("Daltár bezárása") : tx("Válogatás a daltárból")}</Button>
+        {results.length > 0 && <VirtualList count={results.length} label={tx("Válogatás a daltárból")} rowClassName="h-14 pb-2">
+          {position => {
+            const song = results[position];
+            const name = `${song.artist} – ${song.title} (${song.year})`;
+            const row = replacement === null ? matches.findIndex(match => match.song?.id === song.id && match.issue !== "duplicate") : -1;
+            return <div className={cn("flex h-full items-center gap-2 rounded-lg border-2 border-border px-3 text-sm", row >= 0 && "border-primary bg-primary/10")}>
+              <span className="min-w-0 flex-1 truncate" title={name}>{name}</span>
+              {replacement !== null
+                ? <Button variant="outline" onClick={() => selectSong(song)}>{tx("Kiválasztás")}</Button>
+                : row >= 0 ? <IconButton label={tx("Kivétel a listából")} onClick={() => removeRow(row)}><Check aria-hidden /></IconButton>
+                : <IconButton label={tx("Hozzáadás")} disabled={draft.rows.length >= playlistMax} onClick={() => selectSong(song)}><Plus aria-hidden /></IconButton>}
+            </div>;
+          }}
+        </VirtualList>}
+        {search.length >= 2 && !results.length && <p className="text-sm">{tx("Nincs találat a daltárban.")}</p>}
         {matches.length > 0 && (
           <>
             <p aria-live="polite" className="text-sm font-bold">{tx("{0} sorból {1} játszható, {2} egyeztetendő, {3} ismétlés.", { "0": matches.length, "1": playable, "2": matches.length - playable - duplicates, "3": duplicates })}</p>
@@ -284,6 +408,10 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
                           maxLength={500} value={draft.memories?.[song.id] ?? ""} onChange={e => update({
                             ...draft, memories: { ...draft.memories, [song.id]: e.target.value },
                           })} />}
+                        {issue === "unmatched" && row.spotifyId && signedIn && <PublishSong key={row.spotifyId} row={row} onAdded={added => {
+                          setCatalog(current => current.some(item => item.id === added.id) ? current : [...current, added]);
+                          update({ ...draft, selected: { ...draft.selected, [index]: added.id } });
+                        }} />}
                         {candidates.length > 0 && issue && issue !== "duplicate" && (
                           <Select aria-label={tx("Katalógusváltozat")} value={draft.selected[index] ?? ""}
                             onValueChange={next => update({ ...draft, selected: { ...draft.selected, [index]: next } })}

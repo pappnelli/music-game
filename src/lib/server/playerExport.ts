@@ -1,6 +1,6 @@
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { Transaction } from "@/db";
-import { decks, duelRuns, duels, friendInvites, players, playerSessions, playerSettings, presets, pushSubscriptions, rooms, versions } from "@/db/schema";
+import { decks, duelRuns, duels, friendInvites, players, playerSessions, playerSettings, playerSpotify, presets, pushSubscriptions, rooms, versions } from "@/db/schema";
 import { recordings } from "./deckAccess";
 import { listFriends } from "./friends";
 import { listDuels, viewDuel } from "./musicDuel";
@@ -79,10 +79,15 @@ export async function exportPlayer(tx: Transaction, player: string) {
   const devices = await tx.select({ registeredAt: pushSubscriptions.createdAt }).from(pushSubscriptions)
     .where(eq(pushSubscriptions.player, player)).orderBy(asc(pushSubscriptions.createdAt));
 
+  // The stored refresh token is a credential, so only the fact of the link leaves the server.
+  const [spotify] = await tx.select({ account: playerSpotify.spotifyUser, linkedAt: playerSpotify.createdAt }).from(playerSpotify)
+    .where(eq(playerSpotify.player, player));
+
   return {
     exportedAt: new Date().toISOString(),
     profile,
     emailNotifications: mail,
+    spotify: spotify ?? null,
     settings: preferences?.settings ?? null,
     history: (await allResults(tx, player)).map(withoutHiddenRounds),
     sessions,

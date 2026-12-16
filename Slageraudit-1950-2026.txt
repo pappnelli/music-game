@@ -1,0 +1,279 @@
+Zenei katalógus — összevetés és jóváhagyásra előkészített tételek
+2026. december 4. | Kiindulás: 4584 élő adatbázisrekord.
+
+Éves ellenőrzés
+1950–1958: Cash Box éves első 10. 1959–2025: Billboard éves első 20.
+2026: Billboard év végi listák, Spotify Wrapped és magyar heti rangsorok.
+A listák éve helyezési év. A felvételhez az eredeti megjelenés éve kerül.
+A találat cím, előadó és ahol elérhető, Spotify-azonosító alapján vizsgált.
+A táblázatban a Billboard tételszáma helyezéseket, nem egyedi dalokat jelent.
+A cím szerinti egyezés becslés, kétes előadó- és címváltozatokkal.
+
+Év | Élő dalok | Javasolt új dalok | Billboard helyezések | Cím szerinti egyezés a bővítés után
+1950 | 22 | 1 | — | —
+1951 | 21 | 2 | — | —
+1952 | 22 | 2 | — | —
+1953 | 22 | 1 | — | —
+1954 | 24 | 2 | — | —
+1955 | 22 | 0 | — | —
+1956 | 24 | 1 | — | —
+1957 | 25 | 5 | — | —
+1958 | 24 | 5 | — | —
+1959 | 24 | 2 | 20 | 17
+1960 | 27 | 1 | 20 | 15
+1961 | 30 | 1 | 20 | 16
+1962 | 29 | 1 | 20 | 15
+1963 | 31 | 3 | 20 | 15
+1964 | 31 | 3 | 20 | 15
+1965 | 28 | 1 | 20 | 16
+1966 | 30 | 2 | 20 | 14
+1967 | 32 | 2 | 20 | 16
+1968 | 30 | 2 | 20 | 14
+1969 | 31 | 2 | 20 | 16
+1970 | 33 | 1 | 20 | 16
+1971 | 35 | 2 | 20 | 14
+1972 | 35 | 2 | 20 | 13
+1973 | 33 | 3 | 20 | 13
+1974 | 35 | 0 | 20 | 13
+1975 | 37 | 0 | 20 | 15
+1976 | 42 | 2 | 20 | 15
+1977 | 35 | 0 | 20 | 14
+1978 | 40 | 0 | 20 | 14
+1979 | 37 | 1 | 20 | 15
+1980 | 57 | 1 | 20 | 11
+1981 | 58 | 0 | 20 | 13
+1982 | 54 | 0 | 20 | 13
+1983 | 55 | 0 | 20 | 13
+1984 | 61 | 1 | 20 | 15
+1985 | 54 | 0 | 20 | 15
+1986 | 61 | 0 | 20 | 13
+1987 | 60 | 1 | 20 | 15
+1988 | 57 | 0 | 20 | 15
+1989 | 63 | 0 | 20 | 14
+1990 | 62 | 1 | 20 | 14
+1991 | 63 | 0 | 20 | 15
+1992 | 61 | 0 | 20 | 16
+1993 | 58 | 1 | 20 | 14
+1994 | 64 | 0 | 20 | 13
+1995 | 62 | 0 | 20 | 16
+1996 | 61 | 0 | 20 | 14
+1997 | 69 | 0 | 20 | 17
+1998 | 65 | 0 | 20 | 15
+1999 | 68 | 1 | 20 | 15
+2000 | 63 | 1 | 20 | 15
+2001 | 82 | 2 | 20 | 16
+2002 | 73 | 2 | 19 | 15
+2003 | 90 | 2 | 20 | 17
+2004 | 80 | 1 | 20 | 16
+2005 | 89 | 2 | 20 | 17
+2006 | 87 | 1 | 20 | 18
+2007 | 79 | 1 | 20 | 17
+2008 | 85 | 2 | 20 | 18
+2009 | 79 | 2 | 20 | 18
+2010 | 89 | 2 | 20 | 16
+2011 | 88 | 1 | 20 | 18
+2012 | 104 | 2 | 20 | 17
+2013 | 105 | 2 | 20 | 19
+2014 | 106 | 1 | 20 | 16
+2015 | 96 | 1 | 20 | 19
+2016 | 98 | 3 | 20 | 18
+2017 | 97 | 2 | 20 | 18
+2018 | 97 | 2 | 20 | 17
+2019 | 82 | 2 | 20 | 17
+2020 | 66 | 2 | 20 | 16
+2021 | 80 | 1 | 20 | 17
+2022 | 93 | 2 | 20 | 16
+2023 | 90 | 2 | 20 | 18
+2024 | 85 | 13 | 20 | 20
+2025 | 111 | 9 | 20 | 20
+2026 | 66 | 18 | — | —
+
+Műfaji lefedettség (élő + javasolt; a négy évjavítás előtt)
+Műfaj | 2024 | 2025 | 2026
+alt | 22 | 39 | 8
+country | 4 | 7 | 8
+edm | 12 | 14 | 8
+hiphop | 10 | 6 | 7
+hun-alt | 0 | 2 | 0
+hun-folk | 4 | 6 | 4
+hun-hiphop | 6 | 4 | 7
+hun-metal | 1 | 0 | 1
+hun-pop | 4 | 4 | 8
+hun-r&b | 1 | 0 | 0
+hun-rock | 4 | 4 | 4
+kpop | 5 | 5 | 7
+latin | 6 | 4 | 6
+metal | 4 | 8 | 5
+pop | 30 | 38 | 14
+r&b | 5 | 7 | 6
+rock | 9 | 26 | 7
+
+Műfaji viszonyítás a 2024–2026-os évekhez
+Pop, R&B, hiphop, country, latin, rock, alternatív és elektronikus: Billboard, Spotify Wrapped és az adott műfaj toplistái.
+K-pop: Circle Digital év végi eredmények és Billboard K-pop összesítés.
+Metal: Loudwire és Revolver éves szerkesztőségi/olvasói válogatása.
+Magyar műfajok: NMHH rádiós, Spotify és YouTube rangsorok, Fonogram és kiadói források.
+A hazai R&B, alternatív, folk és metal esetében a műfaji díj vagy kiadói adat nem azonos országos éves dalrangsorral.
+A fennmaradó találathiány között vannak címváltozatok és ellenőrzésre váró tényleges hiányok.
+
+Évjavítás a meglévő rekordokon
+2022 → 2024 | DESH & Young Fly & Azahriah | PANNONIA
+2020 → 2025 | Majka | Csurran cseppen
+2026 → 2025 | Taylor Swift | Opalite
+2026 → 2025 | Taylor Swift | The Fate of Ophelia
+
+Javasolt új felvételek
+Év | Előadó | Cím | Műfaj | Spotify-azonosító
+1950 | The Andrews Sisters | I Wanna Be Loved | pop | —
+1951 | Les Paul & Mary Ford | Mockin' Bird Hill | pop | —
+1951 | The Four Aces | Tell Me Why | pop | —
+1952 | Joni James | Why Don't You Believe Me | pop | —
+1952 | Little Walter | Juke | r&b | —
+1953 | Bill Haley & His Comets | Crazy Man, Crazy | rock | —
+1954 | Frank Weir | The Happy Wanderer | pop | —
+1954 | The Gaylords | The Little Shoemaker | pop | —
+1956 | Hugo Winterhalter & Eddie Heywood | Canadian Sunset | pop | —
+1957 | Danny & The Juniors | At the Hop | rock | —
+1957 | Jerry Lee Lewis | Whole Lotta Shakin' Goin' On | rock | —
+1957 | Johnny Mathis | It's Not for Me to Say | pop | —
+1957 | Paul Anka | Diana | pop | —
+1957 | The Crickets | Not Fade Away | rock | —
+1958 | Lloyd Price | Stagger Lee | r&b | 7qoaMWT3eRCKG1RN6dVuOY
+1958 | Ritchie Valens | Donna | rock | 5jjrPdeClupQkNkGR1sth7
+1958 | The Elegants | Little Star | pop, r&b | —
+1958 | The Everly Brothers | Devoted to You | pop | —
+1958 | The Platters | Smoke Gets in Your Eyes | pop | 2vSxjnyrWrtxyfzO47EX6q
+1959 | The Coasters | Charlie Brown | r&b | 6t83zAQg9Efca1u1DPL930
+1959 | The Everly Brothers | (Till) I Kissed You | pop | —
+1960 | Brian Hyland | Itsy Bitsy Teenie Weenie Yellow Polkadot Bikini | pop | 20QM03EHCZf3nAPWvg5mJe
+1961 | Ray Charles | Hit the Road Jack | r&b | 2HoqbEOXgbDSLZ5XCePEXt
+1962 | Gene Chandler | Duke of Earl | r&b | 6Hy22YDN9HJMRlJP1LwnJy
+1963 | Little Peggy March | I Will Follow Him | pop | 63Avy2p9U71fVF4adP7Tcq
+1963 | Peter, Paul and Mary | Blowin' in the Wind | pop | —
+1963 | The Surfaris | Wipe Out | rock | 1SXnikPeoiWybksa7TWIYh
+1964 | Martha & The Vandellas | Dancing in the Street | r&b | 6rLqjzGV5VMLDWEnuUqi8q
+1964 | The Beatles | A Hard Day's Night | rock, pop | 5J2CHimS7dWYMImCHkEFaJ
+1964 | The Drifters | Under the Boardwalk | r&b | 65jrjEhWfAvysKfnojk1i0
+1965 | The Supremes | Stop! In the Name of Love | r&b, pop | 52FlwUMMDnTK8TGkCag9Jd
+1966 | Bobby Hebb | Sunny | r&b | 3pf96IFggfQuT6Gafqx2rt
+1966 | The Supremes | You Can't Hurry Love | r&b, pop | 1OppEieGNdItZbE14gLBEv
+1967 | Arthur Conley | Sweet Soul Music | r&b | 42c8pLmxlcKrEBwvFsoVbM
+1967 | Stevie Wonder | I Was Made to Love Her | r&b | 2aCKBrLn7rbhStk5k4FwnF
+1968 | Hugh Masekela | Grazing in the Grass | pop | 2P6Buc8kWRgShx7aHIadqu
+1968 | The Doors | Hello, I Love You | rock | 3bWGaqVeYKMlLss40mPgNn
+1969 | Creedence Clearwater Revival | Proud Mary | rock | 6pxWv6GV35VGmcPf5dh6CH
+1969 | Elvis Presley | Suspicious Minds | rock, pop | 1H5IfYyIIAlgDX8zguUzns
+1970 | The Jackson 5 | ABC | pop, r&b | 2VCUcIPY3i6pv9Nu9Vg6k3
+1971 | James Taylor | You've Got a Friend | pop | 5ONuwMIXAukbMNQCCSjjm0
+1971 | The Rolling Stones | Brown Sugar | rock | 34K7nU8EWQIRI93RfqhdRJ
+1972 | Billy Paul | Me and Mrs. Jones | r&b | 6Ro2z4RtAUew9Kz2HZWZUi
+1972 | Neil Young | Heart of Gold | rock, country | 26QKxvjlCo2fSd3T4c8Zpb
+1973 | Blue Swede | Hooked on a Feeling | pop, rock | 6Ac4NVYYl2U73QiTt11ZKd
+1973 | Dobie Gray | Drift Away | pop, r&b | 13iTIQHlw3VHIdycCUcc3M
+1973 | Sweet | The Ballroom Blitz | rock | —
+1976 | Fleetwood Mac | Go Your Own Way | rock | 07GvNcU1WdyZJq3XxP0kZa
+1976 | Thin Lizzy | The Boys Are Back in Town | rock | 43DeSV93pJPT4lCZaWZ6b1
+1979 | The Clash | London Calling | rock | —
+1980 | AC/DC | You Shook Me All Night Long | rock | —
+1984 | Varga Miklós | Európa | hun-rock | —
+1987 | Guns N' Roses | Welcome to the Jungle | rock | 0G21yYKMZoHa30cYVi1iA8
+1990 | Depeche Mode | Policy of Truth | alt, pop | —
+1993 | Culture Beat | Mr. Vain | edm | 4ih3dyFZoeTdaeJW9mPbOI
+1999 | Dr. Dre feat. Snoop Dogg | Still D.R.E. | hiphop | —
+2000 | Eminem feat. Dido | Stan | hiphop | —
+2001 | Nelly feat. City Spud | Ride wit Me | hiphop | 3Gf5nttwcX9aaSQXRWidEZ
+2001 | Shaggy feat. Rayvon | Angel | pop | 7FDV5ELOJHCGLe52AnttEd
+2002 | Avril Lavigne | I'm with You | pop, rock | 1jlG3KJ3gdYmhfuySFfpO1
+2002 | Christina Aguilera | Beautiful | pop | 3TCauNPqFiniaYHBvEVoHG
+2003 | 50 Cent feat. Nate Dogg | 21 Questions | hiphop | 41bIQPBE1lFN0mmw6Lmssz
+2003 | Evanescence | My Immortal | rock | 4UzVcXufOhGUwF56HT7b8M
+2004 | Beyoncé | Naughty Girl | r&b, pop | 0YGQ3hZcRLC5YX7o0hdmHg
+2005 | The Black Eyed Peas | Don't Phunk with My Heart | pop, hiphop | 5MzjQ95rdB2xt9DNa2IzaC
+2005 | The Fray | Over My Head (Cable Car) | alt, rock | 1N62wozuHCvczCkY4QidpP
+2006 | The Pussycat Dolls feat. Snoop Dogg | Buttons | pop, r&b | 314QzMOrpNUqWBUozYshf6
+2007 | Timbaland feat. Keri Hilson & D.O.E. | The Way I Are | pop, hiphop | 2bLqfJjuC5syrsgDsZfGmn
+2008 | Rihanna | Disturbia | pop | 2VOomzT6VavJOGBeySqaMc
+2008 | T.I. feat. Rihanna | Live Your Life | hiphop | —
+2009 | Keri Hilson feat. Kanye West & Ne-Yo | Knock You Down | r&b | 58FUwmyGUqkt53YPUcm7cJ
+2009 | Lady Gaga feat. Beyoncé | Telephone | pop | 4TCL0qqKyqsMZml0G3M9IM
+2010 | Katy Perry | Teenage Dream | pop | 5jzKL4BDMClWqRguW5qZvh
+2010 | Rihanna | Rude Boy | pop, r&b | 60jzFy6Nn4M0iD1d94oteF
+2011 | LMFAO | Sexy and I Know It | pop, edm | 70Vdd1gx5tn84jkAU31ASv
+2012 | fun. | Some Nights | alt, pop | 6t6oULCRS6hnI7rm0h5gwl
+2012 | Maroon 5 | One More Night | pop | 4XNrMwGx1SqP01sqkGTDmo
+2013 | DJ Snake & Lil Jon | Turn Down for What | edm, hiphop | 67awxiNHNyjMXhVgsHuIrs
+2013 | Miley Cyrus | We Can't Stop | pop | 2y4lAQpi5VTNLu2ldeTdUH
+2014 | Taylor Swift | Bad Blood | pop | 0TvQLMecTE8utzoNmvXRbK
+2015 | Jack Ü feat. Justin Bieber | Where Are Ü Now | edm, pop | 66hayvUbTotekKU3H4ta1f
+2016 | Fifth Harmony feat. Ty Dolla $ign | Work from Home | pop, r&b | 4tCtwWceOPWzenK2HAIJSb
+2016 | Rae Sremmurd feat. Gucci Mane | Black Beatles | hiphop | 6fujklziTHa8uoM5OQSfIo
+2016 | The Weeknd feat. Daft Punk | Starboy | pop, r&b | 7MXVkk9YMctZqd1Srtv4MB
+2017 | Future | Mask Off | hiphop | 0VgkVdmE4gld66l8iyGjgx
+2017 | Lil Uzi Vert | XO Tour Llif3 | hiphop | 7GX5flRQZVHRAGd6B4TmDO
+2018 | Ariana Grande | No Tears Left to Cry | pop | 2qT1uLXPVPzGgFOx4jtEuo
+2018 | Post Malone | Better Now | hiphop, pop | 7dt6x5M1jzdTEt8oCbisTK
+2019 | Billie Eilish | Everything I Wanted | pop, alt | 3ZCTVFBt2Brf31RLEnCkWJ
+2019 | Harry Styles | Watermelon Sugar | pop | 6UelLqGlWMcVH1E5c4H7lY
+2020 | Ariana Grande | Positions | pop, r&b | 35mvY5S1H3J2QZyna3TFe0
+2020 | Megan Thee Stallion | Savage | hiphop | 55CHeLEfn5iJ0IIkgaa4si
+2021 | Lil Nas X & Jack Harlow | Industry Baby | hiphop, pop | 27NovPIUIRrOZoCHxABJwK
+2022 | Bad Bunny & Chencho Corleone | Me Porto Bonito | latin | 6Sq7ltF9Qa7SNFBsV5Cogx
+2022 | Zach Bryan | Something in the Orange | country | 3WMj8moIAXJhHsyLaqIIHI
+2023 | Doja Cat | Agora Hills | hiphop, pop | 7dJYggqjKo71KI9sLzqCs8
+2023 | PinkPantheress & Ice Spice | Boy's a Liar Pt. 2 | pop, hiphop | 6AQbmUe0Qwf5PZnt4HmTXv
+2024 | aespa | Whiplash | kpop | —
+2024 | Chappell Roan | Good Luck, Babe! | pop | 0WbMK4wrZ1wFSty9F7FCgu
+2024 | DESH, Young Fly & Azahriah | BAKPAKK | hun-hiphop | —
+2024 | DESH, Young Fly, Azahriah & Lord Panamo | Rampapapam | hun-hiphop | —
+2024 | FloyyMenor & Cris MJ | Gata Only | latin | 6XjDF6nds4DE2BBbagZol6
+2024 | Future, Metro Boomin & Kendrick Lamar | Like That | hiphop | 2tudvzsrR56uom6smgOcSf
+2024 | Kendrick Lamar | Squabble Up | hiphop | 0nj9Bq5sHDiTxSHunhgkFb
+2024 | Kendrick Lamar feat. Lefty Gunplay | TV Off | hiphop | 0aB0v4027ukVziUGwVGYpG
+2024 | ManGoRise | Úgy kéne élni | hun-r&b | —
+2024 | Sabrina Carpenter | Please Please Please | pop | 5N3hjp1WNayUPZrA8kJmJP
+2024 | Sabrina Carpenter | Taste | pop | 5G2f63n7IPVPPjfNIGih7Q
+2024 | SZA | Saturn | r&b | 1bjeWoagtHmUKputLVyDxQ
+2024 | Thy Catafalque | A gyönyörű álmok ezután jönnek | hun-metal | —
+2025 | Disco Lines & Tinashe | No Broke Boys | edm, r&b | —
+2025 | Ghost | Satanized | metal | —
+2025 | Morgan Wallen | I'm the Problem | country | 7AeM1BGYM7emrqmQn1PuWv
+2025 | Morgan Wallen | Just in Case | country | 02Ya2Q08bBKFqUJvjmyRXK
+2025 | Nóvé Soma & ifj. Csoóri Sándor | Árok, árok | hun-folk | —
+2025 | Olivia Dean | So Easy (To Fall in Love) | pop | —
+2025 | Sam Fender & Olivia Dean | Rein Me In | rock, pop | —
+2025 | Söndörgő | from Hungary | hun-folk | —
+2025 | Zara Larsson | Midnight Sun | pop, edm | —
+2026 | Bebe Rexha & Faithless | New Religion | edm, pop | 2Lb9ww5vZAnveWnrFQfAKR
+2026 | Beton.Hofi & Hundred Sins | HELLO HELLO | hun-hiphop, edm | —
+2026 | Beton.Hofi, Beatrick & millair | SZALAD EL | hun-hiphop | —
+2026 | Bruno Mars | Risk It All | r&b, pop | —
+2026 | BTS | Hooligan | kpop, hiphop | —
+2026 | BTS | Normal | kpop | —
+2026 | Don Toliver | E85 | hiphop | —
+2026 | Ella Langley | Be Her | country | —
+2026 | Ella Langley | Loving Life Again | country | —
+2026 | Luke Combs | Be by You | country | —
+2026 | Marics Peti & T. Danny | FUEGO | hun-hiphop, hun-pop | —
+2026 | Nagy Bogi | Bulvár | hun-pop | —
+2026 | Noah Kahan | The Great Divide | alt | —
+2026 | Olivia Rodrigo | drop dead | pop | —
+2026 | Olivia Rodrigo | stupid song | pop | —
+2026 | sombr | Homewrecker | alt, pop | —
+2026 | Thy Catafalque | Tömbök | hun-metal | —
+2026 | VINI & Nagy Bogi | NEXT N GO | hun-hiphop, hun-pop | —
+
+Fő források
+https://www.worldradiohistory.com/Archive-All-Music/Cash-Box/50s/1959/CB-1959-12-26.pdf#page=18
+https://github.com/Crawlora-org/song-length-data
+https://www.billboard.com/charts/year-end/2026/hot-100-songs/
+https://newsroom.spotify.com/2024-12-04/top-songs-artists-podcasts-audiobooks-albums-trends-2024/
+https://newsroom.spotify.com/2025-12-03/wrapped-top-artists-songs-albums-podcasts-audiobooks/
+https://newsroom.spotify.com/2026-12-02/2026-wrapped-top-artists-songs-albums-podcasts-audiobooks/
+https://nmhh.hu/dokumentum/262386/MPJ2026_A_Pannonia_minden_platformon_toplistas.pdf
+https://www.fonogram.hu/node/3705
+https://topzene.hu/slagerlista
+https://billboard.com.br/k-pop-billboard-paradas-fim-de-ano-2026/
+https://loudwire.com/best-rock-metal-songs-2026/
+
+Mentés visszaellenőrizve: 137 új felvétel, 4 évszámjavítás.
+2024: 99 dal, 2025: 123 dal, 2026: 82 dal; összesen 4721 rekord.

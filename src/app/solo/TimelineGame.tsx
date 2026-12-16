@@ -24,6 +24,7 @@ import { shuffleSongs } from "@/lib/store/gameSlice";
 import { warmupDeck } from "@/lib/warmupDeck";
 import { advanceSolo, guessSolo, skipSoloSong, startSolo, type SoloGame } from "@/lib/soloGame";
 import { describePosition } from "@/lib/timelinePosition";
+import { spotifyTrackId } from "@/lib/spotifyLinks";
 import { haptic, useWakeLock } from "@/lib/device";
 import { playSound } from "@/lib/sounds";
 import { cn } from "@/lib/utils";
@@ -46,7 +47,7 @@ export default function TimelineGame({
   const lastGuess = game.guesses.at(-1);
   const points = game.guesses.filter(({ correct }) => correct).length;
   const streak = streakOf(game.guesses.map(({ correct }) => correct));
-  const trackId = song?.spotifyId?.match(/^(?:https:\/\/open\.spotify\.com\/track\/)?([a-zA-Z0-9]{22})(?:\?.*)?$/)?.[1];
+  const trackId = spotifyTrackId(song?.spotifyId);
   // The timeline only keeps years; the songs placed on it are named from the guesses.
   const cards = game.timeline.map(entry => {
     const placed = game.guesses.find(guess => guess.song.id === entry.id)?.song;

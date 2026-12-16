@@ -1,13 +1,17 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { decks, launches, versions } from "@/db/schema";
+import { deckMembers, decks, launches, players, versions } from "@/db/schema";
+import { normalizeHandle } from "@/lib/handle";
+import { friendPair, isBlocked } from "@/lib/server/friends";
+import { limit } from "@/lib/server/playerAuth";
+import { pickSongs } from "@/lib/deckFilters";
 import { deckSchema, presetSchema, type PartyPreset } from "@/lib/playerTypes";
 import { accessibleDeck, accessibleLaunch, createDeck, recordings, viewDeck } from "@/lib/server/deckAccess";
 import { friendsEnabled } from "@/lib/server/friends";
 import { cookieOptions, deviceCookie, digest, identity, invitePrefix, missing, playerRequest, PlayerError, reply, requirePlayer, playerSession, secret } from "@/lib/server/playerRequest";
-import gameReducer, { capSongsPerYear, shuffleSongs, songMatchesFilters, startGame } from "@/lib/store/gameSlice";
+import gameReducer, { shuffleSongs, startGame } from "@/lib/store/gameSlice";
 import { sameDeck } from "@/lib/gameResults";
 import { startSolo, type SoloSong } from "@/lib/soloGame";
 import { msg } from "@/lib/i18n/core";
@@ -86,7 +90,7 @@ export function POST(request: NextRequest) {
           return res;
         }
         case "save": {
-          if (!owner) missing();
+          if (!access.rights.edit) missing();
           if (body.version !== deck.version) throw new PlayerError(409, msg("A lista közben megváltozott. Töltsd újra szerkesztés előtt."));
           const next = deckSchema.parse(body.content);
           if ((await recordings(tx, next.entries)).length !== next.entries.length) throw new PlayerError(400, msg("Van már nem elérhető dal."));
@@ -94,6 +98,47 @@ export function POST(request: NextRequest) {
           await tx.insert(versions).values({ deck: id, version, content: next });
           await tx.update(decks).set({ version }).where(eq(decks.id, id));
           return reply({ id, version });
+        }
+        case "append": {
+          if (!access.rights.edit) missing();
+          const have = new Set(content.entries.map(entry => entry.id));
+          const added = [...new Set(z.array(z.string().min(1).max(128)).min(1).parse(body.songs))].filter(song => !have.has(song));
+          if (!added.length) return reply({ id, version: deck.version, added: 0 });
+          const next = deckSchema.parse({ ...content, entries: [...content.entries, ...added.map(song => ({ id: song, memory: "" }))] });
+          if ((await recordings(tx, next.entries.slice(content.entries.length))).length !== added.length)
+            throw new PlayerError(400, msg("A dallistában nem elérhető felvétel van."));
+          const version = deck.version + 1;
+          await tx.insert(versions).values({ deck: id, version, content: next });
+          await tx.update(decks).set({ version }).where(eq(decks.id, id));
+          return reply({ id, version, added: added.length });
+        }
+        case "members": {
+          if (!access.rights.manage) missing();
+          const members = await tx.select({ player: deckMembers.player, role: deckMembers.role, name: players.name, handle: players.handle })
+            .from(deckMembers).innerJoin(players, eq(players.id, deckMembers.player))
+            .where(eq(deckMembers.deck, id)).orderBy(asc(players.name));
+          return reply({ members });
+        }
+        case "setMember": {
+          if (!access.rights.manage) missing();
+          const role = z.enum(["view", "edit"]).parse(body.role);
+          const handle = normalizeHandle(z.string().max(64).parse(body.handle));
+          await limit("deck-members:" + deck.owner, 60);
+          const [target] = await tx.select({ id: players.id }).from(players).where(eq(players.handle, handle));
+          if (target?.id === deck.owner) throw new PlayerError(400, msg("Ez a te listád, magaddal nem kell megosztanod."));
+          // A player who blocked the owner (or the other way round) looks like one who does not exist.
+          if (!target || isBlocked(await friendPair(tx, deck.owner, target.id)))
+            throw new PlayerError(404, msg("Nincs ilyen azonosítójú játékos."), "handle");
+          await tx.insert(deckMembers).values({ deck: id, player: target.id, role })
+            .onConflictDoUpdate({ target: [deckMembers.deck, deckMembers.player], set: { role } });
+          return reply({ ok: true });
+        }
+        case "removeMember": {
+          const target = z.string().uuid().parse(body.player);
+          // The owner removes anyone; a member can only leave.
+          if (!access.rights.manage && target !== player) missing();
+          await tx.delete(deckMembers).where(and(eq(deckMembers.deck, id), eq(deckMembers.player, target)));
+          return reply({ ok: true });
         }
         case "share":
         case "revoke": {
@@ -111,16 +156,17 @@ export function POST(request: NextRequest) {
           await tx.update(decks).set({ friendsShared: z.boolean().parse(body.allowed) }).where(eq(decks.id, id));
           return reply({ ok: true });
         case "copy":
-          if (!deck.copyable) missing();
+          if (!access.rights.copy) missing();
           return reply(await createDeck(tx, requirePlayer(player), content));
         case "start": {
           if (body.version !== deck.version) throw new PlayerError(409, msg("Új listaverzió érhető el. Frissítsd a beállításokat."));
           const mode = z.enum(["party", "solo"]).parse(body.mode);
           const rules = presetSchema.parse(body.rules);
           const catalog = await recordings(tx, content.entries);
-          const selected = catalog.filter(song => songMatchesFilters(song, { ...rules, selectedGenres: rules.genre })
-            && (mode !== "solo" || song.audioSrc || process.env.ENABLE_SOLO_SPOTIFY_CATALOG === "true"));
-          const ordered = capSongsPerYear(shuffleSongs(selected), rules.songsPerYear);
+          const playable = catalog.filter(song => mode !== "solo" || song.audioSrc || process.env.ENABLE_SOLO_SPOTIFY_CATALOG === "true");
+          // Popularity and the repeat limits are party settings.
+          const party = mode === "party" ? {} : { rank: null, popularity: null, songsPerArtist: null, songsPerAlbum: null };
+          const ordered = pickSongs(shuffleSongs(playable), { ...rules, ...party, selectedGenres: rules.genre }) as SoloSong[];
           if (!ordered.length || (mode === "party" && (rules.teams.length < 2 || ordered.length < rules.teams.length * 2
             || !rules.genre.length || new Set(rules.teams.map(t => t.name.toLowerCase())).size !== rules.teams.length)))
             throw new PlayerError(400, msg("Ellenőrizd a csapatokat, vagy bővítsd a dalszűrőket."));

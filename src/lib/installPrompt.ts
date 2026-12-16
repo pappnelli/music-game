@@ -45,7 +45,7 @@ export type InstallMode = "prompt" | "ios" | null;
  * click), `"ios"` (Safari needs the Share -> Add to Home Screen steps) or `null` (installed,
  * dismissed earlier, or the browser cannot install).
  */
-export function useInstallOffer() {
+export function useInstallOffer(ignoreDismissed = false) {
   const canPrompt = useSyncExternalStore(subscribe, () => deferred !== null, () => false);
   const standalone = useStandalone();
   const [dismissed, setDismissed] = useState(true);
@@ -59,7 +59,7 @@ export function useInstallOffer() {
     });
   }, []);
 
-  const mode: InstallMode = standalone || dismissed ? null : canPrompt ? "prompt" : ios ? "ios" : null;
+  const mode: InstallMode = standalone || (dismissed && !ignoreDismissed) ? null : canPrompt ? "prompt" : ios ? "ios" : null;
 
   const install = useCallback(async () => {
     if (!deferred) return;

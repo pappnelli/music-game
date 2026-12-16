@@ -1,11 +1,16 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import type { RankRule } from "./gameSlice";
+import type { PopularityRange } from "../deckFilters";
 import { genrePopularityRank, isHungarianGenre, isOtherGenre } from "@/lib/genreLabels";
 
 export interface Team {
   id: string;
   name: string;
   color: string;
+  members?: string[];
 }
+
+export interface SpotifyList { id: string; name: string }
 
 export interface Song {
   id: string;
@@ -32,6 +37,14 @@ export interface SetupState {
   teams: Team[];
   musicMode: "qr" | "spotify";
   finalRoundRule: "instant" | "complete";
+  tieBreak?: "values" | "battle";
+  podium?: boolean;
+  rank?: RankRule | null;
+  songsPerArtist?: number | null;
+  songsPerAlbum?: number | null;
+  popularity?: PopularityRange | null;
+  /** The player's Spotify playlists a party on the "spotify" list draws from. */
+  spotifyLists?: SpotifyList[];
 }
 
 const initialState: SetupState = {
@@ -47,6 +60,7 @@ const initialState: SetupState = {
   teams: [],
   musicMode: "qr",
   finalRoundRule: "instant",
+  tieBreak: "values",
 };
 
 export const setupSlice = createSlice({
@@ -54,7 +68,7 @@ export const setupSlice = createSlice({
   initialState,
   reducers: {
     applyPreset(state, action: PayloadAction<import("../playerTypes").PartyPreset>) {
-      Object.assign(state, action.payload, { privatePreset: true, usePresetFilters: true });
+      Object.assign(state, { podium: false, rank: null, songsPerArtist: null, songsPerAlbum: null, popularity: null }, action.payload, { privatePreset: true, usePresetFilters: true });
     },
     setDeck(state, action: PayloadAction<string>) {
       state.deck = action.payload;
@@ -119,6 +133,7 @@ export const setupSlice = createSlice({
       if (team) {
         team.name = action.payload.name;
         team.color = action.payload.color;
+        team.members = action.payload.members;
       }
     },
     removeTeam(state, action: PayloadAction<string>) {
@@ -132,6 +147,31 @@ export const setupSlice = createSlice({
     },
     setFinalRoundRule(state, action: PayloadAction<"instant" | "complete">) {
       state.finalRoundRule = action.payload;
+    },
+    setTieBreak(state, action: PayloadAction<"values" | "battle">) {
+      state.tieBreak = action.payload;
+    },
+    setPodium(state, action: PayloadAction<boolean>) {
+      state.podium = action.payload;
+    },
+    setRank(state, action: PayloadAction<RankRule | null>) {
+      state.rank = action.payload;
+    },
+    setSongsPerArtist(state, action: PayloadAction<number | null>) {
+      state.songsPerArtist = action.payload;
+    },
+    setSongsPerAlbum(state, action: PayloadAction<number | null>) {
+      state.songsPerAlbum = action.payload;
+    },
+    setPopularity(state, action: PayloadAction<PopularityRange | null>) {
+      state.popularity = action.payload;
+    },
+    setSpotifyLists(state, action: PayloadAction<SpotifyList[]>) {
+      state.spotifyLists = action.payload;
+      // Different lists, different songs: start again from their full genre and year range.
+      state.genre = [];
+      state.genres = [];
+      state.usePresetFilters = false;
     },
     resetSetup() {
       return initialState;
@@ -155,6 +195,13 @@ export const {
   reorderTeams,
   setMusicMode,
   setFinalRoundRule,
+  setTieBreak,
+  setPodium,
+  setRank,
+  setSongsPerArtist,
+  setSongsPerAlbum,
+  setPopularity,
+  setSpotifyLists,
   resetSetup,
 } = setupSlice.actions;
 

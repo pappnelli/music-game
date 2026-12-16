@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { songs } from "@/db/schema";
 import { publicGenres } from "@/lib/genreLabels";
+import { withPopularity } from "@/lib/popularity";
 import { msg, translate } from "@/lib/i18n/core";
 import { requestLocale } from "@/lib/i18n/server";
 
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
       .from(songs)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
-    const result = rows.map((row) => ({
+    const result = rows.map((row) => withPopularity({
       id: row.id,
       title: row.title,
       artist: row.artist,

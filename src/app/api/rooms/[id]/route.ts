@@ -1,8 +1,9 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { teamResults } from "@/lib/gameResults";
-import { joinRoom, roomCommand } from "@/lib/roomTypes";
-import { applyCommand, readRoom, registerTeam, saveRoom, viewRoom } from "@/lib/server/partyRoom";
+import { battleTeams } from "@/lib/standings";
+import { inviteToRoom, joinRoom, roomCommand } from "@/lib/roomTypes";
+import { applyCommand, inviteFriend, quietCommand, readRoom, registerTeam, saveRoom, sendRoomInvitation, viewRoom } from "@/lib/server/partyRoom";
 import { saveResult } from "@/lib/server/playerHistory";
 import { identity, reply, secret } from "@/lib/server/playerRequest";
 import { roomRequest, setSeat } from "@/lib/server/roomRequest";
@@ -26,11 +27,18 @@ export function POST(request: NextRequest, context: Context) {
         await saveRoom(tx, seat.room);
         return setSeat(reply(viewRoom(seat)), request, id, credential);
       }
-      applyCommand(seat, roomCommand.parse(body));
-      await saveRoom(tx, seat.room);
-      // A finished room goes into the history of the profile signed in on the host screen.
+      if (body?.action === "invite") {
+        const invitation = await inviteFriend(tx, request, seat, inviteToRoom.parse(body).friend);
+        await saveRoom(tx, seat.room);
+        after(() => sendRoomInvitation(invitation));
+        return reply(viewRoom(seat));
+      }
+      const command = roomCommand.parse(body);
+      applyCommand(seat, command);
+      await saveRoom(tx, seat.room, quietCommand(command.action));
+      // A finished room goes into the history of the profile signed in on the host's device.
       const { game, rules } = seat.room.state;
-      if (seat.host && game?.status === "finished" && process.env.ENABLE_PLAYER_PROFILES !== "false") {
+      if (seat.host && game?.status === "finished" && !battleTeams(game).length && process.env.ENABLE_PLAYER_PROFILES !== "false") {
         const player = await identity(tx, request);
         if (player) await saveResult(tx, player, { id, kind: "room", deck: rules.deck, teams: teamResults(game) });
       }

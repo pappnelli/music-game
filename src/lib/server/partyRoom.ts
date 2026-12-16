@@ -1,17 +1,23 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, gt, isNotNull } from "drizzle-orm";
+import { battleTeams, placesOf } from "@/lib/standings";
+import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import type { Transaction } from "@/db";
-import { decks, playerSessions, rooms, songs } from "@/db/schema";
-import { createRoom, type RoomCommand, type RoomState, type RoomView } from "../roomTypes";
+import { deckMembers, decks, playerSessions, players, rooms, songs } from "@/db/schema";
+import { pickSongs } from "../deckFilters";
+import { closeBuzzer, endStop, newBuzzer, pressStop, setPlaying, settle, waitFor, writeGuess } from "../buzzer";
+import { createRoom, type RoomCommand, type RoomInvitation, type RoomState, type RoomView } from "../roomTypes";
+import { limit } from "./playerAuth";
+import { pushToPlayer } from "./push";
 import { warmupDeck } from "../warmupDeck";
-import gameReducer, { capSongsPerYear, drawNewCard, moveToken, nextRound, placeCard, placeToken,
-  removeCard, removeToken, setShowSolution, shuffleSongs, songMatchesFilters, startGame, type Song } from "../store/gameSlice";
+import { withPopularity } from "../popularity";
+import gameReducer, { drawNewCard, moveToken, nextRound, placeCard, placeToken,
+  removeCard, removeToken, setShowSolution, drawBattleSong, skipBattle, submitBattle, shuffleSongs, startGame, type Song } from "../store/gameSlice";
 import { publicGenres } from "../genreLabels";
 import { accessibleDeck, recordings } from "./deckAccess";
-import { friendPair, friendsEnabled, isBlocked } from "./friends";
-import { digest, playerSession, PlayerError } from "./playerRequest";
+import { friendPair, friendsEnabled, isBlocked, sendNotice, unavailableFriend } from "./friends";
+import { digest, identity, playerSession, PlayerError, requirePlayer } from "./playerRequest";
 import { msg } from "@/lib/i18n/core";
 
 type Room = typeof rooms.$inferSelect;
@@ -31,7 +37,7 @@ export async function openRoom(tx: Transaction, request: NextRequest, input: z.i
     deckName = msg("Klasszikus mintalista");
   } else if (rules.deck === "catalog") {
     // Songs that only carry the "B" mark are not part of the public catalog.
-    catalog = (await tx.select().from(songs)).map(s => ({ ...s, genres: publicGenres(s.genres), album: s.album ?? undefined, spotifyId: s.spotifyId ?? undefined }))
+    catalog = (await tx.select().from(songs)).map(s => withPopularity({ ...s, genres: publicGenres(s.genres), album: s.album ?? undefined, spotifyId: s.spotifyId ?? undefined }))
       .filter(s => s.genres.length);
     deckName = msg("Teljes katalógus");
   } else {
@@ -48,11 +54,13 @@ export async function openRoom(tx: Transaction, request: NextRequest, input: z.i
     catalog = await recordings(tx, access.content.entries);
     for (const entry of access.content.entries) if (entry.memory) memories[entry.id] = entry.memory;
   }
-  const filtered = catalog.filter(song => songMatchesFilters(song, { ...rules, selectedGenres: rules.genre }));
-  const pendingSongs = capSongsPerYear(shuffleSongs(filtered), rules.songsPerYear);
+  const pendingSongs = pickSongs(shuffleSongs(catalog), { ...rules, selectedGenres: rules.genre });
   if (!rules.genre.length || pendingSongs.length < 4) conflict(msg("Legalább négy dal szükséges. Bővítsd a szűrőket vagy válassz másik listát."));
+  const mode = input.mode ?? "display";
   const state: RoomState = { rules, deckName, version, capacity: Math.min(10, Math.floor(pendingSongs.length / 2)),
-    members: [], round: 0, game: null, pendingSongs, memories };
+    mode, members: [], round: 0, game: null, pendingSongs, memories };
+  // Without a shared screen the creator is also the first player: one credential holds both seats.
+  if (mode === "phones" && input.player) state.members.push({ ...input.player, id: randomUUID(), credential: digest(credential), music: true });
   const [room] = await tx.insert(rooms).values({ host: digest(credential), deck, deckVersion: version, sponsor, session, invite, state })
     .returning({ id: rooms.id });
   return room;
@@ -77,7 +85,9 @@ export async function readRoom(tx: Transaction, request: NextRequest, id: string
     }
     if (room.sponsor !== deck.owner) {
       const pair = room.sponsor && friendsEnabled() ? await friendPair(tx, room.sponsor, deck.owner) : undefined;
-      if (isBlocked(pair) || (room.invite ? room.invite !== deck.invite : !(deck.friendsShared && pair?.accepted))) unavailable();
+      const [member] = room.sponsor ? await tx.select({ role: deckMembers.role }).from(deckMembers)
+        .where(and(eq(deckMembers.deck, deck.id), eq(deckMembers.player, room.sponsor))) : [];
+      if (isBlocked(pair) || (!member && (room.invite ? room.invite !== deck.invite : !(deck.friendsShared && pair?.accepted)))) unavailable();
     }
   }
   return { room, host, teamId };
@@ -90,10 +100,42 @@ function lobbyTeams(state: RoomState) {
   }));
 }
 
-export function viewRoom({ room, host, teamId }: Seat): RoomView {
+function viewBattle({ room, host, teamId }: Seat): RoomView["battle"] {
+  const { game, battle } = room.state;
+  if (!game) return;
+  const tied = battleTeams(game);
+  if (!tied.length) return;
+  const song = game.currentSong;
+  const revealed = !!battle?.revealed;
+  return { place: placesOf(game)[tied[0].id], teamIds: tied.map(t => t.id), songsLeft: game.songs.length > 0, open: !!song,
+    guessed: Object.keys(battle?.guesses ?? {}), mine: teamId ? battle?.guesses[teamId] : undefined,
+    solution: revealed && song ? song : undefined, guesses: revealed ? battle?.guesses : undefined,
+    playback: song && !revealed && hears(room.state, host, teamId) ? { audioSrc: song.audioSrc, spotifyId: song.spotifyId } : undefined };
+}
+
+/** Whether the songs sound on this seat's device. */
+function hears(state: RoomState, host: boolean, teamId: string | null) {
+  return teamId ? !!state.members.find(m => m.id === teamId)?.music : host;
+}
+
+function viewBuzzer({ room, teamId }: Seat, now: number): RoomView["buzzer"] {
+  const { state } = room;
+  if (state.game?.status !== "playing") return;
+  const stored = state.buzzer?.round === state.round ? state.buzzer : newBuzzer(now);
+  const buzzer = state.game.showSolution ? stored : settle(stored, now);
+  return { on: !state.buzzerOff, seq: state.buzzSeq ?? 0,
+    current: buzzer.current && { teamId: buzzer.current.player, left: Math.max(0, buzzer.current.until - now) },
+    queue: buzzer.queue, wait: teamId ? waitFor(buzzer, teamId) : 0, playing: buzzer.playing, tried: buzzer.tried,
+    // Until the reveal a typed answer goes to nobody but its own team, or it could be copied.
+    mine: teamId ? buzzer.guesses?.[teamId] : undefined,
+    guesses: state.game.showSolution ? buzzer.guesses : undefined };
+}
+
+export function viewRoom(seat: Seat, now = Date.now()): RoomView {
+  const { room, host, teamId } = seat;
   const { state } = room;
   const game = state.game;
-  const base = { id: room.id, revision: room.revision, round: state.round, host, teamId,
+  const base = { id: room.id, revision: room.revision, round: state.round, host, teamId, mode: state.mode ?? "display",
     currentTeamId: null, cardPosition: null, tokens: [], solution: null, roundWinnerId: null, winnerIds: [], capacity: state.capacity };
   if (!host && !teamId) {
     if (game) forbidden();
@@ -104,8 +146,18 @@ export function viewRoom({ room, host, teamId }: Seat): RoomView {
     deckName: state.deckName, version: state.version, teams: game?.teams ?? lobbyTeams(state),
     currentTeamId: game?.currentTeamId ?? null, cardPosition: game?.cardPosition ?? null,
     tokens: game?.tokens ?? [], solution, roundWinnerId: game?.roundWinnerId ?? null, winnerIds: game?.winnerIds ?? [],
+    places: game ? placesOf(game) : undefined,
+    reached: game?.reached ? Object.keys(game.reached) : undefined,
+    battle: viewBattle(seat),
+    skipped: game?.status === "playing" && state.skipped === state.round,
+    buzzer: viewBuzzer(seat, now),
+    speakers: state.members.filter(m => m.music).map(m => m.id),
+    stats: game?.status === "finished" ? { completedRounds: game.completedRounds, roundsByTeam: game.roundsByTeam,
+      hitsByTeam: game.hitsByTeam, tieBreak: game.tieBreak, podium: !!game.reached } : undefined,
     memory: solution ? state.memories[solution.id] : undefined,
-    playback: host && game?.status === "playing" && !solution ? { audioSrc: game.currentSong?.audioSrc, spotifyId: game.currentSong?.spotifyId } : undefined };
+    // The song keeps playing after the reveal, so it stays the same until the next round.
+    playback: game?.status === "playing" && game.currentSong && hears(state, host, teamId)
+      ? { audioSrc: game.currentSong.audioSrc, spotifyId: game.currentSong.spotifyId } : undefined };
 }
 
 export function registerTeam(seat: Seat, details: { name: string; color: string }, credential: string) {
@@ -115,15 +167,124 @@ export function registerTeam(seat: Seat, details: { name: string; color: string 
   if (state.members.some(m => m.name.toLocaleLowerCase("hu") === details.name.toLocaleLowerCase("hu") || m.color === details.color))
     conflict(msg("Ez a név vagy szín már foglalt."));
   seat.teamId = randomUUID();
-  state.members.push({ ...details, id: seat.teamId, credential: digest(credential) });
+  state.members.push({ ...details, id: seat.teamId, credential: digest(credential), music: state.mode === "phones" });
 }
 
-export function applyCommand({ room, host, teamId }: Seat, cmd: RoomCommand) {
+/** Puts a friend on the room's invitation list. Only someone seated in the room may invite, and only an accepted friend. */
+export async function inviteFriend(tx: Transaction, request: NextRequest, seat: Seat, friend: string) {
+  if (!friendsEnabled() || (!seat.host && !seat.teamId)) forbidden();
+  const { state } = seat.room;
+  if (state.game) conflict(msg("A szoba megtelt vagy a játék már elindult."));
+  const player = requirePlayer(await identity(tx, request));
+  const pair = friend === player ? undefined : await friendPair(tx, player, friend);
+  if (!pair?.accepted || isBlocked(pair)) unavailableFriend();
+  await limit("room-invite:" + player, 30);
+  const [sender] = await tx.select({ name: players.name }).from(players).where(eq(players.id, player));
+  state.invited = { ...state.invited, [friend]: { from: sender.name, at: Date.now() } };
+  const [recipient] = await tx.select({ email: players.email, locale: players.locale, wanted: players.mailFriends })
+    .from(players).where(and(eq(players.id, friend), eq(players.emailVerified, true)));
+  return { id: seat.room.id, friend, sender: sender.name, recipient };
+}
+
+/** Tells the invited friend outside the app: a push, and an e-mail unless they switched those off. */
+export async function sendRoomInvitation({ id, friend, sender, recipient }: Awaited<ReturnType<typeof inviteFriend>>) {
+  if (recipient?.wanted) await sendNotice(recipient.email, recipient.locale, {
+    subject: msg("Music Game · Meghívó egy buliszobába"),
+    message: msg("{0} meghívott egy buliszobába. A linkkel csatlakozhatsz."),
+    params: { "0": sender }, path: "/buliszoba/" + id, failure: "The room invitation e-mail failed.",
+  });
+  await pushToPlayer(friend);
+}
+
+/** Rooms the player is invited into that have not started yet. */
+export async function roomInvitations(tx: Transaction, player: string): Promise<RoomInvitation[]> {
+  if (!friendsEnabled()) return [];
+  const rows = await tx.select({ id: rooms.id, state: rooms.state }).from(rooms)
+    .where(sql`${rooms.state} -> 'invited' ->> ${player} is not null and ${rooms.state} ->> 'game' is null`).limit(10);
+  // A room that never started stops asking after a day.
+  return rows.filter(({ state }) => state.invited![player].at > Date.now() - 86400_000)
+    .map(({ id, state }) => ({ id, from: state.invited![player].from, deckName: state.deckName }));
+}
+
+/** Stops and music reports arrive from several phones at once, so they neither need nor move the room's revision. */
+export function quietCommand(action: RoomCommand["action"]) {
+  return ["buzzer", "stop", "stopDone", "stopGuess", "sounding"].includes(action);
+}
+
+function applyBuzzer(seat: Seat, cmd: RoomCommand, now: number) {
+  const { host, teamId } = seat;
+  const { state } = seat.room;
+  const game = state.game;
+  if (cmd.action === "buzzer") {
+    if (!host || cmd.on === undefined) forbidden();
+    state.buzzerOff = !cmd.on;
+    if (!cmd.on && state.buzzer) state.buzzer = { ...state.buzzer, ...closeBuzzer(state.buzzer, now) };
+    return;
+  }
+  const open = game?.status === "playing" && !game.showSolution && cmd.round === state.round;
+  const stored = state.buzzer?.round === state.round ? state.buzzer : { ...newBuzzer(now), round: state.round, sounding: {} };
+  if (cmd.action === "sounding") {
+    if ((!host && !teamId) || cmd.on === undefined) forbidden();
+    // A report that comes too late for its round is simply of no use.
+    if (!open || !hears(state, host, teamId)) return;
+    const sounding = { ...stored.sounding, [teamId ?? "host"]: cmd.on };
+    state.buzzer = { ...stored, ...setPlaying(stored, Object.values(sounding).some(Boolean), now), sounding };
+    return;
+  }
+  if (cmd.action === "stopGuess") {
+    if (!teamId || state.mode !== "phones") forbidden();
+    const guess = { title: cmd.title?.trim() ?? "", artist: cmd.artist?.trim() ?? "" };
+    const written = open ? writeGuess(stored, teamId, guess, now) : null;
+    if (!written?.accepted) {
+      // What was saved while typing stays; only a press on the send button is told that it was late.
+      if (cmd.on) conflict(msg("Lejárt a válaszidő, a tipp már nem küldhető."));
+      return;
+    }
+    state.buzzer = { ...stored, ...(cmd.on ? endStop(written.buzzer, teamId, now) : written.buzzer) };
+    return;
+  }
+  if (!open) conflict(msg("Ebben a körben már nem lehet megállítani a zenét."));
+  if (cmd.action === "stop") {
+    if (!teamId) forbidden();
+    if (state.buzzerOff) conflict(msg("A stop gomb ki van kapcsolva ebben a szobában."));
+    const { buzzer, refused } = pressStop(stored, teamId, now);
+    if (refused === "cooldown") conflict(msg("Még nem állíthatjátok meg újra a zenét."));
+    state.buzzer = { ...stored, ...buzzer };
+    return;
+  }
+  // "stopDone": the one answering, or the host for them.
+  const player = host ? cmd.teamId ?? teamId : teamId;
+  if (!player || (!host && cmd.teamId !== undefined && cmd.teamId !== teamId)) forbidden();
+  state.buzzer = { ...stored, ...endStop(stored, player, now) };
+}
+
+export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now()) {
+  const { room, host } = seat;
   const { state } = room;
   const game = state.game;
-  const teamAction = ["place", "steal", "withdraw"].includes(cmd.action);
-  if (teamAction ? !teamId : !host) forbidden();
-  if (cmd.round !== state.round || cmd.revision !== room.revision) conflict(msg("A szoba közben frissült. Ellenőrizd az idővonalat."));
+  if (cmd.action === "music") {
+    const member = state.members.find(m => m.id === seat.teamId);
+    if (!member || cmd.on === undefined) forbidden();
+    // A setting of this phone: it does not depend on the round or on what the others just did.
+    member.music = cmd.on;
+    return;
+  }
+  if (quietCommand(cmd.action)) {
+    applyBuzzer(seat, cmd, now);
+    state.buzzSeq = (state.buzzSeq ?? 0) + 1;
+    return;
+  }
+  const move = ["place", "steal", "withdraw"].includes(cmd.action);
+  // A shared display may move for any team; a phone only ever moves for its own.
+  const display = host && !seat.teamId;
+  if (cmd.teamId !== undefined && (!move || !display || !game?.teams.some(t => t.id === cmd.teamId))) forbidden();
+  const teamId = display ? cmd.teamId ?? null : seat.teamId;
+  // The active team may pass on its own turn; otherwise skipping is the host's call.
+  const ownSkip = cmd.action === "skip" && !!teamId && teamId === game?.currentTeamId;
+  if (move || cmd.action === "battleGuess" ? !teamId : !host && !ownSkip) forbidden();
+  // The tied teams guess at the same moment, so only the song has to match, not the revision.
+  const stale = cmd.action !== "battleGuess" && cmd.revision !== room.revision;
+  if (cmd.round !== state.round || stale) conflict(msg("A szoba közben frissült. Ellenőrizd az idővonalat."));
   if (cmd.action === "start") {
     if (game || state.members.length < 2) conflict(msg("Legalább két csapat szükséges az induláshoz."));
     state.game = gameReducer(undefined, startGame({ ...state.rules, selectedGenres: state.rules.genre,
@@ -132,27 +293,39 @@ export function applyCommand({ room, host, teamId }: Seat, cmd: RoomCommand) {
     state.round = 1;
     return;
   }
+  if (cmd.action.startsWith("battle")) return applyBattle(state, teamId, cmd);
   if (game?.status !== "playing") conflict(msg("Nincs folyamatban lévő kör."));
   if (cmd.action === "next") {
     if (!game.showSolution || (cmd.tokenWinnerId && !game.teams.some(t => t.id === cmd.tokenWinnerId))) conflict(msg("Érvénytelen körlezárás."));
     state.game = gameReducer(game, nextRound({ tokenWinnerId: cmd.tokenWinnerId ?? null }));
     state.round++;
+    delete state.skipped;
     return;
   }
   if (game.showSolution) conflict(msg("A kört már felfedték."));
   const ownToken = game.tokens.find(t => t.teamId === teamId);
+  const skipped = state.skipped === state.round;
+  const active = teamId === game.currentTeamId;
+  // Once somebody has tried to steal, the guess they reacted to stays where it is.
+  const locked = !skipped && game.cardPosition !== null && game.tokens.length > 0;
   switch (cmd.action) {
     case "withdraw":
-      if (teamId === game.currentTeamId && game.cardPosition !== null) state.game = gameReducer(game, removeCard());
+      if (active && game.cardPosition !== null) {
+        if (locked) conflict(msg("Már érkezett lopótoken, a tipp nem mozdítható."));
+        state.game = gameReducer(game, removeCard());
+      }
       else if (teamId && ownToken) state.game = gameReducer(game, removeToken({ teamId }));
       else conflict(msg("Nincs visszavehető lépés."));
       break;
     case "place":
     case "steal": {
-      if (!teamId || (teamId === game.currentTeamId) !== (cmd.action === "place")) forbidden();
-      const active = game.teams.find(t => t.id === game.currentTeamId)!;
+      if (!teamId || active !== (cmd.action === "place")) forbidden();
+      if (game.reached?.[teamId] !== undefined) conflict(msg("Már célba értetek, nem lophattok."));
+      if (cmd.action === "place" && locked) conflict(msg("Már érkezett lopótoken, a tipp nem mozdítható."));
+      if (cmd.action === "steal" && !skipped && game.cardPosition === null) conflict(msg("Előbb a soron lévő csapat tippel."));
+      const turn = game.teams.find(t => t.id === game.currentTeamId)!;
       const position = cmd.position;
-      if (position === undefined || position > active.cards.length || position === game.cardPosition ||
+      if (position === undefined || position > turn.cards.length || position === game.cardPosition ||
           game.tokens.some(t => t.position === position)) conflict(msg("Ez a hely nem választható."));
       if (cmd.action === "place") state.game = gameReducer(game, placeCard({ position }));
       else if (ownToken) state.game = gameReducer(game, moveToken({ teamId, newPosition: position }));
@@ -162,21 +335,63 @@ export function applyCommand({ room, host, teamId }: Seat, cmd: RoomCommand) {
       }
       break;
     }
+    case "skip":
+      if (skipped || game.cardPosition !== null) conflict(msg("Ezt a kört már nem lehet átugrani."));
+      state.skipped = state.round;
+      break;
     case "reveal":
-      if (game.cardPosition === null) conflict(msg("Az aktív csapat még nem helyezett."));
+      if (game.cardPosition === null && !skipped) conflict(msg("Az aktív csapat még nem helyezett."));
       state.game = gameReducer(game, setShowSolution(true));
+      if (state.buzzer?.round === state.round) state.buzzer = { ...state.buzzer, ...closeBuzzer(state.buzzer, now) };
       break;
     case "swap":
       state.game = gameReducer(game, drawNewCard());
       state.round++;
+      delete state.skipped;
       break;
     case "reset":
       state.game = game.tokens.reduce((g, t) => gameReducer(g, removeToken({ teamId: t.teamId })), gameReducer(game, removeCard()));
+      delete state.skipped;
       break;
   }
 }
 
-export async function saveRoom(tx: Transaction, room: Room) {
-  room.revision++;
+function applyBattle(state: RoomState, teamId: string | null, cmd: RoomCommand) {
+  const game = state.game;
+  const tied = game ? battleTeams(game) : [];
+  if (!game || !tied.length) conflict(msg("Nincs folyamatban lévő zenecsata."));
+  const { battle } = state;
+  switch (cmd.action) {
+    case "battleStart":
+      if (game.currentSong || !game.songs.length) conflict(msg("Most nem indítható új dal."));
+      state.game = gameReducer(game, drawBattleSong());
+      state.battle = { guesses: {}, revealed: false };
+      state.round++;
+      break;
+    case "battleGuess":
+      if (!teamId || !tied.some(t => t.id === teamId)) forbidden();
+      if (!battle || battle.revealed || cmd.year === undefined) conflict(msg("Most nem lehet tippelni."));
+      battle.guesses[teamId] = cmd.year;
+      break;
+    case "battleReveal":
+      if (!battle || !tied.every(t => t.id in battle.guesses)) conflict(msg("Még nem tippelt minden csapat."));
+      battle.revealed = true;
+      break;
+    case "battleNext":
+      if (!battle?.revealed) conflict(msg("A megfejtés még nincs felfedve."));
+      state.game = gameReducer(game, submitBattle({ guesses: battle.guesses }));
+      delete state.battle;
+      state.round++;
+      break;
+    case "battleSkip":
+      state.game = gameReducer(game, skipBattle());
+      delete state.battle;
+      state.round++;
+      break;
+  }
+}
+
+export async function saveRoom(tx: Transaction, room: Room, quiet = false) {
+  if (!quiet) room.revision++;
   await tx.update(rooms).set({ state: room.state, revision: room.revision }).where(eq(rooms.id, room.id));
 }

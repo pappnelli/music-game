@@ -2,27 +2,19 @@ import { TeamDisc } from "@/components/Disc";
 import type { Team } from "@/lib/store/gameSlice";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
-
-/** Winners are first; everyone else is placed by cards, never above second. */
-export function placeOf(team: Team, teams: readonly Team[], winnerIds: readonly string[]) {
-  if (winnerIds.includes(team.id)) return 1;
-  return Math.max(winnerIds.length ? 2 : 1, 1 + teams.filter(other => other.cards.length > team.cards.length).length);
-}
-
-export function ranked(teams: readonly Team[], winnerIds: readonly string[]) {
-  return [...teams].sort((a, b) => placeOf(a, teams, winnerIds) - placeOf(b, teams, winnerIds));
-}
+import { ranked } from "@/lib/standings";
 
 const heights = ["h-24 tv:h-32", "h-16 tv:h-20", "h-11 tv:h-14"];
 
-/** The first three, the winner in the middle. The steps rise one after the other. */
-export default function Podium({ teams, winnerIds }: { teams: readonly Team[]; winnerIds: readonly string[] }) {
-  const [first, second, third] = ranked(teams, winnerIds);
+/** Everyone on the first three places, the winner in the middle; a shared place shows all its teams.
+ * The steps rise one after the other. */
+export default function Podium({ teams, places }: { teams: readonly Team[]; places: Record<string, number> }) {
+  const [first, second, ...rest] = ranked(teams, places).filter(team => places[team.id] <= 3);
 
   return (
-    <ol className="hidden w-full max-w-sm items-end justify-center gap-2 fit:flex">
-      {[second, first, third].filter(Boolean).map(team => {
-        const place = placeOf(team, teams, winnerIds);
+    <ol className="flex w-full max-w-sm shrink-0 items-end justify-center gap-2 pb-1.5">
+      {[second, first, ...rest].filter(Boolean).map(team => {
+        const place = places[team.id];
         const step = Math.min(place, 3) - 1;
         return (
           <li key={team.id} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
@@ -39,6 +31,12 @@ export default function Podium({ teams, winnerIds }: { teams: readonly Team[]; w
           </li>
         );
       })}
+      {/* Two teams still get a whole podium: the third step stands empty. */}
+      {teams.length === 2 && second && places[second.id] > 1 && (
+        <li aria-hidden className="flex min-w-0 flex-1 flex-col items-center">
+          <span className={cn("fx-rise w-full rounded-t-md border-2 border-b-0 border-dashed border-border bg-muted/40", heights[2])} />
+        </li>
+      )}
     </ol>
   );
 }

@@ -160,10 +160,10 @@ type Notice = { subject: string; message: string; params: Params; path: string; 
 export async function sendNotice(to: string, locale: Locale, { subject, message, params, path, failure }: Notice) {
   if (!playerMailConfigured()) return;
   try {
-    const profile = new URL("/profil", process.env.PLAYER_APP_URL).href;
+    const settings = new URL("/beallitasok?lap=ertesitesek", process.env.PLAYER_APP_URL).href;
     await sendPlayerMail(to, translate(locale, subject),
       `${translate(locale, message, params)}\n\n${new URL(path, process.env.PLAYER_APP_URL)}\n\n`
-      + translate(locale, msg("Az e-mail-értesítéseket a Profil oldalon kapcsolhatod ki: {0}"), { "0": profile }));
+      + translate(locale, msg("Az e-mail-értesítéseket a Beállítások oldalon kapcsolhatod ki: {0}"), { "0": settings }));
   } catch {
     console.warn(failure);
   }

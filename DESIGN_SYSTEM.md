@@ -103,6 +103,10 @@ One rule, no exceptions: every surface that needs to read as "raised" gets a fla
 
 **Boxes, unified.** A bordered `.card` panel is the only "box" a screen needs. Rows/items living inside one — team status rows, radio options, team list items, team-pick rows — stay flat at rest (border + tinted background only, no shadow of their own), so they don't compete with the panel's shadow. Shadow is added back for exactly two reasons: it's a button (`.action-tile` always has one, since buttons must read as pressable), or it's the one row that matters right now (the active team, the selected teammate in "who called it"). Standalone panels that aren't part of a list — `.round-winner`, `.qr-panel`, the hero `.winner-card` — keep their own shadow since nothing else contains them.
 
+## Timeline card origin
+
+The 6px strip on top of a timeline card says quietly how the card was got: the brand gradient for a card the team guessed, a flat muted strip for the starting card, diagonal pink/cyan stripes for a stolen one. The name of the origin is in the card's popover and accessible name.
+
 ## Screen background
 
 One smooth diagonal gradient through the brand palette (violet → cyan → hero pink) laid over the theme's base background, plus a handful of big, low-opacity, gently animated line-icons (record, headphones/music-note, radio waves, sparkle) — nothing else. This is the same recipe the real `HomeClient.tsx` already uses; the mockup's `.app-bg` + `.app-bg-icons` extends it to every screen (Setup, Game, End), not just Home, so the app feels consistent from the first screen to the last.
@@ -227,9 +231,24 @@ Every screen sits in `components/shell/AppShell`; no screen draws its own header
 | upright phone or tablet | bottom tab bar | (default) |
 | phone held sideways | icon strip | `nav-side:` |
 | tablet sideways, laptop | rail with short labels | `nav-rail:` |
-| monitor (≥1440), TV mode | full sidebar with account, language and theme | `nav-wide:` |
+| monitor (≥1440), TV mode | full sidebar | `nav-wide:` |
 
 Further variants: `short:` (phone held sideways), `fit:` (room for a screen without page scrolling). Page padding and block gap are `--page-x` and `--page-gap`. Layout pieces in `components/layout/`: `PageHeader`, `Section` / `SectionTitle`, `ResponsiveGrid`, `SplitView`, `StickyActionBar`. Icon-only controls use `IconButton`, which shows its name as a tooltip.
+
+### Where things live
+
+One thing, one place. Do not add a second way in from a menu, the footer or the home page.
+
+| Looking for | Place |
+|---|---|
+| a game mode, a running party, duels waiting | Play (home) |
+| playlists, friends | their own navigation item |
+| name, avatar, history, sign out, data export, account deletion | Profile |
+| language, theme, TV mode, sound, vibration, motion, install, notifications, Spotify | Settings (tabs: General, Notifications, Spotify) |
+| help | the "?" at the top right |
+| legal pages | footer on upright screens, bottom of Settings |
+
+Exceptions, only where the task needs them: game screens have no navigation and keep the theme switch in the header; the party setup offers to connect Spotify; guests get a sign-in button in the header.
 
 ## Setup and party room
 

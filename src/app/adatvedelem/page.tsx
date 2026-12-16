@@ -26,9 +26,9 @@ const storage = [
   msg("A parti beállításai és a futó parti állása, a csapatnevekkel (persist:root)."),
   msg("A Szóló játék mentése (music-game:solo:v1)."),
   msg("A még nem mentett vendéglista, a személyes emlékekkel együtt (music-game:guest-deck-draft:v1)."),
-  msg("A legutóbbi Buliszoba azonosítója, a telepítési ajánlat elutasítása, a profilváltás jelzése a többi lapnak és a választott téma (theme)."),
+  msg("A legutóbbi Buliszoba azonosítója, a mentett listával futó játék azonosítója (hogy a megszakadt játék folytatható legyen), a telepítési ajánlat elutasítása, a profilváltás jelzése a többi lapnak és a választott téma (theme)."),
   msg("Az eszközbeállítások: hangerő, hangeffektek, rezgés, animációk csökkentése (music-game:settings:v1), és hogy a rövid bevezető megjelent-e már (music-game:intro:v1). Bejelentkezve a beállítások (a témával együtt) a profilodba is mentődnek; bejelentkezés nélkül nem kerülnek a szerverre."),
-  msg("A lap bezárásáig: a mentett listával futó játék azonosítója és a még el nem fogadott barátmeghívó (sessionStorage)."),
+  msg("A lap bezárásáig: a még el nem fogadott barátmeghívó (sessionStorage)."),
 ];
 
 export default async function PrivacyPage() {
@@ -75,7 +75,7 @@ export default async function PrivacyPage() {
       </Section>
 
       <Section title={tx("E-mailek")}>
-        <p>{tx("Regisztrációnál és e-mail-cserénél megerősítő, jelszó-visszaállításnál visszaállító linket küldünk. Barátjelöléskor a címzett e-mailben értesítést kap a jelölő játékosnevével, ha ezt nem kapcsolta ki. Új zenepárbajról a kihívó nevével akkor küldünk levelet, ha a címzett ezt bekapcsolta. Mindkét értesítés a Profil oldalon állítható. A leveleket a Resend szolgáltatáson keresztül küldjük.")}</p>
+        <p>{tx("Regisztrációnál és e-mail-cserénél megerősítő, jelszó-visszaállításnál visszaállító linket küldünk. Barátjelöléskor a címzett e-mailben értesítést kap a jelölő játékosnevével, ha ezt nem kapcsolta ki. Új zenepárbajról a kihívó nevével akkor küldünk levelet, ha a címzett ezt bekapcsolta. Mindkét értesítés a Beállítások oldalon állítható. A leveleket a Resend szolgáltatáson keresztül küldjük.")}</p>
         <p>{tx("A visszaélések korlátozására címenként számoljuk a levélkéréseket, és ha az üzemeltető ezt beállítja, a kérés IP-címe szerint is. A barátjelöléseket és a játékeredmények mentését profilonként, a párbaj-értesítéseket küldő–címzett páronként számoljuk. A számláló csak a cím, az IP-cím, illetve a profilhoz tartozó kulcs lenyomatát tárolja.")}</p>
       </Section>
 
@@ -124,7 +124,7 @@ export default async function PrivacyPage() {
       </Section>
 
       <Section title="Spotify">
-        <p>{tx("A Spotify-összekapcsolás választható. A belépés a Spotify oldalán történik, és az app a lejátszáshoz, a lejátszás állapotának olvasásához és vezérléséhez, valamint az e-mail-cím és a fiókadatok olvasásához kér engedélyt. A kapott hozzáférési kódokat és az alapadatokat titkosított sütiben tároljuk a böngésződben, az app adatbázisába nem mentjük. Spotify-lejátszáskor a böngésződ betölti a Spotify lejátszóját (sdk.scdn.co), és közvetlenül a Spotify szolgáltatásaival kommunikál. A Spotify-linkek és QR-kódok megnyitásakor a Spotify saját tájékoztatója érvényes. Az összekapcsolást a Spotify-fiókod alkalmazásbeállításaiban vonhatod vissza; a sütit a böngészőben törölheted.")}</p>
+        <p>{tx("A Spotify-összekapcsolás választható. A belépés a Spotify oldalán történik, és az app a lejátszáshoz, a lejátszás állapotának olvasásához és vezérléséhez, valamint az e-mail-cím és a fiókadatok olvasásához kér engedélyt. Játékprofil nélkül a kapott hozzáférési kódokat és az alapadatokat titkosított sütiben tároljuk a böngésződben (legfeljebb 1 évig). Ha bejelentkezett játékprofillal kapcsolod össze, a Spotify megújító kódját titkosítva a profilodhoz kötve az app adatbázisában is megőrizzük, hogy ne kelljen újra csatlakoznod; ezt a Játékprofil → Spotify-fiók részen bármikor leválaszthatod, a profil törlésekor pedig törlődik. A lejátszólisták importálásához az app a saját lejátszólistáid olvasására is engedélyt kér, és csak a megadott linkek dalait (előadó, cím, album évszáma) kéri le. A „Mentés Spotify-lejátszólistába” gombra privát lejátszólistát hoz létre a fiókodban a lista dalaival. Spotify-lejátszáskor a böngésződ betölti a Spotify lejátszóját (sdk.scdn.co), és közvetlenül a Spotify szolgáltatásaival kommunikál. A Spotify-linkek és QR-kódok megnyitásakor a Spotify saját tájékoztatója érvényes. Az összekapcsolást a Spotify-fiókod alkalmazásbeállításaiban vonhatod vissza; a sütit a böngészőben törölheted.")}</p>
       </Section>
 
       <Section title={tx("Szolgáltatók és adattovábbítás")}>

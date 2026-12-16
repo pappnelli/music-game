@@ -4,6 +4,7 @@ import { msg, translate } from "@/lib/i18n/core";
 import { requestLocale } from "@/lib/i18n/server";
 import { duelsEnabled, friendsEnabled, listFriends } from "@/lib/server/friends";
 import { listDuels } from "@/lib/server/musicDuel";
+import { roomInvitations } from "@/lib/server/partyRoom";
 import { identity, playerRequest, reply, hasPlayerSession } from "@/lib/server/playerRequest";
 
 /**
@@ -23,6 +24,8 @@ export function GET(request: NextRequest) {
     if (duels && requests) return notice(msg("Párbaj és barátjelölés vár rád."), "/");
     if (duels) return notice(msg("Zenepárbaj vár a tippjeidre."), "/zeneparbaj");
     if (requests) return notice(msg("Új barátjelölés vár rád."), "/baratok");
+    if (process.env.ENABLE_PARTY_ROOMS !== "false" && (await roomInvitations(tx, player)).length)
+      return notice(msg("Buliszoba-meghívó vár rád."), "/buliszoba");
     return generic();
   }));
 }

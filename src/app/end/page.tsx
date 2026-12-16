@@ -1,5 +1,7 @@
 import EndClient from "./EndClient";
 import { ReduxProvider } from "@/components/ReduxProvider";
+import { Providers } from "@/components/Providers";
+import { SpotifyPlayerProvider } from "@/components/SpotifyPlayerProvider";
 import { msg } from "@/lib/i18n/core";
 import { localizedMetadata } from "@/lib/i18n/server";
 
@@ -12,5 +14,7 @@ export function generateMetadata() {
 }
 
 export default function EndPage() {
-  return <ReduxProvider><EndClient /></ReduxProvider>;
+  return <ReduxProvider>
+    <Providers><SpotifyPlayerProvider><EndClient /></SpotifyPlayerProvider></Providers>
+  </ReduxProvider>;
 }

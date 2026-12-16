@@ -2,15 +2,21 @@ import SongReportForm from "@/components/SongReportForm";
 import ClipPlayer from "@/components/ClipPlayer";
 import RevealMemory from "@/components/RevealMemory";
 import FlipReveal from "@/components/game-fx/FlipReveal";
+import Disc from "@/components/Disc";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { Song } from "@/lib/store/gameSlice";
 import { useAppSelector } from "@/lib/store/hooks";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
-import { Sparkles, Volume2 } from "lucide-react";
-import { useRef } from "react";
+import { QrCode, Sparkles, Volume2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { setDisplayPrefs, useDisplayPrefs } from "../displayPrefs";
 import SongCard from "../gameplaytimeline/SongCard";
 import RoundWinner from "../statusbar/RoundWinner";
+import AdminSongDialog from "./AdminSongDialog";
+import CorrectRoundDialog from "./CorrectRoundDialog";
 import QRCodeDisplay from "./QRCodeDisplay";
+import SeekControls from "./SeekControls";
 import { useT } from "@/lib/i18n/client";
 
 interface RoundSolutionMediaProps {
@@ -23,28 +29,67 @@ interface RoundSolutionMediaProps {
 export default function RoundSolutionMedia({ showSolution, currentSong, teamColor }: RoundSolutionMediaProps) {
   const tx = useT();
   const launch = useAppSelector(s => s.game.launch);
+  const musicMode = useAppSelector(s => s.game.musicMode);
+  const prefs = useDisplayPrefs();
+  // With scan codes as the way to play, hiding the code is for this visit only.
+  const [qrHidden, setQrHidden] = useState(false);
 
   const spotifyId = currentSong?.spotifyId;
+  const trackId = musicMode === "spotify" ? spotifyId?.split("/").pop()?.split("?")[0] : undefined;
   const ref = useRef<HTMLDivElement>(null);
   const fadeStyle = useEdgeFadeStyle(ref, "y");
 
+  const qrShown = musicMode === "spotify" ? prefs.qrWhilePlaying || !trackId : !qrHidden;
+  const toggleQr = () => (musicMode === "spotify" ? setDisplayPrefs({ qrWhilePlaying: !qrShown }) : setQrHidden(qrShown));
+  const qrToggle = (
+    <Button type="button" variant="ghost" size="sm" aria-pressed={qrShown} onClick={toggleQr}>
+      <QrCode />{qrShown ? tx("QR-kód elrejtése") : tx("QR-kód mutatása")}
+    </Button>
+  );
+
   return (
-    <Card className="relative min-h-32 flex-1 p-2 tablet-land:h-full tablet-land:p-3 fit:h-full fit:p-4" data-reveal="">
+    <Card className="relative flex-1 p-2 sm:min-h-32 tablet-land:h-full tablet-land:p-3 fit:h-full fit:p-4" data-reveal="">
       <div
         ref={ref}
         style={fadeStyle}
-        // "safe": a tall answer starts at the top instead of being cut off at both ends.
-        className="flex min-h-0 flex-1 flex-col items-center gap-3 [container-type:size] overflow-x-hidden overflow-y-auto px-1 pb-2 text-center [justify-content:safe_center]"
+        // "safe": a tall answer starts at the top instead of being cut off at both ends. A phone
+        // lets the card grow with what is in it; the page scrolls.
+        className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-x-hidden px-1 pb-2 text-center [justify-content:safe_center] max-sm:gap-2 sm:overflow-y-auto sm:[container-type:size]"
       >
         {!showSolution && currentSong?.audioSrc ? (
-          <ClipPlayer key={currentSong.id} src={currentSong.audioSrc} hotkey />
+          <>
+            <ClipPlayer key={currentSong.id} src={currentSong.audioSrc} hotkey />
+            <SongReportForm key={`report-${currentSong.id}`} song={currentSong} hidden />
+          </>
         ) : !showSolution ? (
           <>
-            <span className="flex shrink-0 items-center gap-1.5 text-xs font-black tracking-wide text-primary uppercase">
-              <Volume2 className="size-4 animate-wiggle [--anim-duration:1.6s]" />
-              {tx("Olvasd be a lejátszáshoz")}
-            </span>
-            <QRCodeDisplay spotifyId={spotifyId} color={teamColor} />
+            {qrShown ? (
+              // A phone has the width for the words and the code next to each other.
+              <div className="contents max-sm:flex max-sm:w-full max-sm:items-center max-sm:gap-3">
+                <div className="contents max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:flex-col max-sm:items-center max-sm:gap-2">
+                  <span className="flex shrink-0 items-center gap-1.5 text-xs font-black tracking-wide text-primary uppercase max-sm:flex-col">
+                    <Volume2 className="size-4 animate-wiggle [--anim-duration:1.6s]" />
+                    {tx("Olvasd be a lejátszáshoz")}
+                  </span>
+                  <span className="sm:hidden">{qrToggle}</span>
+                </div>
+                <div className="contents max-sm:flex max-sm:w-[9.5rem] max-sm:shrink-0 max-sm:justify-center">
+                  <QRCodeDisplay spotifyId={spotifyId} color={teamColor} />
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 sm:flex-col">
+                <Disc size={64} spin={musicMode === "spotify"} spinDuration="4s" colorA={teamColor} shadow="0 4px 0 0 var(--border)" />
+                <span className="text-xs font-black tracking-wide text-primary uppercase">
+                  {musicMode === "spotify" ? tx("Hallgassátok, és tippeljetek") : tx("A QR-kód el van rejtve")}
+                </span>
+              </div>
+            )}
+            {trackId && <SeekControls trackId={trackId} />}
+            <div className="flex shrink-0 flex-wrap items-center justify-center gap-1">
+              <span className={qrShown ? "max-sm:hidden" : undefined}>{qrToggle}</span>
+              {currentSong && <SongReportForm key={`report-${currentSong.id}`} song={currentSong} hidden />}
+            </div>
           </>
         ) : (
           currentSong && (
@@ -53,11 +98,19 @@ export default function RoundSolutionMedia({ showSolution, currentSong, teamColo
                 <Sparkles className="size-4" />
                 {tx("Megfejtés")}
               </span>
-              <FlipReveal><SongCard song={currentSong} /></FlipReveal>
+              {/* Song and winner share a row on a phone. */}
+              <div className="contents max-sm:grid max-sm:w-full max-sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] max-sm:items-center max-sm:gap-2 max-sm:pb-2">
+                <FlipReveal><SongCard song={currentSong} /></FlipReveal>
+                <RoundWinner />
+              </div>
               {currentSong.album && <p className="text-xs font-bold wrap-anywhere">{tx("Album · {0}", { "0": currentSong.album })}</p>}
               {launch && <RevealMemory party key={currentSong.id} id={launch.id} song={currentSong.id} />}
-              <RoundWinner />
-              {!currentSong.audioSrc && <SongReportForm key={currentSong.id} song={currentSong} />}
+              {trackId && <SeekControls trackId={trackId} />}
+              <div className="flex shrink-0 flex-wrap items-center justify-center gap-1">
+                <CorrectRoundDialog key={`correct-${currentSong.id}`} />
+                {!currentSong.audioSrc && <AdminSongDialog key={`admin-${currentSong.id}`} song={currentSong} />}
+                <SongReportForm key={currentSong.id} song={currentSong} />
+              </div>
             </>
           )
         )}

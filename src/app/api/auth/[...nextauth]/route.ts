@@ -1,9 +1,16 @@
-import NextAuth from "next-auth";
+import type { NextRequest } from "next/server";
+import NextAuth, { type NextAuthOptions } from "next-auth";
 import SpotifyProvider from "next-auth/providers/spotify";
 
-const SCOPES = ["streaming", "user-read-email", "user-read-private", "user-read-playback-state", "user-modify-playback-state"].join(" ");
+import { currentToken, playerMargin, signedInToken, usualMargin } from "@/lib/server/spotifySession";
+import { spotifyScopes as SCOPES } from "@/lib/spotifyLinks";
 
-const authOptions = {
+// The browser's own Spotify sign-in lasts a year. The profile keeps its own stored link for good (see /api/player/spotify).
+const YEAR = 365 * 24 * 60 * 60;
+
+const options = (margin: number): NextAuthOptions => ({
+  session: { strategy: "jwt", maxAge: YEAR },
+  jwt: { maxAge: YEAR },
   providers: [
     SpotifyProvider({
       clientId: process.env.SPOTIFY_CLIENT_ID!,
@@ -12,60 +19,23 @@ const authOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, account, user }: any) {
-      if (account && user) {
-        // token.accessToken = account.access_token; // Itt mentjük el a token-t a JWT-be
-        return {
-          accessToken: account.access_token,
-          refreshToken: account.refresh_token,
-          accessTokenExpires: Date.now() + account.expires_in * 1000,
-          user,
-        };
-      }
-      // return token;
-      if (Date.now() < token.accessTokenExpires) {
-        return token;
-      }
-
-      return refreshAccessToken(token);
+    async jwt({ token, account, user }) {
+      if (account && user) return signedInToken(account, user);
+      return currentToken(token, margin);
     },
-    async session({ session, token }: any) {
-      session.accessToken = token.accessToken;
-      session.error = token.error;
+    async session({ session, token }) {
+      session.accessToken = token.accessToken as string | undefined;
+      session.accessTokenExpires = token.accessTokenExpires as number | undefined;
+      session.error = token.error as string | undefined;
       return session;
     },
   },
-};
+});
 
-async function refreshAccessToken(token: any) {
-  console.log("-> Token frissítése indul...");
-  try {
-    const url = "https://accounts.spotify.com/api/token";
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        Authorization: `Basic ${Buffer.from(process.env.SPOTIFY_CLIENT_ID + ":" + process.env.SPOTIFY_CLIENT_SECRET).toString("base64")}`,
-      },
-      body: new URLSearchParams({
-        grant_type: "refresh_token",
-        refresh_token: token.refreshToken,
-      }),
-    });
-
-    const refreshedTokens = await response.json();
-
-    return {
-      ...token,
-      accessToken: refreshedTokens.access_token,
-      accessTokenExpires: Date.now() + refreshedTokens.expires_in * 1000,
-      refreshToken: refreshedTokens.refresh_token ?? token.refreshToken,
-    };
-  } catch (error) {
-    console.log("Error refreshing access token", error);
-    return { ...token, error: "RefreshAccessTokenError" };
-  }
+// `/api/auth/session?player=1` is how the web player asks: it needs a token with most of its hour left.
+function handler(request: NextRequest, context: unknown) {
+  const margin = request.nextUrl.searchParams.has("player") ? playerMargin : usualMargin;
+  return NextAuth(options(margin))(request, context);
 }
 
-const handler = NextAuth(authOptions);
 export { handler as GET, handler as POST };

@@ -1,6 +1,7 @@
 "use client";
 
 import Confetti from "@/components/game-fx/Confetti";
+import WinFlash from "@/components/game-fx/WinFlash";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TeamDisc } from "@/components/Disc";
@@ -15,9 +16,10 @@ import Podium from "./Podium";
 interface WinnerViewProps {
   winners: Team[];
   teams: Team[];
+  places: Record<string, number>;
 }
 
-export default function WinnerView({ winners, teams }: WinnerViewProps) {
+export default function WinnerView({ winners, teams, places }: WinnerViewProps) {
   const tx = useT();
   const navigate = useAppNavigate();
   const dispatch = useAppDispatch();
@@ -30,6 +32,9 @@ export default function WinnerView({ winners, teams }: WinnerViewProps) {
   };
 
   return (
+    <>
+    {/* Outside the card, which is frosted and would keep the flash inside itself. */}
+    <WinFlash color={winners[0]?.color} />
     <Card variant="hero" className="shrink-0 items-center gap-4 rounded-xl border-primary px-4 py-5 text-center shadow-press-lg shadow-primary-deep animate-pop-in-slow sm:px-6">
       <Confetti color={winners[0]?.color} />
       <Sparkles aria-hidden className="absolute top-6 left-6 size-4 text-accent/70 animate-twinkle" />
@@ -51,12 +56,13 @@ export default function WinnerView({ winners, teams }: WinnerViewProps) {
         </span>
       </h1>
 
-      <Podium teams={teams} winnerIds={winners.map(team => team.id)} />
+      <Podium teams={teams} places={places} />
 
       <Button type="button" size="lg" onClick={handleBackToHome}>
         <Home className="size-4" />
         {tx("Vissza a főoldalra")}
       </Button>
     </Card>
+    </>
   );
 }

@@ -78,7 +78,7 @@ export async function testFriendsAndDuel(a: Page, b: Page, outsider: Page, base:
   const path = "duels?id=" + id;
   const first = await api<DuelView>(a, path);
   assert.equal(rejectedMail(), mailsBeforeDuel, "Duel mail is off by default");
-  await b.goto(base + "/profil");
+  await b.goto(base + "/beallitasok");
   await openNotifications(b);
   const duelMail = b.getByRole("switch", { name: "Új zenepárbaj" });
   assert.equal(await duelMail.getAttribute("aria-checked"), "false");

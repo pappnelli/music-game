@@ -9,14 +9,13 @@ import { clearGuesses, drawNewCard, nextRound, setShowSolution, Song, Team, Toke
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
 import { Check, Eraser, Eye, LucideIcon, Play, Radio, Shuffle, SkipForward, Trophy, Undo2 } from "lucide-react";
-import { useSession } from "next-auth/react";
+import { signIn } from "next-auth/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import { togglePlaybackEvent } from "@/lib/shortcuts";
 import { playSound } from "@/lib/sounds";
 import { useT } from "@/lib/i18n/client";
-import { msg } from "@/lib/i18n/core";
 
 interface ActionsPanelProps {
   showSolution: boolean;
@@ -56,8 +55,7 @@ function ActionTile({ icon: Icon, label, onClick, disabled, name, shortcut }: Ac
 
 export default function ActionsPanel({ showSolution, currentSong, cardPosition, teams, usedTokens, currentTeamId }: ActionsPanelProps) {
   const tx = useT();
-  const { data: session } = useSession();
-  const { deviceId, togglePlayback } = useSpotify();
+  const { deviceId, play, togglePlayback } = useSpotify();
 
   const dispatch = useDispatch();
   const store = useStore<RootState>();
@@ -65,7 +63,8 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
   const musicMode = useSelector((state: RootState) => state.game.musicMode);
   const lastStep = useSelector((state: RootState) => state.game.history?.at(-1));
 
-  const [failedTrack, setFailedTrack] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ track: string; reason: "failed" | "login" } | null>(null);
+  const autoPlayed = useRef<string | null>(null);
   const [selectedTeamId, setSelectedTeamId] = useState<string | null>(null);
 
   const actionsRef = useRef<HTMLDivElement>(null);
@@ -73,37 +72,19 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
   const teamsRef = useRef<HTMLDivElement>(null);
 
   const spotifyId = currentSong?.spotifyId?.split("/").pop()?.split("?")[0];
-  const accessToken = session?.accessToken;
 
   const handlePlayMusic = useCallback(async () => {
-    if (!accessToken || !deviceId || !spotifyId) {
-      setFailedTrack(spotifyId ?? "missing");
-      return;
-    }
+    const track = spotifyId ?? "missing";
+    const result = spotifyId ? await play(spotifyId) : "failed";
+    setFailure(result === "ok" ? null : { track, reason: result });
+  }, [play, spotifyId]);
 
-    try {
-      const response = await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${deviceId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({
-          uris: [`spotify:track:${spotifyId}`],
-        }),
-      });
-      if (!response.ok) throw new Error(msg("A Spotify-lejátszás nem sikerült"));
-      setFailedTrack(null);
-    } catch {
-      setFailedTrack(spotifyId);
-    }
-  }, [accessToken, deviceId, spotifyId]);
-
+  // Each round's track starts by itself once. A reconnect or token refresh must not restart it.
   useEffect(() => {
-    if (spotifyId && musicMode === "spotify") {
-      handlePlayMusic();
-    }
-  }, [handlePlayMusic, spotifyId, musicMode]);
+    if (!spotifyId || !deviceId || musicMode !== "spotify" || autoPlayed.current === spotifyId) return;
+    autoPlayed.current = spotifyId;
+    void handlePlayMusic();
+  }, [handlePlayMusic, spotifyId, deviceId, musicMode]);
 
   // Space bar in Spotify mode: pause or resume the round's track, or start it if it is not loaded.
   useEffect(() => {
@@ -143,7 +124,8 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
   const rotatedTeams = currentIdx >= 0 ? [...teams.slice(currentIdx), ...teams.slice(0, currentIdx)] : teams;
 
   const undoName = tx("Visszavonás{0}", { "0": lastStep ? ` · ${tx(lastStep.label)}` : "" });
-  const playFailed = failedTrack === (spotifyId ?? "missing");
+  const failedReason = failure?.track === (spotifyId ?? "missing") ? failure.reason : null;
+  const playFailed = failedReason !== null;
 
   return (
     <Card className="flex min-h-0 flex-col gap-2 p-2 tablet-land:h-full tablet-land:p-3 fit:h-full fit:gap-3">
@@ -176,8 +158,14 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
             <ActionTile icon={Eraser} label={tx("Tippek törlése")} onClick={() => dispatch(clearGuesses())} disabled={cardPosition === null && usedTokens.length === 0} />
             <ActionTile icon={Undo2} label={tx("Visszavonás{0}", { "0": "" })} name={undoName} shortcut="undo" onClick={handleUndo} disabled={!lastStep} />
           </div>
-          {musicMode === "spotify" && playFailed &&
+          {musicMode === "spotify" && failedReason === "failed" &&
             <p role="alert" className="text-xs">{tx("A hang nem indult el. Próbáld újra, vagy válaszd a dalcserét.")}</p>}
+          {musicMode === "spotify" && failedReason === "login" && <>
+            <p role="alert" className="text-xs">{tx("A Spotify-bejelentkezés lejárt. Csatlakoztasd újra.")}</p>
+            <Button type="button" variant="secondary" className="w-full shrink-0" onClick={() => signIn("spotify", { callbackUrl: "/game?playback=active" })}>
+              {tx("Spotify újracsatlakoztatása")}
+            </Button>
+          </>}
         </div>
       ) : (
         <div className="flex min-h-0 flex-col gap-2 pb-1 tablet-land:flex-1 fit:flex-1 fit:gap-2.5">
@@ -185,7 +173,7 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
 
           <div
             ref={teamsRef}
-            className="flex min-w-0 gap-1.5 overflow-x-auto pb-1 tablet-land:flex-1 tablet-land:flex-col tablet-land:overflow-x-hidden tablet-land:overflow-y-auto fit:flex-1 fit:flex-col fit:overflow-x-hidden fit:overflow-y-auto"
+            className="flex min-w-0 gap-1.5 overflow-x-auto pb-1 max-sm:grid max-sm:grid-cols-2 max-sm:overflow-x-visible tablet-land:flex-1 tablet-land:flex-col tablet-land:overflow-x-hidden tablet-land:overflow-y-auto fit:flex-1 fit:flex-col fit:overflow-x-hidden fit:overflow-y-auto"
           >
             {rotatedTeams.map((team) => {
               const isSelected = selectedTeamId === team.id;
@@ -205,7 +193,7 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
                       : undefined
                   }
                   className={cn(
-                    "relative mb-1 flex min-h-11 w-40 shrink-0 items-center gap-2 rounded-md border-2 px-2.5 py-2 text-left text-xs font-bold outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/60 tablet-land:mb-0 tablet-land:w-full fit:mb-0 fit:w-full",
+                    "relative mb-1 flex min-h-11 w-40 shrink-0 items-center gap-2 rounded-md border-2 px-2.5 py-2 max-sm:mb-0 max-sm:w-auto max-sm:min-w-0 text-left text-xs font-bold outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/60 tablet-land:mb-0 tablet-land:w-full fit:mb-0 fit:w-full",
                     !isSelected && "border-border bg-muted/30 opacity-70 hover:opacity-100",
                   )}
                 >

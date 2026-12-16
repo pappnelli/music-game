@@ -20,7 +20,7 @@ npm test
 
 Open [the local warm-up](http://127.0.0.1:3000/demo). The featured sample deck also works in Solo and Game Night without a database. For the full party catalog and Backstage, configure the appropriate environment variables from `.env.example`. Existing party saves use the Redux persistence key. Solo games using the featured or public catalog deck are saved locally. The warm-up lives in memory.
 
-`ENABLE_SOLO_SPOTIFY_CATALOG=true` enables Spotify-linked recordings in Solo and Music Duel. Enable it only after confirming permission for the intended game use. The warm-up and sample deck play local audio. [Spotify Developer Policy](https://developer.spotify.com/policy)
+Spotify-linked recordings are playable in Solo and Music Duel by default; `ENABLE_SOLO_SPOTIFY_CATALOG=false` turns them off (read at build time). Check that the intended game use is permitted. The warm-up and sample deck play local audio. [Spotify Developer Policy](https://developer.spotify.com/policy)
 
 ## Player accounts and private decks
 

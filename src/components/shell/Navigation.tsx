@@ -1,31 +1,22 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { CircleHelp, CircleUserRound, Download, Ellipsis, Gamepad2, Library, LogIn, LogOut, Settings, Users, type LucideIcon } from "lucide-react";
-import PlayerAvatar from "@/components/PlayerAvatar";
+import { CircleUserRound, Gamepad2, Library, LogIn, ScanLine, Settings, Users, type LucideIcon } from "lucide-react";
 import Disc from "@/components/Disc";
-import LanguageToggle from "@/components/LanguageToggle";
-import ThemeToggle from "@/components/ThemeToggle";
 import { CountBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tooltip } from "@/components/ui/tooltip";
 import { useT } from "@/lib/i18n/client";
 import { msg, type Translate } from "@/lib/i18n/core";
-import { useInstallOffer } from "@/lib/installPrompt";
-import { legalLinks } from "@/lib/legalConfig";
 import type { NavFlags } from "@/lib/notificationTypes";
-import { leaveProfile, playerApi } from "@/lib/playerClient";
-import { dropBrowserSubscription } from "@/lib/pushClient";
 import type { NotificationState } from "@/lib/useNotifications";
 import { cn } from "@/lib/utils";
 
 // One navigation in the shape the screen has room for (globals.css: nav-side, nav-rail, nav-wide):
 // a bottom bar on upright screens, an icon strip on a phone held sideways, a rail with short
 // labels on tablets and laptops, and a full sidebar on monitors and in TV mode.
+//
+// Every destination has this one way in, the same on every screen. Do not add a second one in a
+// menu, the footer or the home page. Help is the "?" of the header (AppShell).
 
 type BadgeKey = "duels" | "friendRequests";
 export interface NavItem { href: string; label: string; icon: LucideIcon; badge?: BadgeKey; match: string[] }
@@ -36,9 +27,11 @@ const GAME_ROUTES = ["/", "/solo", "/demo", "/zeneparbaj", "/buliszoba", "/setup
 export function navItems(flags: NavFlags): NavItem[] {
   return [
     { href: "/", label: msg("Játék"), icon: Gamepad2, badge: flags.duels ? "duels" : undefined, match: GAME_ROUTES },
+    { href: "/szkenner", label: msg("Beolvasás"), icon: ScanLine, match: ["/szkenner"] },
     ...(flags.decks ? [{ href: "/paklik", label: msg("Lejátszási listák"), icon: Library, match: ["/paklik"] }] : []),
     ...(flags.friends ? [{ href: "/baratok", label: msg("Barátok"), icon: Users, badge: "friendRequests" as const, match: ["/baratok"] }] : []),
     ...(flags.profiles ? [{ href: "/profil", label: msg("Profil"), icon: CircleUserRound, match: ["/profil"] }] : []),
+    { href: "/beallitasok", label: msg("Beállítások"), icon: Settings, match: ["/beallitasok"] },
   ];
 }
 
@@ -48,8 +41,6 @@ function isActive(item: NavItem, pathname: string) {
 
 const badgeText = (tx: Translate, key: BadgeKey, count: number) =>
   tx(key === "duels" ? msg("{0} rád váró párbaj") : msg("{0} új barátkérés"), { "0": count });
-
-export const appLinks = [{ href: "/sugo", label: msg("Súgó") }, { href: "/beallitasok", label: msg("Beállítások") }];
 
 interface NavProps { items: NavItem[]; pathname: string; notes: NotificationState }
 
@@ -87,31 +78,7 @@ export function TabBar({ items, pathname, notes }: NavProps) {
   );
 }
 
-/** The help, settings and legal links, which the footer carries where there is no side bar. */
-function MoreMenu({ className }: { className?: string }) {
-  const tx = useT();
-  return (
-    <DropdownMenu>
-      <Tooltip label={tx("Súgó és beállítások")} side="right">
-        <DropdownMenuTrigger asChild>
-          <button type="button" aria-label={tx("Súgó és beállítások")}
-            className={cn("flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-[state=open]:bg-muted", className)}>
-            <Ellipsis className="size-5" aria-hidden />
-          </button>
-        </DropdownMenuTrigger>
-      </Tooltip>
-      <DropdownMenuContent side="right" align="end" className="w-56">
-        {appLinks.map(link => <DropdownMenuItem key={link.href} asChild>
-          <Link href={link.href}>{link.href === "/sugo" ? <CircleHelp aria-hidden /> : <Settings aria-hidden />}{" "}{tx(link.label)}</Link>
-        </DropdownMenuItem>)}
-        {legalLinks.length > 0 && <DropdownMenuSeparator />}
-        {legalLinks.map(link => <DropdownMenuItem key={link.href} asChild><Link href={link.href}>{tx(link.label)}</Link></DropdownMenuItem>)}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-export function SideNav({ items, pathname, notes, flags }: NavProps & { flags: NavFlags }) {
+export function SideNav({ items, pathname, notes }: NavProps) {
   const tx = useT();
   return (
     <div className="sticky top-0 z-(--z-tabbar) hidden h-dvh w-[calc(4rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-2 overflow-y-auto border-r-2 border-border bg-background/80 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[env(safe-area-inset-left)] backdrop-blur-xl [view-transition-name:site-sidebar] nav-side:flex nav-rail:w-[calc(5.5rem+env(safe-area-inset-left))] nav-wide:w-64 nav-wide:items-stretch nav-wide:gap-4 nav-wide:px-3 nav-wide:py-4">
@@ -142,79 +109,17 @@ export function SideNav({ items, pathname, notes, flags }: NavProps & { flags: N
         </ul>
       </nav>
 
-      <div className="mt-auto flex flex-col items-center gap-2 nav-wide:items-stretch">
-        <MoreMenu className="nav-wide:hidden" />
-        <nav aria-label={tx("Súgó és beállítások")} className="hidden nav-wide:block">
-          <ul className="px-3 text-xs font-bold text-muted-foreground">
-            {[...appLinks, ...legalLinks].map(link => <li key={link.href}>
-              <Link href={link.href} aria-current={pathname === link.href ? "page" : undefined}
-                className="flex min-h-8 items-center rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary">{tx(link.label)}</Link>
-            </li>)}
-          </ul>
-        </nav>
-        <div className="hidden items-center gap-2 border-t-2 border-border pt-3 nav-wide:flex">
-          <AccountMenu flags={flags} notes={notes} side="top" />
-          <div className="ml-auto flex items-center gap-2">
-            <LanguageToggle />
-            <ThemeToggle />
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
 
-export function AccountMenu({ flags, notes, side = "bottom" }: { flags: NavFlags; notes: NotificationState; side?: "top" | "bottom" }) {
+/** Sign-in for guests. A signed-in player has the "Profil" item of the navigation instead. */
+export function LoginButton({ flags, notes }: { flags: NavFlags; notes: NotificationState }) {
   const tx = useT();
-  const [busy, setBusy] = useState(false);
-  const install = useInstallOffer();
-  if (!flags.profiles || !notes.loaded) return flags.profiles ? <div className="size-10 shrink-0" aria-hidden /> : null;
-  if (!notes.profile) {
-    return (
-      <Button asChild variant="outline" className="h-10 px-3.5">
-        <Link href="/profil"><LogIn className="size-4" aria-hidden /><span className="hidden sm:inline">{tx("Belépés")}</span><span className="sr-only sm:hidden">{tx("Belépés a játékprofilba")}</span></Link>
-      </Button>
-    );
-  }
-  const { name, avatar, icons } = notes.profile;
-  const alerts = (flags.friends ? notes.friendRequests : 0);
-  async function logout() {
-    setBusy(true);
-    try {
-      await playerApi("player", { action: "logout" });
-      await dropBrowserSubscription();
-      leaveProfile("/");
-    } catch {
-      setBusy(false);
-    }
-  }
+  if (!flags.profiles || !notes.loaded || notes.profile) return null;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" aria-label={tx("Fiókmenü · {0}{1}", { "0": name, "1": alerts ? `, ${badgeText(tx, "friendRequests", alerts)}` : "" })}
-          className="relative flex h-10 max-w-48 min-w-0 shrink-0 items-center gap-2 rounded-full border-2 border-primary/30 bg-card pr-1 pl-1 text-sm font-black transition-colors hover:border-primary data-[state=open]:border-primary md:pr-3">
-          <PlayerAvatar size={28} color={avatar} icons={icons} />
-          <span className={cn("hidden truncate md:inline", side === "top" && "max-w-20")}>{name}</span>
-          <CountBadge count={alerts} className="absolute -top-1.5 -right-1.5 border-2 border-background" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent side={side} align={side === "top" ? "start" : "end"} className="w-56">
-        <DropdownMenuLabel className="truncate font-black">{name}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild><Link href="/profil"><CircleUserRound />{" "}{tx("Profil")}</Link></DropdownMenuItem>
-        {flags.friends && <DropdownMenuItem asChild>
-          <Link href="/baratok"><Users />{" "}{tx("Barátok")}<CountBadge count={notes.friendRequests} className="ml-auto" /></Link>
-        </DropdownMenuItem>}
-        {install.mode === "prompt" && <DropdownMenuItem onSelect={() => void install.install()}>
-          <Download />{" "}{tx("Alkalmazás telepítése")}
-        </DropdownMenuItem>}
-        <DropdownMenuItem asChild><Link href="/beallitasok"><Settings />{" "}{tx("Beállítások")}</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild><Link href="/sugo"><CircleHelp />{" "}{tx("Súgó")}</Link></DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={busy} onSelect={e => { e.preventDefault(); void logout(); }}>
-          <LogOut />{" "}{tx("Kijelentkezés")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button asChild variant="outline" className="h-10 px-3.5">
+      <Link href="/profil"><LogIn className="size-4" aria-hidden /><span className="hidden sm:inline">{tx("Belépés")}</span><span className="sr-only sm:hidden">{tx("Belépés a játékprofilba")}</span></Link>
+    </Button>
   );
 }

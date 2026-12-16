@@ -678,19 +678,47 @@ html[data-reduce-motion] *::after {
 
 /* "Now: <team>" sweeps across at the start of a round. */
 .fx-ribbon {
-  animation: fx-ribbon 1600ms var(--ease-in-out) both;
+  animation: fx-ribbon 1900ms var(--ease-in-out) both;
 }
 @keyframes fx-ribbon {
   0% {
-    translate: -110% 0;
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.9);
   }
-  22%,
-  72% {
-    translate: 0 0;
+  16% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  24%,
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
   100% {
-    translate: 110% 0;
+    opacity: 0;
+    transform: translateY(-1.25rem) scale(0.97);
   }
+}
+
+.fx-win-flash {
+  opacity: 0;
+  animation: fx-win-flash 900ms ease-out both;
+}
+@keyframes fx-win-flash {
+  18% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-win-flash {
+    display: none;
+  }
+}
+html[data-reduce-motion] .fx-win-flash {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .fx-ribbon,

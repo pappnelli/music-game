@@ -1,39 +1,48 @@
-import { Plus } from "lucide-react";
-import { TeamDisc } from "@/components/Disc";
+import { useDroppable } from "@dnd-kit/core";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A place of the room's timeline. Every device renders the same text, so the shared display and the
- * phones always read alike; the position itself is only spoken, the picture shows it.
+ * A place of the room's timeline, as in the main game: invisible until a piece is over it, or faintly
+ * marked on a touch screen while this device has something to place. A filled place shows its piece.
  */
-export default function RoomSlot({ index, position, occupant, guess, disabled, dimmed, onClick }: {
+export default function RoomSlot({ index, label, target, highlighted, disabled, piece, onClick }: {
   index: number;
-  position: string;
-  occupant?: { name: string; color?: string };
-  /** What the occupant did here, e.g. "Tipp" or "Lopás". */
-  guess?: string;
+  label: string;
+  /** This device could put its piece here. */
+  target: boolean;
+  highlighted: boolean;
   disabled: boolean;
-  /** This player cannot take a free place now. */
-  dimmed: boolean;
+  piece?: ReactNode;
   onClick: () => void;
 }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `slot-${index}`, data: { index }, disabled: !target });
+  const filled = !!piece;
+  const lit = target && !filled && (highlighted || isOver);
+  const open = target && !filled;
+
   return (
-    <button type="button" data-slot-index={index} data-timeline-key={`slot-${index}`} title={position} disabled={disabled} onClick={onClick}
-      className={cn("group/slot relative z-1 flex shrink-0 flex-col items-center justify-center gap-1 self-stretch rounded-lg outline-none transition-[width] duration-200 focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset",
-        occupant ? "w-24 border-2 bg-background px-1 shadow-press-sm" : "w-11 enabled:hover:w-14",
-        dimmed && !occupant && "opacity-40")}
-      style={occupant ? { borderColor: occupant.color } : undefined}>
-      <span className="sr-only">{position}</span>
-      {occupant ? (
-        <>
-          <TeamDisc key={occupant.name} team={occupant} size={36} className="animate-pop-in" />
-          <span className="line-clamp-3 w-full text-center text-[0.7rem] leading-tight font-black wrap-anywhere">{guess} · {occupant.name}</span>
-        </>
-      ) : (
-        <span aria-hidden className="flex h-4/5 w-8 items-center justify-center rounded-md border-2 border-dashed border-primary/60 bg-background text-primary transition-all group-enabled/slot:group-hover/slot:w-11 group-enabled/slot:group-hover/slot:border-primary group-enabled/slot:group-hover/slot:bg-primary/15">
-          <Plus className="size-4" strokeWidth={3} />
-        </span>
+    <div ref={setNodeRef} data-slot-index={index} data-timeline-key={`slot-${index}`} title={label}
+      role={open ? "button" : undefined} tabIndex={open && !disabled ? 0 : undefined}
+      aria-label={open ? label : undefined} aria-disabled={open && disabled ? true : undefined}
+      onKeyDown={event => {
+        if (open && !disabled && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          onClick();
+        }
+      }}
+      onClick={() => { if (open && !disabled) onClick(); }}
+      className={cn("group/slot relative flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none",
+        lit ? "z-10" : "z-1",
+        filled ? "w-16 max-sm:h-16 max-sm:w-full" : "w-3 max-sm:h-3 max-sm:w-full",
+        open && "cursor-pointer")}>
+      {filled ? (
+        <div className="relative flex h-4/5 w-14 items-center justify-center animate-pop-in max-sm:h-14">{piece}</div>
+      ) : open && (
+        <span aria-hidden className={cn("pointer-events-none absolute h-4/5 w-14 rounded-md border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150 max-sm:h-10 max-sm:w-4/5",
+          lit ? "animate-pulse opacity-100"
+            : "opacity-0 group-focus-visible/slot:opacity-100 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60 max-sm:[@media(hover:none)]:h-2 max-sm:[@media(hover:none)]:w-2/5")} />
       )}
-    </button>
+    </div>
   );
 }
