@@ -43,3 +43,11 @@ next-env.d.ts
 
 # working data reports (regenerate with npm run enrich:spotify)
 /scripts/output
+
+# local Spotify / TuneMyMusic working files, not part of the app
+/.spotify-*
+/.tunemymusic-*
+/outputs/
+/TuneMyMusic-*
+/Spotify-*.txt
+/Slageraudit-*.txt
