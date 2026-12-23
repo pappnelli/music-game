@@ -38,11 +38,11 @@ export default function ReadingLayout({ children }: { children: ReactNode }) {
   return (
     <div className={cn(fillColumns, "grid-cols-[minmax(0,1fr)] justify-center max-lg:mx-auto max-lg:w-full max-lg:max-w-3xl lg:grid-cols-[16rem_minmax(0,48rem)]")}>
       <nav aria-label={tx("Tartalom")} className={scrollColumn}>
-        <ul className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+        <ul className="flex gap-2 overflow-x-auto pb-1.5 [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0">
           {items.map(item => (
-            <li key={item.id}>
+            <li key={item.id} className="shrink-0 whitespace-nowrap lg:whitespace-normal">
               <a href={`#${item.id}`} aria-current={item.id === active ? "location" : undefined}
-                className="flex min-h-11 items-center rounded-full border-2 border-border bg-card px-4 py-1 text-sm font-black text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=location]:border-primary aria-[current=location]:bg-primary/15 aria-[current=location]:text-primary lg:rounded-md">{item.label}</a>
+                className="flex min-h-11 items-center rounded-full border-2 border-panel-rim bg-panel px-4 py-1 text-sm font-black text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=location]:bg-candy aria-[current=location]:text-candy-ink lg:rounded-md">{item.label}</a>
             </li>
           ))}
         </ul>

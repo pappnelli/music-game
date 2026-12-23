@@ -31,7 +31,7 @@ export default function SongCard({ song }: SongCardProps) {
         <Disc size={66} />
       </span>
 
-      <span className="relative text-4xl font-black sm:text-5xl [@container(max-height:34rem)]:text-4xl! tracking-tight"><CountUp value={year} from={year - 40} /></span>
+      <span className="relative font-display text-4xl font-black sm:text-5xl [@container(max-height:34rem)]:text-4xl! tracking-tight"><CountUp value={year} from={year - 40} /></span>
       <div className="relative flex w-full flex-col gap-0.5 wrap-anywhere">
         <span className="text-base font-bold">{artist}</span>
         <span className="text-sm font-semibold">{title}</span>

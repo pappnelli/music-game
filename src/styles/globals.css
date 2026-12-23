@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Not inline: plain CSS rules read these variables too. */
+@theme {
+  --font-sans: 'Sora Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', 'Sora Variable', system-ui, sans-serif;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -52,6 +58,7 @@
   --radius-3xl: 1.6rem;
 
   /* Hard press shadows. Neutral by default; tint with shadow-primary-deep and friends. */
+  --color-panel-rim: var(--panel-rim);
   --shadow-press-xs: 0 2px 0 0 var(--shadow-deep);
   --shadow-press-sm: 0 3px 0 0 var(--shadow-deep);
   --shadow-press-md: 0 4px 0 0 var(--shadow-deep);
@@ -173,6 +180,10 @@ html[data-tv] {
 }
 
 /* The two candy gradients. Text on them is always candy-ink. */
+/* The one raised surface: cards, dialogs and the bars that float. */
+@utility bg-panel {
+  background-image: linear-gradient(150deg, var(--panel-1), var(--panel-2));
+}
 @utility bg-candy {
   background-image: var(--candy);
 }
@@ -182,12 +193,14 @@ html[data-tv] {
 
 /* The shared type roles of DESIGN_SYSTEM.md. */
 @utility t-display {
+  font-family: var(--font-display);
   font-size: 2.5rem;
   line-height: 1.1;
   font-weight: 900;
   letter-spacing: -0.025em;
 }
 @utility t-h1 {
+  font-family: var(--font-display);
   font-size: 1.8rem;
   line-height: 1.2;
   font-weight: 900;
@@ -311,6 +324,9 @@ html[data-reduce-motion]::view-transition-new(*) {
   --rim: #b26cc0;
   --shadow-deep: #b27abf;
   --field: #fdeef9;
+  --panel-1: #ffdcf2;
+  --panel-2: #e9deff;
+  --panel-rim: #b26cc0;
   --blob-1: #ffd0e8;
   --blob-2: #d9dcff;
   --blob-3: #ffe0d0;
@@ -322,6 +338,9 @@ html[data-reduce-motion]::view-transition-new(*) {
 }
 
 .dark {
+  --panel-1: #7d449c;
+  --panel-2: #5c448f;
+  --panel-rim: rgba(253, 230, 246, 0.55);
   --team-name-shade: 0%;
   /* Candy Neon -- dark theme: neon pink-violet-cyan glow, never pure black */
   --background: #361957;
@@ -388,6 +407,11 @@ html[data-tabbar] {
       radial-gradient(90% 55% at 100% 30%, var(--blob-2) 0%, transparent 70%),
       radial-gradient(120% 60% at 20% 100%, var(--blob-3) 0%, transparent 70%);
     background-attachment: fixed;
+  }
+  /* Titles and section labels take the display face. */
+  h1,
+  h2 {
+    font-family: var(--font-display);
   }
 }
 

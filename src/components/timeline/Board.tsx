@@ -34,7 +34,8 @@ export function useFullBleed<T extends HTMLElement>() {
       const width = column ? column.clientWidth : Math.min(edges.width, main.clientWidth < mainBox.width ? main.clientWidth : edges.width);
       element.style.width = `${width}px`;
       element.style.marginLeft = `${edges.left - box.left}px`;
-      element.style.marginRight = "0px";
+      // Negative on the right too: a scrolling parent counts the margin box, its own padding added.
+      element.style.marginRight = `${box.right - edges.left - width}px`;
     };
     update();
     const observer = new ResizeObserver(update);

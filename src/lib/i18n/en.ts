@@ -1043,6 +1043,7 @@ export const en: Record<string, string> = {
   "Válassz legalább egy műfajt.": "Select at least one genre.",
   "Mentettek": "Saved",
   "Megosztott lista": "Shared playlist",
+  "Magyarázat: {0}": "About: {0}",
   "Bezárás": "Close",
   "Mérés és hibajelentés": "Measurement and error reports",
   "A látogatottságot sütik nélkül számoljuk. Az oldal elérési útját (lekérdezés, meghívókód és azonosító nélkül), a nyelvet, a képernyőméretet és – külső oldalról érkezve – az oldal címét küldjük a mérőszolgáltatónak. Nem küldünk adatot, ha a böngésződ a „Ne kövess” vagy a Global Privacy Control jelzést küldi, és a daltárszerkesztőből sem.": "We count visits without cookies. We send the measurement provider the page path (without query, invite code or identifier), the language, the screen size and – when you arrive from another site – that site's address. Nothing is sent if your browser signals “Do Not Track” or Global Privacy Control, or from the song catalog editor.",

@@ -53,7 +53,7 @@ All colors are CSS custom properties, redefined per theme under `:root` (light) 
 
 ## Typography
 
-Font: **Sora Variable** everywhere, bundled with the app (`@fontsource-variable/sora`). Never a thin or
+`h1`, `h2`, `t-display`, `t-h1` and the revealed year use **Unbounded Variable** (`font-display`). Everything else is **Sora Variable**, bundled with the app (`@fontsource-variable/sora`). Never a thin or
 regular-weight moment in the UI: body copy is 600 (`font-semibold`), everything else 700–900. The
 smallest text is 0.65rem.
 
@@ -144,15 +144,7 @@ All three carry a hard press shadow tinted to the team's dark half, plus a `0 0 
 
 ## Cards
 
-`.card` is the one generic panel: `border-radius:1.1rem`, `border:2px solid var(--border)`, `box-shadow:0 6px 0 0 var(--border)`, frosted `backdrop-filter:blur(14px)` over `var(--card)`. Selected/active state swaps the border to `--primary` and the shadow to the tinted-primary version — see Shadow system.
-
-**Song card** — three sizes, all sharing one recipe: a warm tinted gradient body (`linear-gradient(165deg, color-mix(in oklch, var(--primary), var(--background) 85%), var(--background) 50%)`), fully opaque (no glow, no see-through frosting), a gentle float animation, and a top accent bar (`linear-gradient(90deg, primary, secondary, accent)`) clipped to the card's rounded corners via a `.song-card-fx` wrapper layer so it never clips the disc badge that straddles the top edge on purpose.
-
-| Size | Width | Shows |
-|---|---|---|
-| Small | 56px | Year only |
-| Medium | ~128px | Disc badge (straddling top edge) + year + artist |
-| Large | ~256px | Disc badge + year (gradient-text) + artist + title |
+The one raised surface is `bg-panel` (a plum, or on light a pink-to-lilac, gradient) with a `border-panel-rim` edge and a hard `shadow-press-lg`. `Card`, dialogs, sheets, the floating tab bar and the contents chips all use it. No coloured bar along the top and no decoration on the screen background: the panels stand out on their own. An `inset` card is flat.
 
 ## Components (quick reference)
 
@@ -243,17 +235,9 @@ Home, profile, friends, playlists, settings, help, legal and error screens.
 
 ## Dialogs
 
-One dialog language, reused for both dialogs in the app (Edit team, Game settings) — not a new box type, just the `.card` recipe (border, radius, frosted blur) centered over a dimmed scrim, with the same top gradient bar every hero surface (song card, QR panel, winner card) already carries, and the hard press shadow instead of a glow.
+One component, `components/ui/dialog`. On a phone it rises from the bottom as a sheet with a grabber; from `sm` up it is a centred panel. Header: round icon badge and title, close button top right. Footer: a muted strip with Cancel and the confirming button. A destructive confirmation is a solid `destructive` button.
 
-```css
-.dialog{border-radius:1.6rem;border:2px solid color-mix(in oklch,var(--primary),transparent 70%);background:var(--popover);backdrop-filter:blur(14px);box-shadow:0 8px 0 0 var(--border);}
-```
-
-Structure, top to bottom: the gradient bar (`linear-gradient(90deg, primary, secondary, accent)`, same as `.song-card .bar`) along the top edge; a plain ghost close button in the top-right corner; a header row with a round icon badge (bordered circle, tinted to whichever color suits the dialog's purpose — secondary for Edit team, primary for Game settings — hard shadow, no glow) plus a bold title; the scrollable body; and a footer that breaks from the body as a distinct muted strip (`color-mix(in oklch, var(--muted), transparent 40%)`, border-top) holding Cancel (outline) and Save changes (default), right-aligned, in that order every time.
-
-The body content is never dialog-specific markup — it reuses the exact same field components as everywhere else in the app:
-- **Edit team** (`max-width:360px`, secondary-tinted icon) — a `.input` for the name, then a wrapped row of `.team-disc` swatches (one per available team color) as `.color-swatch-btn`s: unselected swatches sit at 88% scale and 40% opacity, the selected one is full scale and opacity with a ring (`0 0 0 3px var(--popover), 0 0 0 5px var(--ring)`).
-- **Game settings** (`max-width:680px`, primary-tinted icon) — wide enough for two columns (`.dialog-cols`, `1fr 1fr`, stacks to one column under 560px). Each column is **one** `.card` (`.dialog-col`), not a stack of per-field cards: **Music configuration** holds the genre pills (from Selector pills) plus the Release-year-range, Songs-per-year and Music-playback fields, and **Gameplay rules** holds Cards-to-win and Final-round-rule — all flat inside their column, same box-unification rule as everywhere else ("a bordered panel is the only box a screen needs"). The individual field components (steppers, switch, radio dots) are pulled straight from the Setup-controls gallery, just without that gallery's own per-field card wrapper. Mid-game changes should look and behave identically to first-time setup.
+A longer explanation goes behind `ui/info-tip` (`InfoTip`), not on the screen. Screens that wait for the player (solo setup, scanner, guest sign-in) open with `components/RecordHero`.
 
 ## Screen-level patterns
 

@@ -6,6 +6,7 @@ import { Camera, CameraOff, Music2, Pause, Play, RefreshCw, ScanLine } from "luc
 import Disc from "@/components/Disc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import RecordHero from "@/components/RecordHero";
 import { Field } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
@@ -148,10 +149,11 @@ export default function ScannerClient() {
   const connect = () => void signIn("spotify", { callbackUrl: "/szkenner" });
 
   if (!connected) return (
-    <Card className="gap-4 p-5">
+    <Card className="mx-auto w-full max-w-md items-center gap-4 p-5 text-center">
+      <RecordHero spin={false} />
       <h2 className="text-xl font-black">{tx("Csatlakoztasd a Spotifyt")}</h2>
       <p className="text-sm">{tx("Beolvasod a dal QR-kódját, és a zene innen elindul, anélkül hogy átmennél a Spotifyba. Ehhez Spotify Premium előfizetés kell.")}</p>
-      <Button className="w-fit" onClick={connect}><Music2 aria-hidden />{tx("Spotify csatlakoztatása")}</Button>
+      <Button size="lg" onClick={connect}><Music2 aria-hidden />{tx("Spotify csatlakoztatása")}</Button>
     </Card>
   );
 

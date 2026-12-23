@@ -19,7 +19,7 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-muted hover:text-foreground active:scale-95 aria-expanded:bg-muted dark:hover:bg-muted/50",
         destructive:
-          "border-destructive/40 bg-destructive/10 text-destructive shadow-press-sm hover:-translate-y-px hover:border-destructive hover:bg-destructive/20 focus-visible:ring-destructive/30 active:translate-y-0.5 active:shadow-none",
+          "border-rim bg-destructive text-destructive-foreground shadow-press-sm hover:-translate-y-px hover:brightness-105 focus-visible:ring-destructive/30 active:translate-y-0.5 active:shadow-none",
         link: "rounded-none text-primary underline-offset-4 hover:underline",
       },
       // Touch targets: the default is 44px; nothing a player taps is smaller than `sm`.

@@ -204,7 +204,7 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
                   {isSelected && (
                     <span
                       aria-hidden
-                      className="flex size-4 shrink-0 animate-pop-in-fast items-center justify-center rounded-full text-white shadow-press-xs shadow-black/25"
+                      className="flex size-4 shrink-0 animate-pop-in-fast items-center justify-center rounded-full text-[#fde6f6] shadow-press-xs shadow-black/25"
                       style={{ backgroundColor: team.color }}
                     >
                       <Check className="size-2.5" strokeWidth={3} />

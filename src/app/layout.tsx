@@ -15,6 +15,7 @@ import type { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
 import { siteUrl } from "@/lib/siteUrl";
 import "@fontsource-variable/sora";
+import "@fontsource-variable/unbounded";
 import "../styles/globals.css";
 import { I18nProvider } from "@/lib/i18n/client";
 import { msg, translate } from "@/lib/i18n/core";

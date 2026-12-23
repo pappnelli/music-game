@@ -95,7 +95,7 @@ export function GuessPopup({ left, total, saved, onSave, onSend }: {
     )}
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent data-testid="stop-guess" style={area}
-        className="translate-y-0 gap-3 overflow-y-auto sm:max-w-md"
+        className="translate-y-0 gap-3 overflow-y-auto max-sm:bottom-auto max-sm:rounded-b-xl max-sm:border-b-2 sm:max-w-md"
         onInteractOutside={event => event.preventDefault()}>
         <DialogHeader className="gap-1 pr-9">
           <DialogTitle className="flex items-center gap-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import RecordHero from "@/components/RecordHero";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -102,6 +103,7 @@ export function PlayerSignIn({ resetToken, invalidLink, googleFailed, google, ma
 
   // Without a mail sender nobody can confirm an address or reset a password, so only Google is offered.
   if (google && !mail && !reset) return <div className="grid gap-4">
+    <div className="flex justify-center"><RecordHero size={112} /></div>
     <Button type="button" disabled={busy} onClick={withGoogle}>{tx("Belépés Google-fiókkal")}</Button>
     {notice && <p role="status">{tx(notice)}</p>}
     {error && <p role="alert">{tx(error)}</p>}

@@ -16,11 +16,11 @@ export default function PageHeader({ leading, title, subtitle, heading: Heading 
   innerClassName?: string;
 }) {
   return (
-    <header className={cn("sticky top-0 z-(--z-header) border-b-2 border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl [view-transition-name:site-header]", className)}>
-      <div className={cn("mx-auto flex h-14 w-full items-center gap-2 pr-[max(var(--page-x),env(safe-area-inset-right))] pl-[max(var(--page-x),env(safe-area-inset-left))] short:h-12", innerClassName)}>
+    <header className={cn("sticky top-0 z-(--z-header) bg-background/70 pt-[env(safe-area-inset-top)] backdrop-blur-xl [view-transition-name:site-header]", className)}>
+      <div className={cn("mx-auto flex h-16 w-full items-center gap-3 pr-[max(var(--page-x),env(safe-area-inset-right))] pl-[max(var(--page-x),env(safe-area-inset-left))] short:h-12", innerClassName)}>
         {leading}
         <div className="min-w-0">
-          <Heading className="block truncate text-lg leading-tight font-black tracking-tight sm:text-xl">{title}</Heading>
+          <Heading className="block truncate font-display text-lg leading-tight font-black tracking-tight sm:text-xl">{title}</Heading>
           {subtitle && <p className="truncate t-caption">{subtitle}</p>}
         </div>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">{actions}</div>

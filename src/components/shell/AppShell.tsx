@@ -115,14 +115,14 @@ export default function AppShell({
       <div className={cn("relative flex min-h-dvh", fill === "board" ? "tall:h-dvh tall:overflow-hidden" : fill && "fit:h-dvh fit:overflow-hidden")}>
         <AppBackground />
         {showNav && <SideNav items={items} pathname={pathname} notes={notes} />}
-        <div className={cn("relative flex min-w-0 flex-1 flex-col", showNav && "pb-[calc(4rem+env(safe-area-inset-bottom))] nav-side:pb-0")}>
+        <div className={cn("relative flex min-w-0 flex-1 flex-col", showNav && "pb-[calc(5rem+env(safe-area-inset-bottom))] nav-side:pb-0")}>
           <PageHeader
             innerClassName={showNav ? widths[width] : "max-w-none"}
             heading={title ? "h1" : "span"}
             title={title ?? "Music Game"}
             leading={<>
               {back && (
-                <IconButton asChild label={backLabel ?? tx("Vissza")} side="bottom" className="size-10 shrink-0">
+                <IconButton asChild variant="outline" label={backLabel ?? tx("Vissza")} side="bottom" className="size-11 shrink-0">
                   <Link href={back}><ArrowLeft className="size-5" aria-hidden /></Link>
                 </IconButton>
               )}
@@ -165,7 +165,7 @@ export default function AppShell({
 export function AppFooter({ links = legalLinks, className }: { links?: { href: string; label: string }[]; className?: string }) {
   const tx = useT();
   return (
-    <footer className={cn("relative border-t-2 border-border bg-background/60 backdrop-blur-xl", className)}>
+    <footer className={cn("relative", className)}>
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-xs font-bold text-muted-foreground sm:px-6">
         <span className="flex items-center gap-2"><Disc size={16} /> Music Game by Nelli</span>
         {links.length > 0 && (

@@ -6,6 +6,7 @@ import { useTheme } from "next-themes";
 import { BellRing, Languages, Monitor, Moon, Sparkles, Sun, Tv, Vibrate, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { InfoTip } from "@/components/ui/info-tip";
 import { stagger } from "@/components/layout/split-view";
 import { Switch } from "@/components/ui/switch";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -38,15 +39,18 @@ const canSetVolume = () => {
   return probe.volume === 0.5;
 };
 
-function Section({ title, icon: Icon, children }: { title: string; icon: typeof Sun; children: ReactNode }) {
+function Section({ title, icon: Icon, info, children }: { title: string; icon: typeof Sun; info?: string; children: ReactNode }) {
   return (
-    <Card className="gap-3 p-5">
-      <h2 className="flex items-center gap-2 text-[0.85rem] font-extrabold tracking-wide uppercase">
-        <Icon className="size-4 text-primary" aria-hidden />
-        {title}
-      </h2>
+    <section className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+      <div className="flex min-h-9 items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 t-section">
+          <Icon className="size-4 text-primary" aria-hidden />
+          {title}
+        </h2>
+        {info && <InfoTip about={title}>{info}</InfoTip>}
+      </div>
       {children}
-    </Card>
+    </section>
   );
 }
 
@@ -63,7 +67,7 @@ export default function SettingsForm() {
 
   if (!mounted) return <p role="status">{tx("Beállítások betöltése…")}</p>;
 
-  const column = "flex min-w-0 flex-col gap-(--page-gap) animate-item-in";
+  const panel = "gap-0 divide-y-2 divide-border px-4 animate-item-in";
 
   return (
     <div className="flex shrink-0 flex-col gap-(--page-gap)">
@@ -72,12 +76,11 @@ export default function SettingsForm() {
         {sync === "guest" && <> <Link href="/profil" className="text-primary underline underline-offset-4">{tx("Játékprofillal")}</Link>{" "}{tx("több eszközön is megmaradnak.")}</>}
       </p>
 
-      <div className="grid items-start gap-(--page-gap) md:grid-cols-2 lg:grid-cols-3">
-      <div className={column} style={stagger(0)}>
-      <Section title={tx("Nyelv")} icon={Languages}>
+      <div className="grid items-start gap-(--page-gap) md:grid-cols-2">
+      <Card className={panel} style={stagger(0)}>
+      <Section title={tx("Nyelv")} icon={Languages} info={tx("A felület és az e-mailek nyelve.")}>
         <SegmentedControl label={tx("Nyelv")} value={locale} onValueChange={chooseLocale}
           options={locales.map(value => ({ value, label: localeNames[value], lang: value }))} />
-        <p className="text-sm text-muted-foreground">{tx("A felület és az e-mailek nyelve.")}</p>
       </Section>
 
       <Section title={tx("Téma")} icon={Sun}>
@@ -85,18 +88,17 @@ export default function SettingsForm() {
           options={themes.map(({ value, label, icon: Icon }) => ({ value, label: tx(label), icon: <Icon className="lg:max-2xl:hidden tv:hidden" aria-hidden /> }))} />
       </Section>
 
-      <Section title={tx("TV mód")} icon={Tv}>
+      <Section title={tx("TV mód")} icon={Tv} info={tx("Nagyobb betűk és gombok, hogy a szoba másik végéből is jól látszódjanak. Csak ezen az eszközön érvényes.")}>
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
           {tx("Nagyobb felület tévéhez")}
           <Switch checked={tvModeOn(settings)} onCheckedChange={tvMode => updateSettings({ tvMode })} />
         </label>
-        <p className="text-sm text-muted-foreground">{tx("Nagyobb betűk és gombok, hogy a szoba másik végéből is jól látszódjanak. Csak ezen az eszközön érvényes.")}</p>
       </Section>
 
-      </div>
+      </Card>
 
-      <div className={column} style={stagger(1)}>
-      <Section title={tx("Hangerő")} icon={Volume2}>
+      <Card className={panel} style={stagger(1)}>
+      <Section title={tx("Hangerő")} icon={Volume2} info={volumeControl ? tx("A beépített hangrészletekre és az appban működő Spotify-lejátszóra hat. A Spotify appban megnyitott dal hangerejét ott állíthatod.") : undefined}>
         {volumeControl ? (
           <>
             <div className="grid gap-1 text-sm font-bold">
@@ -104,50 +106,44 @@ export default function SettingsForm() {
               <Slider labels={[tx("Lejátszás hangereje")]} step={5} value={[settings.volume]} format={volume => volume + "%"}
                 onValueChange={([volume]) => updateSettings({ volume })} />
             </div>
-            <p className="text-sm text-muted-foreground">{tx("A beépített hangrészletekre és az appban működő Spotify-lejátszóra hat. A Spotify appban megnyitott dal hangerejét ott állíthatod.")}</p>
           </>
         ) : (
           <p className="text-sm font-semibold">{tx("Ezen az eszközön a hangerőt az eszköz hangerőgombjaival lehet állítani.")}</p>
         )}
       </Section>
 
-      <Section title={tx("Hangeffektek")} icon={BellRing}>
+      <Section title={tx("Hangeffektek")} icon={BellRing} info={tx("Rövid jelzés tipp és felfedés után, valamint győzelemkor. A fenti hangerőt követi.")}>
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
           {tx("Hangjelzések a játékban")}
           <Switch checked={settings.soundEffects} onCheckedChange={soundEffects => { updateSettings({ soundEffects }); if (soundEffects) playSound("success"); }} />
         </label>
-        <p className="text-sm text-muted-foreground">{tx("Rövid jelzés tipp és felfedés után, valamint győzelemkor. A fenti hangerőt követi.")}</p>
+        
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" disabled={!settings.soundEffects} onClick={() => playSound("success")}>{tx("Találat meghallgatása")}</Button>
           <Button type="button" variant="outline" disabled={!settings.soundEffects} onClick={() => playSound("error")}>{tx("Tévesztés meghallgatása")}</Button>
         </div>
       </Section>
 
-      </div>
-
-      <div className={column} style={stagger(2)}>
-      <Section title={tx("Rezgés")} icon={Vibrate}>
+      <Section title={tx("Rezgés")} icon={Vibrate} info={vibration ? tx("Szólóban, Bemelegítésben és a Buliszoba telefonos nézetében. Csökkentett animáció mellett nincs rezgés.") : undefined}>
         {vibration ? (
           <>
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
               {tx("Rezgés a lépéseknél")}
               <Switch checked={settings.haptics} onCheckedChange={haptics => { updateSettings({ haptics }); if (haptics) haptic("tap"); }} />
             </label>
-            <p className="text-sm text-muted-foreground">{tx("Szólóban, Bemelegítésben és a Buliszoba telefonos nézetében. Csökkentett animáció mellett nincs rezgés.")}</p>
           </>
         ) : (
           <p className="text-sm font-semibold">{tx("Ez az eszköz vagy böngésző nem tud rezegni.")}</p>
         )}
       </Section>
 
-      <Section title={tx("Mozgás")} icon={Sparkles}>
+      <Section title={tx("Mozgás")} icon={Sparkles} info={tx("Leállítja a lebegő és forgó elemeket és az átmeneteket. Ha az eszközödön be van kapcsolva a csökkentett mozgás, a díszítő animációk e kapcsoló nélkül is leállnak.")}>
         <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-bold">
           {tx("Animációk csökkentése")}
           <Switch checked={settings.reduceMotion} onCheckedChange={reduceMotion => updateSettings({ reduceMotion })} />
         </label>
-        <p className="text-sm text-muted-foreground">{tx("Leállítja a lebegő és forgó elemeket és az átmeneteket. Ha az eszközödön be van kapcsolva a csökkentett mozgás, a díszítő animációk e kapcsoló nélkül is leállnak.")}</p>
       </Section>
-      </div>
+      </Card>
       </div>
     </div>
   );

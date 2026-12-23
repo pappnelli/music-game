@@ -13,6 +13,7 @@ import { startSolo, type SoloGame } from "@/lib/soloGame";
 import { shuffleSongs, type Song } from "@/lib/store/gameSlice";
 import { builtInDeck, warmupDeck } from "@/lib/warmupDeck";
 import TimelineGame from "./TimelineGame";
+import RecordHero from "@/components/RecordHero";
 import ResultSaveNotice from "@/components/ResultSaveNotice";
 import { newId } from "@/lib/newId";
 import { recordResult } from "@/lib/resultRecorder";
@@ -124,7 +125,8 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
       {storageError && <p role="alert" className="text-sm font-bold">{tx("A böngészőben nem sikerült menteni a játékot.")}</p>}
       {notice && <p role="status">{notice}</p>}
       <ResultSaveNotice />
-      {restoring ? <p>{tx("Mentés betöltése…")}</p> : game ? <TimelineGame game={game} update={update} reset={() => update(null)} /> : (
+      {restoring ? <p>{tx("Mentés betöltése…")}</p> : game ? <TimelineGame game={game} update={update} reset={() => update(null)} /> : (<>
+        <RecordHero />
         <Card className="gap-4 p-5">
           <h2 className="text-xl font-black">{tx("Válassz listát")}</h2>
           <Field label={tx("Lejátszási lista")}>
@@ -188,7 +190,7 @@ function SoloSession({ catalogEnabled }: { catalogEnabled: boolean }) {
             finally { setLoading(false); }
           }}>{tx("Szóló indítása")}</Button>
         </Card>
-      )}
+      </>)}
     </>
   );
 }

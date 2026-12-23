@@ -100,7 +100,7 @@ export default function Token({ team, className, type, size = "default", compact
     return (
       <div
         className={cn(
-          "group/badge relative flex shrink-0 items-center justify-center rounded-full text-white",
+          "group/badge relative flex shrink-0 items-center justify-center rounded-full text-[#fde6f6]",
           BADGE_SIZES[size],
           className,
         )}
@@ -163,7 +163,7 @@ export default function Token({ team, className, type, size = "default", compact
           } as React.CSSProperties
         }
         className={cn(
-          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center border-2 border-white/40 text-white transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] active:cursor-grabbing active:shadow-none active:translate-y-1.5",
+          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center border-2 border-[#fde6f6]/40 text-[#fde6f6] transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] active:cursor-grabbing active:shadow-none active:translate-y-1.5",
           icon && !isGuessingCard ? "rounded-full" : "rounded-lg",
           compact ? "size-12 sm:size-14" : "size-16 sm:size-18",
           !isHollow && "animate-float",
@@ -182,7 +182,7 @@ export default function Token({ team, className, type, size = "default", compact
           <span
             aria-hidden
             className={cn(
-              "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 bg-secondary text-secondary-foreground shadow-press-xs shadow-black/25",
+              "absolute z-2 flex items-center justify-center rounded-full border-2 border-[#fde6f6]/70 bg-secondary text-secondary-foreground shadow-press-xs shadow-black/25",
               compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
               !isHollow && "animate-wiggle [--anim-duration:1.4s]",
             )}
@@ -222,7 +222,7 @@ export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
   return (
     <div
       style={{ background: tokenSplit(color), boxShadow: "0 0 0 2px var(--card), 0 5px 0 0 rgba(20,10,43,0.35)" }}
-      className={cn("relative flex shrink-0 flex-col items-center justify-center border-2 border-white/40 text-white", icon ? "rounded-full" : "rounded-lg", box)}
+      className={cn("relative flex shrink-0 flex-col items-center justify-center border-2 border-[#fde6f6]/40 text-[#fde6f6]", icon ? "rounded-full" : "rounded-lg", box)}
     >
       {icon ? <DiscFace color={color} icon={icon} />
         : <span className="relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">{initials}</span>}
@@ -230,7 +230,7 @@ export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
       <span
         aria-hidden
         className={cn(
-          "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 bg-secondary text-secondary-foreground shadow-press-xs shadow-black/25",
+          "absolute z-2 flex items-center justify-center rounded-full border-2 border-[#fde6f6]/70 bg-secondary text-secondary-foreground shadow-press-xs shadow-black/25",
           compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
         )}
       >

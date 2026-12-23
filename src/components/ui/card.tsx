@@ -7,8 +7,8 @@ const cardVariants = {
   panel: "",
   interactive:
     "transition-[translate,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:border-primary hover:shadow-press-xl hover:shadow-primary-deep active:translate-y-1 active:shadow-none",
-  hero: "relative before:absolute before:inset-x-0 before:top-0 before:h-1.5 before:bg-gradient-to-r before:from-primary before:via-secondary before:to-accent",
-  inset: "rounded-md bg-muted/40 shadow-none backdrop-blur-none",
+  hero: "relative",
+  inset: "rounded-md border-border bg-muted/40 bg-none shadow-none backdrop-blur-none",
 }
 
 function Card({
@@ -22,7 +22,7 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-lg border-2 border-border bg-card py-(--card-spacing) text-sm text-card-foreground shadow-press-lg backdrop-blur-xl [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
+        "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-lg border-2 border-panel-rim bg-panel py-(--card-spacing) text-sm text-card-foreground shadow-press-lg backdrop-blur-xl [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-lg *:[img:last-child]:rounded-b-lg",
         cardVariants[variant],
         className
       )}

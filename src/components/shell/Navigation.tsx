@@ -46,28 +46,28 @@ interface NavProps { items: NavItem[]; pathname: string; notes: NotificationStat
 
 /** The marker behind the current item. Named, so it slides to the next one on a page change. */
 function Pill({ className }: { className: string }) {
-  return <span aria-hidden className={cn("absolute inset-0 border-2 border-primary/50 bg-primary/15", className)} />;
+  return <span aria-hidden className={cn("absolute inset-0 bg-candy", className)} />;
 }
 
 export function TabBar({ items, pathname, notes }: NavProps) {
   const tx = useT();
   return (
-    <nav aria-label={tx("Fő navigáció")} className="fixed inset-x-0 bottom-0 z-(--z-tabbar) border-t-2 border-border bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl [view-transition-name:site-tabbar] nav-side:hidden">
-      <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+    <nav aria-label={tx("Fő navigáció")} className="fixed inset-x-0 bottom-0 z-(--z-tabbar) px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] [view-transition-name:site-tabbar] nav-side:hidden">
+      <ul className="mx-auto grid max-w-lg rounded-full border-2 border-panel-rim bg-panel p-1 shadow-press-md" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map(item => {
           const active = isActive(item, pathname);
           const count = item.badge ? notes[item.badge] : 0;
           return (
             <li key={item.href}>
               <Link href={item.href} aria-current={active ? "page" : undefined}
-                className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-center text-[0.7rem] font-black transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-                  active ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
-                <span className="relative flex h-8 w-14 items-center justify-center">
-                  {active && <Pill className="rounded-full [view-transition-name:nav-pill-bottom]" />}
+                className={cn("relative flex h-full min-h-14 flex-col items-center justify-center gap-0.5 rounded-full text-center text-[0.65rem] leading-tight font-black transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                  active ? "text-candy-ink" : "text-muted-foreground hover:text-foreground")}>
+                {active && <Pill className="rounded-full [view-transition-name:nav-pill-bottom]" />}
+                <span className="relative flex h-6 w-10 items-center justify-center">
                   <item.icon className="relative size-5" aria-hidden />
                   <CountBadge count={count} className="absolute -top-1.5 -right-1 border-2 border-background" />
                 </span>
-                {tx(item.label)}
+                <span className="relative">{tx(item.label)}</span>
                 {count > 0 && <span className="sr-only">, {badgeText(tx, item.badge!, count)}</span>}
               </Link>
             </li>
@@ -95,9 +95,9 @@ export function SideNav({ items, pathname, notes }: NavProps) {
             return (
               <li key={item.href}>
                 <Link href={item.href} aria-current={active ? "page" : undefined}
-                  className={cn("group relative mx-auto flex min-h-12 w-14 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-center text-[0.65rem] leading-tight font-black transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 nav-rail:w-20 nav-wide:w-full nav-wide:flex-row nav-wide:justify-start nav-wide:gap-3 nav-wide:rounded-full nav-wide:px-4 nav-wide:text-left nav-wide:text-sm",
-                    active ? "text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-                  {active && <Pill className="rounded-lg [view-transition-name:nav-pill-side] nav-wide:rounded-full" />}
+                  className={cn("group relative isolate mx-auto flex min-h-12 w-14 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1 text-center text-[0.65rem] leading-tight font-black transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 nav-rail:w-20 nav-wide:w-full nav-wide:flex-row nav-wide:justify-start nav-wide:gap-3 nav-wide:rounded-full nav-wide:px-4 nav-wide:text-left nav-wide:text-sm",
+                    active ? "text-candy-ink" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                  {active && <Pill className="-z-10 rounded-lg [view-transition-name:nav-pill-side] nav-wide:rounded-full" />}
                   <item.icon className="relative size-5 shrink-0" aria-hidden />
                   <span className="relative sr-only max-w-full nav-rail:not-sr-only nav-rail:wrap-anywhere nav-wide:flex-1">{tx(item.label)}</span>
                   <CountBadge count={count} className="absolute top-0 right-0.5 border-2 border-background nav-wide:static" />
