@@ -6,7 +6,7 @@ import { Team } from "@/lib/store/setupSlice";
 import { closestCenter, DndContext, DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Pencil, Trash2, UserPlus, Users } from "lucide-react";
+import { GripVertical, Pencil, Trash2, Users } from "lucide-react";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 import EditTeamDialog from "./EditTeamDialog";
@@ -116,9 +116,6 @@ function SortableTeamItem({ team, index, onEditTeam, onRemoveTeam }: SortableTea
 
       {/* The actions wrap under the name together when the column is too narrow for both. */}
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-      <IconButton size="icon-sm" onClick={onEditTeam} label={tx("{0} tagjai", { "0": team.name })}>
-        <UserPlus size={15} />
-      </IconButton>
       <IconButton size="icon-sm" onClick={onEditTeam} label={tx("{0} szerkesztése", { "0": team.name })}>
         <Pencil size={15} />
       </IconButton>

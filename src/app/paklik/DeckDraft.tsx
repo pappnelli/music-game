@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { toast } from "@/components/ui/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
@@ -82,6 +83,9 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
     selected: Object.fromEntries((saved.entries ?? []).map((e, i) => [i, e.id])),
     memories: Object.fromEntries((saved.entries ?? []).map(e => [e.id, e.memory])),
   } : readDraft());
+  /** The draft as it is now, for an undo that is pressed after further edits. */
+  const latest = useRef(draft);
+  useEffect(() => { latest.current = draft; }, [draft]);
   const [saving, setSaving] = useState(false);
   const [catalog, setCatalog] = useState<Song[]>(warmupDeck);
   const [catalogError, setCatalogError] = useState(false);
@@ -256,7 +260,13 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
     }
   }
 
+  function offerUndo(text: string, restore: (now: Draft) => Draft) {
+    toast(text, { label: tx("Visszavonás"), run: () => { setReplacement(null); update(restore(latest.current)); } });
+  }
+
   function removeRow(index: number) {
+    const row = draft.rows[index];
+    const chosen = draft.selected[index];
     const rows = draft.rows.filter((_, position) => position !== index);
     const selected = Object.fromEntries(rows.flatMap((_, position) => {
       const id = draft.selected[position < index ? position : position + 1];
@@ -264,6 +274,12 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
     }));
     setReplacement(null);
     update({ ...draft, rows, selected });
+    offerUndo(tx("{0} törölve.", { "0": row.title || row.artist }), now => {
+      // The row goes back to its place; the chosen recordings below it move down with their rows.
+      const at = Math.min(index, now.rows.length);
+      const restored = Object.fromEntries(Object.entries(now.selected).map(([key, id]) => [Number(key) < at ? Number(key) : Number(key) + 1, id]));
+      return { ...now, rows: [...now.rows.slice(0, at), row, ...now.rows.slice(at)], selected: chosen === undefined ? restored : { ...restored, [at]: chosen } };
+    });
   }
 
   return (
@@ -324,9 +340,11 @@ function DraftEditor({ saved, signedIn, profiles = true, importEnabled }: Editor
             <p className="text-sm font-bold">{tx("Újraimportálás · {0} új egyezés · {1} jelenlegi egyezés kerül ki · {2} egyeztetendő sor", { "0": [...pendingIds].filter((id) => !currentIds.has(id)).length, "1": [...currentIds].filter((id) => !pendingIds.has(id)).length, "2": pendingMatches.filter(({ song }) => !song).length })}</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => {
+                const { rows, selected } = draft;
                 update({ ...draft, rows: pending, selected: {} });
                 setReplacement(null);
                 setPending(null);
+                offerUndo(tx("A lista lecserélve."), now => ({ ...now, rows, selected }));
               }}>{tx("Lista cseréje")}</Button>
               <Button variant="secondary" onClick={() => {
                 update({ ...draft, rows: [...draft.rows, ...pending].slice(0, playlistMax) });

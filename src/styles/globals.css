@@ -22,6 +22,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-rim: var(--rim);
+  --color-field: var(--field);
+  --color-field-foreground: var(--field-foreground);
+  --color-field-muted: var(--field-muted);
+  --color-candy-ink: var(--candy-ink);
+  --color-shadow-deep: var(--shadow-deep);
   --color-app-black: var(--app-black);
   --color-app-white: var(--app-white);
 
@@ -46,11 +52,11 @@
   --radius-3xl: 1.6rem;
 
   /* Hard press shadows. Neutral by default; tint with shadow-primary-deep and friends. */
-  --shadow-press-xs: 0 2px 0 0 var(--border);
-  --shadow-press-sm: 0 3px 0 0 var(--border);
-  --shadow-press-md: 0 4px 0 0 var(--border);
-  --shadow-press-lg: 0 6px 0 0 var(--border);
-  --shadow-press-xl: 0 8px 0 0 var(--border);
+  --shadow-press-xs: 0 2px 0 0 var(--shadow-deep);
+  --shadow-press-sm: 0 3px 0 0 var(--shadow-deep);
+  --shadow-press-md: 0 4px 0 0 var(--shadow-deep);
+  --shadow-press-lg: 0 6px 0 0 var(--shadow-deep);
+  --shadow-press-xl: 0 8px 0 0 var(--shadow-deep);
   --color-primary-deep: color-mix(in oklch, var(--primary), black 25%);
   --color-secondary-deep: color-mix(in oklch, var(--secondary), black 25%);
   --color-accent-deep: color-mix(in oklch, var(--accent), black 25%);
@@ -61,9 +67,9 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --animate-pop-in-fast: pop-in 0.2s var(--ease-out) backwards;
-  --animate-pop-in: pop-in 0.4s var(--ease-pop) backwards;
-  --animate-pop-in-slow: pop-in 0.6s var(--ease-pop) backwards;
-  --animate-twinkle: pop-in var(--anim-duration, 2.2s) ease-in-out infinite;
+  --animate-pop-in: pop-in 0.32s var(--ease-out) backwards;
+  --animate-pop-in-slow: pop-in 0.45s var(--ease-out) backwards;
+  --animate-twinkle: twinkle var(--anim-duration, 2.2s) ease-in-out infinite;
   --animate-float: token-float var(--anim-duration, 3s) ease-in-out infinite;
   --animate-wiggle: wiggle var(--anim-duration, 2s) ease-in-out infinite;
 
@@ -166,6 +172,14 @@ html[data-tv] {
   --z-drag: 80;
 }
 
+/* The two candy gradients. Text on them is always candy-ink. */
+@utility bg-candy {
+  background-image: var(--candy);
+}
+@utility bg-candy-cool {
+  background-image: var(--candy-cool);
+}
+
 /* The shared type roles of DESIGN_SYSTEM.md. */
 @utility t-display {
   font-size: 2.5rem;
@@ -232,7 +246,7 @@ html[data-tv] {
 ::view-transition-group(nav-pill-side),
 ::view-transition-group(nav-pill-bottom) {
   animation-duration: var(--dur-3);
-  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -251,33 +265,33 @@ html[data-reduce-motion]::view-transition-new(*) {
   /* Candy Neon -- light theme: bubblegum pink + electric violet + neon cyan, cute & girly */
   --radius: 1.1rem;
 
-  --background: #fdf0fb; /* Pale bubblegum wash (never pure white) */
-  --foreground: #2a1240; /* Deep magenta-violet ink, crisp on every surface */
-  --card: rgba(255, 248, 253, 0.9); /* Frosted panel surface */
-  --card-foreground: #2a1240;
-  --popover: rgba(255, 248, 253, 0.98);
-  --popover-foreground: #2a1240;
+  --background: #fbe4f4;
+  --foreground: #3d1a5c;
+  --card: #fcd9f1;
+  --card-foreground: #3d1a5c;
+  --popover: #fce6f7;
+  --popover-foreground: #3d1a5c;
 
-  --primary: #ff2ec4; /* Bubblegum neon pink -- the hero color */
-  --primary-foreground: #fff5fc;
-  --secondary: #9b30ff; /* Electric violet */
-  --secondary-foreground: #fff5fc;
-  --accent: #00d9f2; /* Neon cyan pop accent */
-  --accent-foreground: #00272e;
+  --primary: #b3208a;
+  --primary-foreground: #fde6f6;
+  --secondary: #7b2fc4;
+  --secondary-foreground: #fde6f6;
+  --accent: #0f7c86;
+  --accent-foreground: #fde6f6;
 
-  --muted: #f8e0f4; /* Soft candy-pink neutral surface */
-  --muted-foreground: #8a5f8f;
+  --muted: #f3cfec;
+  --muted-foreground: #6b3f7e;
 
-  --destructive: #e11d48; /* Clear, unmistakable warning red */
-  --destructive-foreground: #fff3f5;
+  --destructive: #b81646;
+  --destructive-foreground: #fde6f6;
 
   /* UNIFIED BORDERS & INPUTS */
-  --border: rgba(255, 46, 196, 0.25); /* Pink-tinted, consistent across the UI */
-  --input: rgba(255, 46, 196, 0.13);
-  --ring: #ff2ec4;
+  --border: rgba(146, 58, 156, 0.34);
+  --input: rgba(178, 108, 192, 0.14);
+  --ring: #b3208a;
 
-  --app-black: #f5e0f6; /* Neutral panel surface for this theme */
-  --app-white: #2a1240; /* High-contrast text/icon color on panels */
+  --app-black: #f6d6f0;
+  --app-white: #3d1a5c;
 
   /* No blurred/glow shadow anywhere in the app -- every surface gets a flat, colored, hard
      3D press shadow instead (box-shadow: 0 Npx 0 0 <tinted color>). See DESIGN_SYSTEM.md. */
@@ -292,37 +306,51 @@ html[data-reduce-motion]::view-transition-new(*) {
   --team-cyan: #00cfe8;
   --team-lime: #a3e600;
   --team-white: #2a1240;
+  /* Bright team colours are too pale as text on pink: names are deepened on the light theme. */
+  --team-name-shade: 35%;
+  --rim: #b26cc0;
+  --shadow-deep: #b27abf;
+  --field: #fdeef9;
+  --blob-1: #ffd0e8;
+  --blob-2: #d9dcff;
+  --blob-3: #ffe0d0;
+  --candy: linear-gradient(100deg, #ffb38a, #ff7ac6 45%, #c98bff);
+  --candy-cool: linear-gradient(150deg, #c98bff, #8fa2ff 55%, #7ae0e0);
+  --candy-ink: #3d1a5c;
+  --field-foreground: #3d1a5c;
+  --field-muted: #6b3f7e;
 }
 
 .dark {
+  --team-name-shade: 0%;
   /* Candy Neon -- dark theme: neon pink-violet-cyan glow, never pure black */
-  --background: #1e0a2e; /* Deep magenta-violet-black, not black */
-  --foreground: #fdeefc; /* Soft pink-white, not pure white */
-  --card: rgba(48, 20, 58, 0.72); /* Elevated glassy panel */
-  --card-foreground: #fdeefc;
-  --popover: rgba(38, 14, 48, 0.97);
-  --popover-foreground: #fdeefc;
+  --background: #361957;
+  --foreground: #fde6f6;
+  --card: #6f3e91;
+  --card-foreground: #fde6f6;
+  --popover: #66398c;
+  --popover-foreground: #fde6f6;
 
-  --primary: #ff4dd8; /* Neon bubblegum pink */
-  --primary-foreground: #330029;
-  --secondary: #b366ff; /* Neon electric violet */
-  --secondary-foreground: #24063a;
-  --accent: #00f5ff; /* Neon cyan */
-  --accent-foreground: #00272b;
+  --primary: #ff7ac6;
+  --primary-foreground: #3d1a5c;
+  --secondary: #c98bff;
+  --secondary-foreground: #3d1a5c;
+  --accent: #7ae0e0;
+  --accent-foreground: #173b4a;
 
-  --muted: #341a3f; /* Dark neutral surface */
-  --muted-foreground: #d0a8d6;
+  --muted: #4f2a76;
+  --muted-foreground: #ecccf0;
 
-  --destructive: #ff4d6d; /* Bright neon warning red */
-  --destructive-foreground: #2c0509;
+  --destructive: #ffb38a;
+  --destructive-foreground: #3d1a5c;
 
   /* UNIFIED BORDERS & INPUTS */
-  --border: rgba(255, 255, 255, 0.16); /* Perfectly consistent edge across components */
-  --input: rgba(255, 255, 255, 0.08);
-  --ring: #ff4dd8;
+  --border: rgba(253, 230, 246, 0.34);
+  --input: rgba(61, 26, 92, 0.45);
+  --ring: #7ae0e0;
 
-  --app-black: #180826; /* Near-black magenta-violet surface */
-  --app-white: #fdeefc; /* Near-white pink text/icon color */
+  --app-black: #2c1450;
+  --app-white: #fde6f6;
 
   --team-red: #ff3b62;
   --team-blue: #3aa3ff;
@@ -334,6 +362,12 @@ html[data-reduce-motion]::view-transition-new(*) {
   --team-cyan: #2df1ff;
   --team-lime: #c8ff4d;
   --team-white: #f6f0ff;
+  --rim: rgba(253, 230, 246, 0.75);
+  --shadow-deep: #1f0d38;
+  --field: #fde6f6;
+  --blob-1: #5c2a74;
+  --blob-2: #353b7a;
+  --blob-3: #6e2f62;
 }
 
 /* The bottom tab bar (AppShell) sets html[data-tabbar]; floating toasts lift above it. */
@@ -350,11 +384,10 @@ html[data-tabbar] {
   body {
     @apply bg-background text-foreground font-sans transition-colors duration-300;
     background-image:
-      radial-gradient(circle at 15% 10%, var(--secondary) 0%, transparent 35%),
-      radial-gradient(circle at 85% 15%, var(--accent) 0%, transparent 35%),
-      radial-gradient(circle at 50% 100%, var(--primary) 0%, transparent 45%);
-    background-size: 100% 100%;
-    background-blend-mode: soft-light;
+      radial-gradient(120% 60% at 0% 0%, var(--blob-1) 0%, transparent 70%),
+      radial-gradient(90% 55% at 100% 30%, var(--blob-2) 0%, transparent 70%),
+      radial-gradient(120% 60% at 20% 100%, var(--blob-3) 0%, transparent 70%);
+    background-attachment: fixed;
   }
 }
 
@@ -436,17 +469,24 @@ html[data-tabbar] {
   }
 }
 
+/* An entrance never scales above 1: a transformed box counts as scrollable overflow, so an
+   overshoot makes its container scrollable for a moment (scrollbar, edge fade, paging arrows). */
 @keyframes pop-in {
-  0% {
-    transform: scale(0.6);
+  from {
+    transform: scale(0.92);
     opacity: 0;
   }
-  70% {
-    transform: scale(1.08);
-    opacity: 1;
-  }
+}
+
+@keyframes twinkle {
+  0%,
   100% {
-    transform: scale(1);
+    scale: 0.8;
+    opacity: 0.35;
+  }
+  50% {
+    scale: 1;
+    opacity: 1;
   }
 }
 
@@ -461,6 +501,16 @@ html[data-tabbar] {
   from {
     stroke-dashoffset: 1;
   }
+}
+
+@keyframes equalize {
+  from {
+    scale: 1 0.3;
+  }
+}
+
+@utility animate-equalize {
+  animation: equalize 700ms ease-in-out infinite alternate;
 }
 
 @keyframes shimmer {
@@ -526,6 +576,7 @@ input[type="number"]::-webkit-outer-spin-button {
 @media (prefers-reduced-motion: reduce) {
   .app-bg *,
   .disc-face,
+  .animate-equalize,
   [data-slot="button"] {
     animation: none !important;
     transition: none !important;
@@ -576,11 +627,11 @@ html[data-reduce-motion] *::after {
    reduced motion shows the end state.
    --------------------------------------------------------------------------- */
 .fx-flip-stage {
-  perspective: 60rem;
+  perspective: 120rem;
 }
 .fx-flip {
   transform-style: preserve-3d;
-  animation: fx-flip 700ms var(--ease-in-out) both;
+  animation: fx-flip 700ms both;
 }
 .fx-flip-face,
 .fx-flip-back {
@@ -593,9 +644,16 @@ html[data-reduce-motion] *::after {
 .fx-flip-back {
   transform: rotateY(180deg);
 }
+/* It shrinks while edge-on: perspective enlarges the near edge, which would otherwise stick out of
+   the card's place and make the panel scrollable. */
 @keyframes fx-flip {
   from {
     transform: rotateY(-180deg) scale(0.92);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
+  }
+  50% {
+    transform: rotateY(-90deg) scale(0.86);
+    animation-timing-function: cubic-bezier(0, 0.4, 0.45, 1);
   }
 }
 
@@ -748,7 +806,6 @@ html[data-reduce-motion] .fx-win-flash {
   .fx-flip,
   .fx-shake,
   .fx-flash-bad,
-  .fx-breathe,
   .fx-rise,
   .fx-drop {
     animation: none !important;
@@ -759,21 +816,10 @@ html[data-reduce-motion] .fx-bolt {
   display: none;
 }
 
-/* Free places "breathe" while a card or token is in hand. */
-.fx-breathe {
-  animation: fx-breathe 1.4s ease-in-out infinite;
-}
-@keyframes fx-breathe {
-  50% {
-    scale: 1.18 1.06;
-    border-color: var(--primary);
-  }
-}
-
 /* The end screen: podium steps rise, the trophy drops and bounces. */
 .fx-rise {
   transform-origin: bottom;
-  animation: fx-rise 600ms var(--ease-pop) backwards;
+  animation: fx-rise 600ms var(--ease-out) backwards;
 }
 @keyframes fx-rise {
   from {

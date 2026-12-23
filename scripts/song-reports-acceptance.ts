@@ -30,9 +30,9 @@ export async function testSongReports(browser: Browser, base: string, sql: Sql, 
       await game.getByLabel("Új csapat neve").fill(name);
       await game.getByRole("button", { name: "Csapat hozzáadása" }).tap();
     }
-    await game.getByRole("button", { name: "Játék indítása" }).tap();
+    await game.getByRole("button", { name: "Kezdődjön a buli!" }).tap();
     await game.waitForURL(/\/game$/);
-    await game.getByRole("button", { name: /Helyezd ide:/ }).first().tap();
+    await game.locator("[data-slot-plus]").first().tap();
     await game.getByRole("button", { name: "Megfejtés felfedése" }).tap();
     await game.getByRole("button", { name: "Felvételi hiba jelzése" }).tap();
     const reason = "A koncertkiadás éve 1981. " + suffix;
@@ -85,13 +85,43 @@ export async function testSongReports(browser: Browser, base: string, sql: Sql, 
     await game.waitForURL(/\/end$/);
     await game.getByRole("button", { name: "Visszavágó ugyanazzal a listával" }).tap();
     await game.waitForURL(/\/game$/);
-    await game.getByRole("button", { name: /Helyezd ide:/ }).first().waitFor();
+    await game.locator("[data-slot-plus]").first().waitFor();
     await game.waitForFunction(() => JSON.parse(JSON.parse(localStorage.getItem("persist:root")!).game).status === "playing");
     const rematch = await saved();
     assert.deepEqual(rematch.deckIds.sort(), started.deckIds.sort());
     const corrected = [...rematch.usedSongs, ...rematch.songs].find((song: { id: string }) => song.id === target);
     assert.equal(corrected.year, 1981);
     assert.equal(corrected.spotifyId, correctedTrack);
+    // A party room's rematch takes the corrections too, although it deals from its own saved songs.
+    const rooms = await Promise.all([0, 1, 2].map(() => browser.newContext({ locale: "hu-HU" })));
+    const send = async (ctx: number, path: string, data: object) => {
+      const response = await rooms[ctx].request.post(base + "/api/" + path, { data, headers: { Origin: base } });
+      assert(response.ok(), path + " " + await response.text());
+      return response.json();
+    };
+    const { id: roomId } = await send(0, "rooms", { rules: { deck: "catalog", genre: [genre], yearStart: 1900, yearEnd: 2030,
+      songsPerYear: null, startingTokens: 1, winCondition: 2, musicMode: "qr", finalRoundRule: "instant" } });
+    const path = "rooms/" + roomId;
+    for (const [i, color] of ["red", "blue"].entries())
+      await send(i + 1, path, { action: "join", team: { name: color, color: "var(--team-" + color + ")" } });
+    const view = async (ctx: number) => (await rooms[ctx].request.get(base + "/api/" + path)).json();
+    const command = async (ctx: number, action: string, extra: object = {}) => {
+      const { round, revision } = await view(0);
+      return send(ctx, path, { action, round, revision, ...extra });
+    };
+    let state = await command(0, "start");
+    for (let round = 0; state.status === "playing" && round < 10; round++) {
+      await command((await view(1)).teamId === state.currentTeamId ? 1 : 2, "place", { position: 0 });
+      await command(0, "reveal");
+      state = await command(0, "next");
+    }
+    assert.equal(state.status, "finished");
+    await sql`update songs set year = 1999 where id in ${sql(ids)}`;
+    await command(0, "rematch");
+    const [{ state: stored }] = await sql`select state from party_rooms where id = ${roomId}`;
+    const dealt: { year: number }[] = [...stored.game.usedSongs, ...stored.game.songs];
+    assert(dealt.length && dealt.every(song => song.year === 1999), "The room's rematch deals the corrected years");
+    await Promise.all(rooms.map(ctx => ctx.close()));
     console.log("PASS mobile reveal and report, unauthorized review denied, duplicate report collapsed, editor approves year and recording, existing save preserved, new same-deck game corrected");
   } finally {
     await player.close();

@@ -27,6 +27,7 @@ const rules: Rule[] = [
     // The social preview image is drawn outside the page and has its own styles.
     allow: ["src/lib/og/"] },
   { name: "motion: use the animation classes", pattern: /animate-\[|\[animation:/ },
+  { name: "motion: name the properties that transition", pattern: /\btransition-all\b/ },
   { name: "text no smaller than 0.65rem", pattern: /text-\[(0?\.[0-5]\d*rem|0\.6(?!5)\d*rem|\d(\.\d+)?px|10(\.\d+)?px)\]/ },
 ];
 

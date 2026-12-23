@@ -12,9 +12,11 @@ interface GenreSelectorProps {
   genres: string[];
   selected: string[];
   onChange: (newList: string[]) => void;
+  /** Only the chips, on one line that scrolls sideways. */
+  row?: boolean;
 }
 
-export default function GenreSelector({ genres, selected, onChange }: GenreSelectorProps) {
+export default function GenreSelector({ genres, selected, onChange, row = false }: GenreSelectorProps) {
   const tx = useT();
   const [isHunOpen, setIsHunOpen] = useState(false);
 
@@ -48,6 +50,17 @@ export default function GenreSelector({ genres, selected, onChange }: GenreSelec
     }
   }
 
+  if (row) return (
+    <div role="group" aria-label={tx("Műfajok")} className="flex gap-2 overflow-x-auto py-0.5 [scrollbar-width:none]!">
+      {[...mainGenres, ...(otherGenre ? [otherGenre] : [])].map((genre) => (
+        <Chip key={genre} className="shrink-0" selected={selected.includes(genre)} onClick={() => toggle(genre)}>{genreLabel(genre)}</Chip>
+      ))}
+      {hunGenres.length > 0 && (
+        <Chip className="shrink-0" selected={allHunSelected || someHunSelected} aria-pressed={allHunSelected} onClick={toggleAllHungarian}>{tx("Magyar")}</Chip>
+      )}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-2">
       <Label className="gap-1.5">
@@ -80,7 +93,7 @@ export default function GenreSelector({ genres, selected, onChange }: GenreSelec
                   onClick={() => setIsHunOpen((v) => !v)}
                   aria-expanded={isHunOpen}
                   aria-label={isHunOpen ? tx("Magyar műfajok elrejtése") : tx("Magyar műfajok külön megjelenítése")}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-border bg-muted/40 text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground active:scale-95"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-border bg-muted/40 text-muted-foreground transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] hover:border-primary/40 hover:text-foreground active:scale-95"
                 >
                   <ChevronDown className={cn("size-3.5 transition-transform duration-200", isHunOpen && "rotate-180")} />
                 </button>

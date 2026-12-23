@@ -28,7 +28,10 @@ export async function testLanguageAndPush(browser: Browser, base: string, owner:
   await page.goto(base + "/adatvedelem");
   assert.equal(await page.title(), "Privacy notice | Music Game");
   await page.goto(base + "/");
-  await page.getByRole("button", { name: "Magyar" }).click();
+  await page.goto(base + "/beallitasok");
+  await page.getByRole("radio", { name: "Magyar" }).check({ force: true });
+  await page.getByRole("heading", { name: "Nyelv" }).waitFor();
+  await page.goto(base + "/");
   await page.getByText("Parti indítása").waitFor();
   assert.equal(await page.locator("html").getAttribute("lang"), "hu");
   assert.equal((await visitor.cookies()).find(c => c.name === "mg_lang")?.value, "hu");

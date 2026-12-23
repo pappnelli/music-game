@@ -95,6 +95,11 @@ export default function BackstageClient() {
     setDeleteTarget(null);
   }
 
+  function handleRestore(song: SongRow) {
+    setSongs((prev) => prev && !prev.some((s) => s.id === song.id)
+      ? [...prev, song].sort((a, b) => a.year - b.year || a.artist.localeCompare(b.artist)) : prev);
+  }
+
   const tableRef = useRef<HTMLDivElement>(null);
   const tableFadeStyle = useEdgeFadeStyle(tableRef, "y");
 
@@ -342,7 +347,7 @@ export default function BackstageClient() {
           )}
         </Card>
       <SongFormDialog target={formTarget} allGenres={allGenres} onClose={() => setFormTarget(null)} onSaved={handleSaved} />
-      <DeleteSongDialog song={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={handleDeleted} />
+      <DeleteSongDialog song={deleteTarget} onClose={() => setDeleteTarget(null)} onDeleted={handleDeleted} onRestore={handleRestore} />
     </AppShell>
   );
 }

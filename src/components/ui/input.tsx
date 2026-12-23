@@ -25,7 +25,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       data-slot="input"
       className={cn(
         controlClass,
-        "h-11 px-3 file:mr-3 file:inline-flex file:h-full file:border-0 file:bg-transparent file:text-sm file:font-bold file:text-primary",
+        "h-11 rounded-full border-rim bg-field [color-scheme:light] px-4 text-field-foreground placeholder:text-field-muted file:mr-3 file:inline-flex file:h-full file:border-0 file:bg-transparent file:text-sm file:font-bold file:text-primary",
         className
       )}
       {...props}
@@ -38,7 +38,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea
       data-slot="textarea"
-      className={cn(controlClass, "min-h-24 p-3", className)}
+      className={cn(controlClass, "min-h-24 border-rim bg-field [color-scheme:light] p-3 text-field-foreground placeholder:text-field-muted", className)}
       {...props}
       {...useControlProps(props)}
     />

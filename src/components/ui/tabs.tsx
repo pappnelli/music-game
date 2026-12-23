@@ -39,5 +39,5 @@ export function TabsTrigger({ value, className, children, ...props }: ComponentP
 }
 
 export function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn("min-h-0 outline-none animate-in fade-in-0 slide-in-from-bottom-2 duration-300", className)} {...props} />;
+  return <TabsPrimitive.Content className={cn("min-h-0 outline-none animate-in fade-in-0 duration-200", className)} {...props} />;
 }

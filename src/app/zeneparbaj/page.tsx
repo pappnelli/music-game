@@ -3,6 +3,8 @@ import AppShell from "@/components/shell/AppShell";
 import { duelsEnabled } from "@/lib/server/friends";
 import DuelGame from "./DuelGame";
 import DuelLobby from "./DuelLobby";
+import { Providers } from "@/components/Providers";
+import { SpotifyPlayerProvider } from "@/components/SpotifyPlayerProvider";
 import { getT } from "@/lib/i18n/server";
 import { msg } from "@/lib/i18n/core";
 import { localizedMetadata } from "@/lib/i18n/server";
@@ -23,6 +25,6 @@ export default async function MusicDuelPage({ searchParams }: {
   const { id, barat } = await searchParams;
   const duel = typeof id === "string";
   return <AppShell title={tx("Zenepárbaj")} help="duel" width="wide" back={duel ? "/zeneparbaj" : "/"} backLabel={duel ? tx("Vissza a párbajaimhoz") : tx("Vissza a főoldalra")}>
-    {duel ? <DuelGame key={id} id={id} /> : <DuelLobby friend={typeof barat === "string" ? barat : ""} />}
+    {duel ? <Providers><SpotifyPlayerProvider active><DuelGame key={id} id={id} /></SpotifyPlayerProvider></Providers> : <DuelLobby friend={typeof barat === "string" ? barat : ""} />}
   </AppShell>;
 }

@@ -36,7 +36,7 @@ export default function LookPicker({ value, onChange, others = [], colorLabel }:
               <button key={color} type="button" disabled={taken}
                 onClick={() => onChange({ ...value, color })}
                 title={tx(colorNames[index])} aria-label={taken ? tx("{0} (foglalt)", { "0": tx(colorNames[index]) }) : tx(colorNames[index])} aria-pressed={selected}
-                className={cn("rounded-full transition-all disabled:cursor-not-allowed disabled:opacity-15",
+                className={cn("rounded-full transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] disabled:cursor-not-allowed disabled:opacity-15",
                   selected ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : "scale-90 opacity-50 not-disabled:hover:opacity-80")}>
                 <Disc size={40} colorA={color} colorB={`color-mix(in oklch, ${color}, black 25%)`} icon={selected ? value.icon : undefined} />
               </button>
@@ -56,7 +56,7 @@ export default function LookPicker({ value, onChange, others = [], colorLabel }:
                 onClick={() => onChange({ ...value, icon: selected ? undefined : icon })}
                 title={tx(label)} aria-label={taken ? tx("{0} (foglalt)", { "0": tx(label) }) : tx(label)} aria-pressed={selected}
                 style={selected ? { color: "#2a1240", backgroundColor: `color-mix(in oklch, ${value.color}, #fdf6ff 55%)`, borderColor: value.color } : undefined}
-                className={cn("flex size-11 items-center justify-center rounded-full border-2 transition-all disabled:cursor-not-allowed disabled:opacity-25",
+                className={cn("flex size-11 items-center justify-center rounded-full border-2 transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] disabled:cursor-not-allowed disabled:opacity-25",
                   selected ? "ring-2 ring-ring ring-offset-2 ring-offset-background" : "border-border bg-muted/40 text-foreground not-disabled:hover:bg-muted")}>
                 <Icon aria-hidden className="size-5" strokeWidth={2.4} />
               </button>

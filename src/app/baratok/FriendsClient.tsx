@@ -19,6 +19,7 @@ import FieldError from "@/components/FieldError";
 import { handleProblem, normalizeHandle } from "@/lib/handle";
 import { z } from "zod";
 import { msg } from "@/lib/i18n/core";
+import { undoable } from "@/lib/undoable";
 
 const inviteKey = "music-game:friend-invite";
 const groups = [
@@ -46,6 +47,8 @@ export default function FriendsClient({ showDuels }: { showDuels: boolean }) {
   const [error, setError] = useState("");
   const [targetError, setTargetError] = useState("");
   const [me, setMe] = useState("");
+  /** Removed or blocked players whose request is still waiting out the undo time. */
+  const [hidden, setHidden] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +91,21 @@ export default function FriendsClient({ showDuels }: { showDuels: boolean }) {
     void refreshNotifications();
   }
 
+  function drop(action: "remove" | "block", friend: { id: string; name: string }) {
+    const show = () => setHidden(ids => ids.filter(id => id !== friend.id));
+    setNotice("");
+    setHidden(ids => [...ids, friend.id]);
+    undoable({
+      text: action === "block" ? tx("{0} blokkolva.", { "0": friend.name }) : tx("{0} törölve a barátaid közül.", { "0": friend.name }),
+      label: tx("Visszavonás"),
+      undo: show,
+      commit: () => void run(async () => {
+        await playerApi("friends", { action, id: friend.id }, undefined, true);
+        await refresh();
+      }).finally(show),
+    });
+  }
+
   async function send(value: string, token?: string) {
     if (!token && /^https?:\/\//i.test(value)) {
       const url = new URL(value);
@@ -113,11 +131,13 @@ export default function FriendsClient({ showDuels }: { showDuels: boolean }) {
     await refresh();
   }
 
-  const group = ({ key, label, empty, actions }: typeof groups[number]) => view && (
-    <Card key={key} className="shrink-0 gap-3 p-4">
+  const group = ({ key, label, empty, actions }: typeof groups[number]) => {
+    if (!view) return null;
+    const people = view[key].filter(friend => !hidden.includes(friend.id));
+    return <Card key={key} className="shrink-0 gap-3 p-4">
       <h2 className="text-sm font-black uppercase tracking-wide">{tx(label)}</h2>
-      {view[key].length ? <ul className="grid gap-2">
-        {view[key].map((friend, index) => <li key={friend.id} style={stagger(index)} className="grid gap-2 rounded-lg border-2 border-border p-3 animate-item-in">
+      {people.length ? <ul className="grid gap-2">
+        {people.map((friend, index) => <li key={friend.id} style={stagger(index)} className="grid gap-2 rounded-lg border-2 border-border p-3 animate-item-in">
           <div className="flex items-center gap-2">
             <PlayerAvatar size={26} color={friend.avatar} icons={friend.icons} />
             <span className="min-w-0 wrap-anywhere font-black">{friend.name} <span className="font-bold text-muted-foreground">@{friend.handle}</span></span>
@@ -125,7 +145,7 @@ export default function FriendsClient({ showDuels }: { showDuels: boolean }) {
           <div className="flex flex-wrap gap-2">
             {actions.map(action => <Button key={action} disabled={busy}
               variant={action === "accept" ? "default" : action === "block" || action === "remove" ? "destructive" : "outline"}
-              onClick={() => void run(async () => {
+              onClick={() => action === "remove" || action === "block" ? drop(action, friend) : void run(async () => {
                 await playerApi("friends", { action, id: friend.id });
                 setNotice(action === "accept" ? tx("{0} mostantól a barátod.", { "0": friend.name }) : tx("Mentve."));
                 await refresh();
@@ -137,8 +157,8 @@ export default function FriendsClient({ showDuels }: { showDuels: boolean }) {
           </div>
         </li>)}
       </ul> : <EmptyState compact title={tx(empty)} />}
-    </Card>
-  );
+    </Card>;
+  };
   const column = (...keys: typeof groups[number]["key"][]) => keys.map(key => group(groups.find(item => item.key === key)!));
   const columnClass = cn(scrollColumn, "flex flex-col gap-(--page-gap)");
 

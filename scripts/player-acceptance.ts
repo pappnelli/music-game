@@ -13,7 +13,7 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { warmupDeck } from "../src/lib/warmupDeck";
-import { testFriendsAndDuel } from "./friends-duel-acceptance";
+import { testDuelRematch, testFriendsAndDuel } from "./friends-duel-acceptance";
 import { testSongReports } from "./song-reports-acceptance";
 import { testAdmins } from "./admins-acceptance";
 import { testPartyRoom } from "./party-room-acceptance";
@@ -233,16 +233,17 @@ async function main() {
     const solo = await owner.newPage();
     await solo.goto(base + "/solo?pakli=" + id);
     await solo.getByRole("button", { name: "Szóló indítása" }).click();
-    await solo.getByRole("group", { name: "Idővonal" }).getByRole("button").first().click();
+    await solo.getByRole("group", { name: "Idővonal" }).locator("[data-slot-plus]").first().click();
+    await solo.getByRole("button", { name: "Megfejtés felfedése" }).click();
     await solo.getByText(memory, { exact: true }).waitFor();
     await solo.reload();
     await solo.getByText(memory, { exact: true }).waitFor();
-    const originalSolo = await solo.evaluate(() => sessionStorage.getItem("music-game:launch:solo"));
+    const originalSolo = await solo.evaluate(() => localStorage.getItem("music-game:launch:solo"));
     const originalSoloState = (await post(owner, "decks", { action: "resume", id: originalSolo })).progress;
     await solo.getByRole("button", { name: "Befejezem" }).click();
     await solo.getByRole("button", { name: "Visszavágó ugyanazzal a listával" }).click();
     await solo.getByRole("group", { name: "Idővonal" }).waitFor();
-    const nextSolo = await solo.evaluate(() => sessionStorage.getItem("music-game:launch:solo"));
+    const nextSolo = await solo.evaluate(() => localStorage.getItem("music-game:launch:solo"));
     assert.notEqual(nextSolo, originalSolo);
     const nextSoloState = (await post(owner, "decks", { action: "resume", id: nextSolo })).progress;
     assert.deepEqual(nextSoloState.deckIds.sort(), originalSoloState.deckIds.sort());
@@ -291,9 +292,9 @@ async function main() {
       await b.getByRole("textbox", { name: "Új csapat neve" }).fill(name);
       await b.getByRole("button", { name: "Csapat hozzáadása" }).click();
     }
-    await b.getByRole("button", { name: "Játék indítása" }).click();
+    await b.getByRole("button", { name: "Kezdődjön a buli!" }).click();
     await b.waitForURL(/\/game(?:\?|$)/);
-    const run = await b.evaluate(() => sessionStorage.getItem("music-game:launch:party"));
+    const run = await b.evaluate(() => localStorage.getItem("music-game:launch:party"));
     assert.ok(run);
     const snapshot = (await post(guest, "decks", { action: "resume", id: run })).progress;
     assert.equal(snapshot.launch.version, 1);
@@ -301,7 +302,7 @@ async function main() {
     await post(guest, "decks", { action: "reveal", id: run, song: snapshot.currentSong.id }, 404);
     await post(outsider, "decks", { action: "resume", id: run }, 404);
     assert(!await b.getByText(memory).count());
-    await b.getByRole("button", { name: /Place card|Place here|helyez/i }).first().click();
+    await b.locator("[data-slot-plus]").first().click();
     await b.getByRole("button", { name: "Megfejtés felfedése" }).click();
     await b.getByText(memory, { exact: true }).waitFor();
     await b.reload();
@@ -356,6 +357,7 @@ async function main() {
     const recipient = "Párbaj " + suffix;
     await post(guest, "player", { action: "profile", profile: { ...profile, name: recipient } });
     await testFriendsAndDuel(a, b, await outsider.newPage(), base, profile.name, recipient, ownerEmail, guestEmail, () => rejectedMail);
+    await testDuelRematch(sql);
     // Profile settings: guests get nothing, bad values are refused, a second browser receives them.
     const readSettings = async (ctx: BrowserContext) => (await ctx.request.get(base + "/api/player/settings")).json();
     assert.deepEqual(await readSettings(outsider), { player: null, settings: null });
@@ -451,7 +453,7 @@ async function main() {
     assert.equal((await (await owner.request.get(base + "/api/player")).json()).profile, null);
     await verify(a, ownerEmail, "login");
     const signedIn = await (await owner.request.get(base + "/api/player")).json();
-    assert.deepEqual(signedIn.profile, { ...profile, handle, email: ownerEmail, hasPassword: true });
+    assert.deepEqual(signedIn.profile, { ...profile, icons: [], handle, email: ownerEmail, hasPassword: true });
     await checkAddressChange(browser, guest);
     await post(guest, "player/history", { kind: "solo", id: randomUUID(), deck: "warmup", rounds: [{ year: 1900, correct: true }] });
     const [{ id: guestId }] = await sql`select id from players where email = ${guestEmail}`;

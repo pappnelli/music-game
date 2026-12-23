@@ -5,7 +5,7 @@ import gameReducer, {
   undo, UNDO_LIMIT, updateActiveGameSettings, updateSongDetails, drawBattleSong, skipBattle, submitBattle, selectSongs,
   type GameState, type Song, type Team,
 } from "../src/lib/store/gameSlice";
-import { advanceSolo, guessSolo, skipSoloSong, startSolo } from "../src/lib/soloGame";
+import { advanceSolo, correctSolo, guessSolo, skipSoloSong, startSolo } from "../src/lib/soloGame";
 import { battleTeams, placesOf } from "../src/lib/standings";
 import { applyCommand, viewRoom } from "../src/lib/server/partyRoom";
 import type { RoomCommand, RoomState } from "../src/lib/roomTypes";
@@ -438,6 +438,15 @@ test("a rematch finds the Spotify-only songs of the finished party", async () =>
   assert.throws(() => sameDeck(["gone"], pool));
 });
 
+test("a rematch takes the catalog's corrections and keeps what only the party knows", async () => {
+  const { freshRecordings } = await import("../src/lib/gameResults");
+  const song = (id: string, year: number, spotifyId?: string) => ({ id, title: id, artist: id, year, genres: ["own"], spotifyId });
+  const own = [song("a", 1980, "old"), song("spotify:x", 1990, "x")];
+  const catalog = [{ ...song("a", 1981, "new"), genres: [] }];
+  assert.deepEqual(freshRecordings(own, catalog), [song("a", 1981, "new"), own[1]]);
+  assert.equal(freshRecordings(own, catalog, true)[0].spotifyId, "old");
+});
+
 test("buzzer: stops pressed during an answer are served in the order they were pressed", async () => {
   const b = await import("../src/lib/buzzer");
   let state = b.newBuzzer(0);
@@ -532,6 +541,9 @@ test("buzzer: a room serves stops in server order, without moving the revision, 
   view = viewRoom(seat(null), 62_500).buzzer!;
   assert.deepEqual([view.current, view.queue, view.tried], [null, [], ["A", "B", "C"]]);
   assert.throws(() => send("A", "stop", 63_000));
+  // Closing the round keeps who stopped, once each, for the room's statistics.
+  send(null, "next", 64_000);
+  assert.deepEqual(room.state.game.roundLog!.at(-1)!.stops, ["A", "B", "C"].map(id => ({ team: id, right: false })));
 });
 
 test("buzzer: the statistics of a party and of the day count one attempt per player and song", async () => {
@@ -787,4 +799,17 @@ test("moving the card or a steal token after the reveal scores the round again",
   assert.equal(revealed.roundWinnerId, null);
   assert.equal(apply(revealed, moveCard({ newPosition: 1 })).roundWinnerId, base.teams[0].id);
   assert.equal(apply(revealed, moveToken({ teamId: stealer, newPosition: 1 })).roundWinnerId, stealer);
+});
+
+test("solo: a corrected year judges the revealed guess again and moves the song on or off the timeline", () => {
+  const song = { id: "x", title: "T", artist: "A", year: 1950, genres: [] };
+  const missed = guessSolo(startSolo([song], [1980, 2000]), 1);
+  assert.equal(missed.guesses[0].correct, false);
+  const fixed = correctSolo(missed, { ...song, year: 1990 });
+  assert.equal(fixed.guesses[0].correct, true);
+  assert.deepEqual(fixed.timeline.map(entry => entry.year), [1980, 1990, 2000]);
+  const back = correctSolo(fixed, { ...song, year: 2010 });
+  assert.equal(back.guesses[0].correct, false);
+  assert.deepEqual(back.timeline.map(entry => entry.year), [1980, 2000]);
+  assert.equal(correctSolo(fixed, { ...song, id: "other" }), fixed);
 });

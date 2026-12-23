@@ -1,11 +1,8 @@
 import { useDroppable } from "@dnd-kit/core";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { TimelinePlace } from "@/components/timeline/Place";
 
-/**
- * A place of the room's timeline, as in the main game: invisible until a piece is over it, or faintly
- * marked on a touch screen while this device has something to place. A filled place shows its piece.
- */
+/** A place of the room's timeline: the shared place of the big timelines, as a drop target. */
 export default function RoomSlot({ index, label, target, highlighted, disabled, piece, onClick }: {
   index: number;
   label: string;
@@ -17,32 +14,6 @@ export default function RoomSlot({ index, label, target, highlighted, disabled, 
   onClick: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `slot-${index}`, data: { index }, disabled: !target });
-  const filled = !!piece;
-  const lit = target && !filled && (highlighted || isOver);
-  const open = target && !filled;
-
-  return (
-    <div ref={setNodeRef} data-slot-index={index} data-timeline-key={`slot-${index}`} title={label}
-      role={open ? "button" : undefined} tabIndex={open && !disabled ? 0 : undefined}
-      aria-label={open ? label : undefined} aria-disabled={open && disabled ? true : undefined}
-      onKeyDown={event => {
-        if (open && !disabled && (event.key === "Enter" || event.key === " ")) {
-          event.preventDefault();
-          onClick();
-        }
-      }}
-      onClick={() => { if (open && !disabled) onClick(); }}
-      className={cn("group/slot relative flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none",
-        lit ? "z-10" : "z-1",
-        filled ? "w-16" : "w-3",
-        open && "cursor-pointer")}>
-      {filled ? (
-        <div className="relative flex h-4/5 w-14 items-center justify-center animate-pop-in">{piece}</div>
-      ) : open && (
-        <span aria-hidden className={cn("pointer-events-none absolute h-4/5 w-14 rounded-md border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150",
-          lit ? "animate-pulse opacity-100"
-            : "opacity-0 group-focus-visible/slot:opacity-100 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60")} />
-      )}
-    </div>
-  );
+  return <TimelinePlace ref={setNodeRef} index={index} label={label} title={label} target={target}
+    open={highlighted || isOver} disabled={disabled} piece={piece} quiet onActivate={onClick} />;
 }

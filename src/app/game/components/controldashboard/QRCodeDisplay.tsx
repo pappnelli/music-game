@@ -75,6 +75,7 @@ function QRCodeCard({ scanUrl, color }: { scanUrl: string; color: string }) {
         shadow={`0 3px 0 0 color-mix(in oklch, ${color}, black 25%)`}
       />
 
+      <div className="rounded-md bg-field p-2.5">
       <div ref={qrSlotRef} className="w-full">
         <ReactQRCode
           level="Q"
@@ -91,9 +92,9 @@ function QRCodeCard({ scanUrl, color }: { scanUrl: string; color: string }) {
             type: "linear",
             rotation: 0,
             stops: [
-              { offset: "0%", color: "#ff2ec4" },
-              { offset: "50%", color: "#9b30ff" },
-              { offset: "100%", color: "#00b8d4" },
+              { offset: "0%", color: "#8a1470" },
+              { offset: "50%", color: "#4a1f86" },
+              { offset: "100%", color: "#0b566b" },
             ],
           }}
           dataModulesSettings={{ style: "rounded" }}
@@ -101,6 +102,7 @@ function QRCodeCard({ scanUrl, color }: { scanUrl: string; color: string }) {
           finderPatternInnerSettings={{ style: "circle" }}
           svgProps={{ style: { display: "block" } }}
         />
+      </div>
       </div>
     </div>
   );

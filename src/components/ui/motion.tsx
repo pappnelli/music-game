@@ -7,8 +7,9 @@ import { useSettings } from "@/lib/settings";
 // The features are loaded on demand, so pages stay light until something actually moves.
 const features = () => import("motion/react").then((module) => module.domMax);
 
-/** The spring every moving indicator shares. */
-export const spring = { type: "spring", stiffness: 500, damping: 34 } as const;
+/** The spring every moving indicator shares. Critically damped: a row that overshot the end of its
+ * list would make the list scrollable for a moment. */
+export const spring = { type: "spring", stiffness: 500, damping: 45 } as const;
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   const { reduceMotion } = useSettings();

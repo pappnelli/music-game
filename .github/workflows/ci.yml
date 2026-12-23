@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # next-env.d.ts and the route types are not in git, so they are generated before the type check.
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm test
+      # No lint step yet: older code still has lint errors (KESOBB.md).

@@ -26,6 +26,21 @@ export function rematchPool(game: Pick<GameState, "catalog" | "songs" | "usedSon
   return [...catalog, ...own];
 }
 
+/**
+ * A finished game's own copies with what the catalog says about them now, so a rematch deals the
+ * corrections made in the meantime. What the catalog does not know stays as it was. With
+ * `ownRecording` the copy keeps its track: a Spotify playlist chose it.
+ */
+export function freshRecordings<T extends Song>(own: T[], catalog: Song[], ownRecording = false): T[] {
+  const recordings = new Map(catalog.map(song => [song.id, song]));
+  return own.map(song => {
+    const now = recordings.get(song.id);
+    if (!now) return song;
+    return { ...song, ...now, genres: song.genres,
+      spotifyId: (ownRecording ? song.spotifyId : now.spotifyId) ?? song.spotifyId };
+  });
+}
+
 export function sameDeck<T extends Song>(ids: string[], catalog: T[]): T[] {
   const recordings = new Map(catalog.map(song => [song.id, song]));
   return ids.map(id => {

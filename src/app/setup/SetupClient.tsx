@@ -22,6 +22,7 @@ import {
   applyPreset,
   initFiltersFromCatalog,
   removeTeam,
+  restoreTeam,
   reorderTeams,
   setDeck,
   setFinalRoundRule,
@@ -74,6 +75,7 @@ import YearRangeSelector from "./components/YearRangeSelector";
 import FingerTeamPicker from "./components/FingerTeamPicker";
 import PartyStatsButton from "@/components/stats/PartyStatsButton";
 import { useT } from "@/lib/i18n/client";
+import { toast } from "@/components/ui/use-toast";
 
 function subscribeLastRoom(change: () => void) {
   window.addEventListener("storage", change);
@@ -262,7 +264,11 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
   }
 
   function handleRemoveTeam(id: string) {
+    const index = teams.findIndex(team => team.id === id);
+    const team = teams[index];
+    if (!team) return;
     dispatch(removeTeam(id));
+    toast(tx("{0} törölve.", { "0": team.name }), { label: tx("Visszavonás"), run: () => dispatch(restoreTeam({ team, index })) });
   }
 
   function handleReorderTeams(newTeams: Team[]) {
@@ -280,7 +286,7 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
       homeLink={false}
       fill
       width="full"
-      title={roomMode ? tx("Buliszoba") : tx("Játékbeállítások")}
+      title={roomMode ? tx("Buliszoba") : tx("Új parti")}
       mainRef={mainRef}
       mainStyle={mainFadeStyle}
       mainClassName="block place-content-center overflow-y-auto py-4 short:py-3 fit:overflow-hidden"
@@ -295,7 +301,7 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
     >
         <div className="mx-auto flex h-fit w-full flex-col items-stretch gap-3 md:grid md:max-w-3xl md:grid-cols-2 md:items-start md:gap-5 lg:flex lg:max-h-full lg:max-w-[1600px] lg:flex-row lg:items-stretch lg:justify-center tv:lg:max-w-none">
           <div className="flex flex-col gap-3 md:gap-5 lg:contents">
-            <SettingsPanel title={tx("Zene")} icon={ListMusic} iconClassName="text-primary" summary={musicSummary} className="xl:w-[34rem] 2xl:w-[42rem] tv:lg:w-auto! tv:lg:min-w-0 tv:lg:flex-[5_1_0%]">
+            <SettingsPanel title={tx("Zene")} icon={ListMusic} iconClassName="text-primary" summary={musicSummary} quick={genres.length > 0 && <GenreSelector row genres={genres} selected={genre} onChange={(list) => dispatch(setGenre(list))} />} className="xl:w-[34rem] 2xl:w-[42rem] tv:lg:w-auto! tv:lg:min-w-0 tv:lg:flex-[5_1_0%]">
               {/* On a wide screen the controls stand in two columns, so none of them needs scrolling to. */}
               <div className="flex flex-col gap-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-x-5 tv:max-2xl:flex! tv:max-2xl:items-stretch!">
               <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-3">
@@ -355,7 +361,7 @@ export default function SetupClient({ roomMode = false }: { roomMode?: boolean }
               </div>
             </SettingsPanel>
 
-            <SettingsPanel title={tx("Szabályok")} icon={Sliders} iconClassName="text-secondary" summary={rulesSummary} className="[animation-delay:100ms] xl:w-80 2xl:w-96 tv:lg:w-auto! tv:lg:min-w-0 tv:lg:flex-[3_1_0%]">
+            <SettingsPanel title={tx("Szabályok")} icon={Sliders} iconClassName="text-secondary" summary={rulesSummary} quick={<WinnerCardsSelector value={winCondition} onChange={(v) => dispatch(setWinCondition(v))} />} className="[animation-delay:100ms] xl:w-80 2xl:w-96 tv:lg:w-auto! tv:lg:min-w-0 tv:lg:flex-[3_1_0%]">
               {home?.profile && <SavedPresets
                 presets={home.presets}
                 active={activePreset}

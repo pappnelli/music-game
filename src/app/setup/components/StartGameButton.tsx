@@ -12,9 +12,9 @@ interface StartGameButtonProps {
 export default function StartGameButton({ disabled = false, onClick }: StartGameButtonProps) {
   const tx = useT();
   return (
-    <Button type="button" size="lg" disabled={disabled} onClick={onClick} className="min-w-44">
+    <Button type="button" size="lg" disabled={disabled} onClick={onClick} className="min-w-44 max-sm:flex-1">
       <PlayCircle className="size-5" />
-      {tx("Játék indítása")}
+      {tx("Kezdődjön a buli!")}
     </Button>
   );
 }

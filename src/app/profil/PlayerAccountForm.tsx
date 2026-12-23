@@ -26,7 +26,9 @@ export async function accountRequest(path: string, body: object) {
   if (code === "INVALID_TOKEN") throw new Error(msg("A hivatkozás lejárt vagy már felhasználtad."));
   if (code === "INVALID_PLAYER_NAME") throw new Error(msg("Használj 2–32 betűt, számot, emojit, szóközt, kötőjelet vagy aláhúzást."));
   if (response.status === 429) throw new Error(msg("Túl sok próbálkozás. Próbáld újra később."));
-  if (response.status === 503) throw new Error(msg("A játékprofil még nincs beállítva."));
+  // 503 also covers outages; only the route's own code means "not configured".
+  if (code === "AUTH_UNAVAILABLE") throw new Error(msg("A játékprofil még nincs beállítva."));
+  if (response.status >= 500) throw new Error(msg("A szolgáltatás most nem érhető el. Próbáld újra."));
   throw new Error(msg("Ellenőrizd a megadott adatokat, vagy próbáld újra később."));
 }
 
@@ -61,6 +63,7 @@ export function PlayerSignIn({ resetToken, invalidLink, googleFailed, google, ma
         cache: "no-store",
       });
       const { url } = await response.json().catch(() => ({}));
+      if (response.status >= 500) throw new Error(msg("A szolgáltatás most nem érhető el. Próbáld újra."));
       if (!response.ok || typeof url !== "string") throw new Error(msg("A Google-belépés nem sikerült. Próbáld újra, vagy használd az e-mail-címedet."));
       window.location.assign(url);
     } catch (e) {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { battleTeams, placesOf } from "@/lib/standings";
-import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, isNotNull, sql } from "drizzle-orm";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import type { Transaction } from "@/db";
@@ -11,6 +11,7 @@ import { createRoom, settingsOf, type RoomCommand, type RoomInvitation, type Roo
 import { limit } from "./playerAuth";
 import { pushToPlayer } from "./push";
 import { warmupDeck } from "../warmupDeck";
+import { freshRecordings } from "../gameResults";
 import { withPopularity } from "../popularity";
 import gameReducer, { correctRound, drawNewCard, moveToken, nextRound, placeCard, placeToken,
   removeCard, removeToken, setShowSolution, updateSongDetails, type GameState, drawBattleSong, skipBattle, submitBattle, shuffleSongs, startGame, type Song } from "../store/gameSlice";
@@ -66,9 +67,37 @@ export async function openRoom(tx: Transaction, request: NextRequest, input: z.i
   return room;
 }
 
+// The state carries every song of the game, and each screen asks for the room about once a second.
+// Downloading it every time used up the database's transfer allowance, so it is kept here and sent
+// again only after the row has changed (Postgres gives each version of a row a new `xmin`).
+const states = new Map<string, { stamp: string; state: RoomState }>();
+const keptStates = 50;
+
+async function loadRoom(tx: Transaction, id: string, write: boolean): Promise<Room | undefined> {
+  const kept = states.get(id);
+  const { state, ...columns } = getTableColumns(rooms);
+  const query = tx.select({
+    ...columns,
+    stamp: sql<string>`${rooms}.xmin::text`,
+    fresh: sql<RoomState | null>`case when ${rooms}.xmin::text = ${kept?.stamp ?? ""} then null else ${state} end`.mapWith(state),
+  }).from(rooms).where(eq(rooms.id, id));
+  const [row] = await (write ? query.for("update") : query);
+  if (!row) {
+    states.delete(id);
+    return;
+  }
+  const { stamp, fresh, ...room } = row;
+  const current = fresh ?? kept!.state;
+  // Re-inserting keeps the rooms in use at the end; the longest unused one goes first.
+  states.delete(id);
+  states.set(id, { stamp, state: current });
+  if (states.size > keptStates) states.delete(states.keys().next().value!);
+  // A command changes the state in place, so it works on its own copy.
+  return { ...room, state: write ? structuredClone(current) : current };
+}
+
 export async function readRoom(tx: Transaction, request: NextRequest, id: string, write: boolean) {
-  const query = tx.select().from(rooms).where(eq(rooms.id, z.uuid().parse(id)));
-  const [room] = await (write ? query.for("update") : query);
+  const room = await loadRoom(tx, z.uuid().parse(id), write);
   if (!room) unavailable();
   const credential = digest(request.cookies.get(roomCookie)?.value ?? "");
   const host = room.host === credential;
@@ -233,14 +262,29 @@ export async function sendRoomInvitation({ id, friend, sender, recipient }: Awai
 /** Rooms the player is invited into that have not started yet. */
 export async function roomInvitations(tx: Transaction, player: string): Promise<RoomInvitation[]> {
   if (!friendsEnabled()) return [];
-  const rows = await tx.select({ id: rooms.id, state: rooms.state }).from(rooms)
+  // Only the few values shown, not the whole state with its songs.
+  const rows = await tx.select({
+    id: rooms.id,
+    from: sql<string>`${rooms.state} -> 'invited' -> ${player} ->> 'from'`,
+    at: sql<number>`(${rooms.state} -> 'invited' -> ${player} ->> 'at')::float8`,
+    deckName: sql<string>`${rooms.state} ->> 'deckName'`,
+  }).from(rooms)
     .where(sql`${rooms.state} -> 'invited' ->> ${player} is not null and ${rooms.state} ->> 'game' is null`).limit(10);
   // A room that never started stops asking after a day.
-  return rows.filter(({ state }) => state.invited![player].at > Date.now() - 86400_000)
-    .map(({ id, state }) => ({ id, from: state.invited![player].from, deckName: state.deckName }));
+  return rows.filter(({ at }) => at > Date.now() - 86400_000).map(({ id, from, deckName }) => ({ id, from, deckName }));
 }
 
 /** Stops and music reports arrive from several phones at once, so they neither need nor move the room's revision. */
+/** Before a rematch: the finished game's songs as the catalog has them now, with its corrections. */
+export async function refreshRoomSongs(tx: Transaction, state: RoomState) {
+  const game = state.game;
+  if (game?.status !== "finished") return;
+  const own = [...game.usedSongs, ...game.songs];
+  const now = await recordings(tx, own.map(({ id }) => ({ id })) as Parameters<typeof recordings>[1]);
+  state.game = { ...game, usedSongs: freshRecordings(game.usedSongs, now), songs: freshRecordings(game.songs, now),
+    catalog: freshRecordings(game.catalog, now) };
+}
+
 export function quietCommand(action: RoomCommand["action"]) {
   return ["buzzer", "stop", "stopDone", "stopGuess", "sounding"].includes(action);
 }
@@ -395,7 +439,10 @@ export function applyCommand(seat: Seat, cmd: RoomCommand, now = Date.now(), adm
   if (game?.status !== "playing") conflict(msg("Nincs folyamatban lévő kör."));
   if (cmd.action === "next") {
     if (!game.showSolution || (cmd.tokenWinnerId && !game.teams.some(t => t.id === cmd.tokenWinnerId))) conflict(msg("Érvénytelen körlezárás."));
-    state.game = gameReducer(game, nextRound({ tokenWinnerId: cmd.tokenWinnerId ?? null }));
+    // The room runs the buzzer itself; the closed round takes its stops from there for the statistics.
+    const closing = state.buzzer?.round === state.round && game.currentSong
+      ? { ...game, buzzer: { ...state.buzzer, song: game.currentSong.id } } : game;
+    state.game = gameReducer(closing, nextRound({ tokenWinnerId: cmd.tokenWinnerId ?? null }));
     state.round++;
     delete state.skipped;
     delete state.passed;

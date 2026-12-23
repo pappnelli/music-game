@@ -21,7 +21,7 @@ export default function ErrorClient() {
         </p>
       </div>
 
-      <Button type="button" size="lg" onClick={() => navigate("/")} className="transition-transform hover:scale-[1.02]">
+      <Button type="button" size="lg" onClick={() => navigate("/")}>
         <Home className="size-4" />
         {tx("Vissza a főoldalra")}
       </Button>

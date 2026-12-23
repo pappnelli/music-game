@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import ClipPlayer from "@/components/ClipPlayer";
+import SongReportForm from "@/components/SongReportForm";
+import SoloSpotify, { PauseAfter } from "@/app/solo/SoloSpotify";
+import { spotifyTrackId } from "@/lib/spotifyLinks";
 import Confetti from "@/components/game-fx/Confetti";
 import FlipReveal from "@/components/game-fx/FlipReveal";
 import Streak, { streakOf } from "@/components/game-fx/Streak";
@@ -18,8 +22,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SkeletonCard } from "@/components/ui/skeleton";
 import { useShellFocus } from "@/components/shell/AppShell";
 import { refreshNotifications, useNotifications } from "@/lib/useNotifications";
-import { Eye, Swords } from "lucide-react";
-import type { DuelTip, DuelView } from "@/lib/duelTypes";
+import { Eye, RotateCcw, Swords } from "lucide-react";
+import type { DuelRound, DuelTip, DuelView } from "@/lib/duelTypes";
 import { messageOf, playerApi, RequestError } from "@/lib/playerClient";
 import { describePosition } from "@/lib/timelinePosition";
 import { playSound } from "@/lib/sounds";
@@ -35,8 +39,16 @@ function Tip({ player, tip }: { player: string; tip: DuelTip }) {
   return <p className="text-sm"><strong>{player}</strong> · {tip.label} · {tip.correct ? tx("Helyes") : tx("Téves")}</p>;
 }
 
+function Report({ song }: { song: DuelRound["song"] }) {
+  // Only a recording of the catalogue can be reported.
+  if (song.clip || song.id.startsWith("spotify:")) return null;
+  return <SongReportForm song={{ id: song.id, title: song.title, artist: song.artist, year: song.year, spotifyId: song.spotifyId, genres: [] }} />;
+}
+
 export default function DuelGame({ id }: { id: string }) {
   const tx = useT();
+  const router = useRouter();
+  const startedTrack = useRef<string | null>(null);
   const [view, setView] = useState<DuelView>();
   const [guest, setGuest] = useState(false);
   const [error, setError] = useState("");
@@ -52,6 +64,7 @@ export default function DuelGame({ id }: { id: string }) {
   const challenge = view?.challenge;
   const game = view?.game;
   const latest = game?.rounds.at(-1);
+  const track = !result && !game?.audio?.src ? spotifyTrackId(game?.audio?.spotify) : null;
   // The server keeps years only; the songs already placed are named from the finished rounds.
   const unnamed = [...(game?.rounds ?? [])].filter(round => round.mine.correct);
   const cards = (game?.timeline ?? []).map((year, index) => {
@@ -79,6 +92,19 @@ export default function DuelGame({ id }: { id: string }) {
     return () => { active = false; };
   }, [id]);
 
+  async function rematch() {
+    setBusy(true);
+    setError("");
+    try {
+      const next = await playerApi<{ id: string }>("duels", { action: "rematch", id });
+      void refreshNotifications();
+      router.push("/zeneparbaj?id=" + next.id);
+    } catch (e) {
+      setError(messageOf(e));
+      setBusy(false);
+    }
+  }
+
   async function run(body?: object) {
     setBusy(true);
     setError("");
@@ -102,6 +128,7 @@ export default function DuelGame({ id }: { id: string }) {
   }
 
   return <>
+    <PauseAfter trackId={track} />
     {guest && <EmptyState icon={Swords} title={tx("Egy kihívás vár rád")} description={tx("A kihívás megnyitásához lépj be a játékprofilodba.")}
       action={<Button asChild><Link href="/profil">{tx("Belépés a játékprofilba")}</Link></Button>} />}
     {error && <p role="alert">{error}</p>}
@@ -127,8 +154,8 @@ export default function DuelGame({ id }: { id: string }) {
           <MysteryCard key={challenge.played} />
           <div className="flex min-w-0 flex-col items-start gap-3">
             <p className="text-sm font-semibold">{tx("Válaszd ki, hová kerül a dal az idővonalon.")}</p>
-            {game.audio.src ? <ClipPlayer key={challenge.played} src={game.audio.src} canSwap={false} /> :
-              <Button asChild className="w-fit"><a href={game.audio.spotify} target="_blank" rel="noopener noreferrer">{tx("Meghallgatom a Spotify-on")}</a></Button>}
+            {game.audio.src ? <ClipPlayer key={challenge.played} src={game.audio.src} canSwap={false} />
+              : track && <SoloSpotify key={track} trackId={track} startedRef={startedTrack} returnTo={"/zeneparbaj?id=" + id} canSwap={false} />}
             <Button size="lg" disabled={busy || position === null}
               onClick={() => { if (position !== null) void run({ action: "guess", round: challenge.played, position }); }}>
               <Eye className="size-5" aria-hidden />{tx("Megfejtés felfedése")}
@@ -141,21 +168,25 @@ export default function DuelGame({ id }: { id: string }) {
         className={cn("grid gap-3 rounded-lg border-2 p-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-center",
           latest.mine.correct ? "border-primary/60" : "border-border", guessed && !latest.mine.correct && "fx-shake fx-flash-bad")}>
         {guessed && latest.mine.correct && <><Confetti color={look.color} /><WinFlash color={look.color} /></>}
-        <div className="flex justify-center"><FlipReveal><SongCard song={{ id: "latest", genres: [], year: latest.song.year, artist: latest.song.artist, title: latest.song.title }} /></FlipReveal></div>
+        <div className="flex justify-center"><FlipReveal><SongCard song={{ id: "latest", genres: [], year: latest.song.year, artist: latest.song.artist, title: latest.song.title, popularity: latest.song.popularity }} /></FlipReveal></div>
         <div className="grid min-w-0 gap-1">
           <p className="font-bold">{latest.song.year} · {latest.song.artist} – {latest.song.title}</p>
           {latest.song.yearNote && <p className="text-sm">{tx(latest.song.yearNote)}</p>}
           <Tip player={tx("Előző tipped")} tip={latest.mine} />
           {latest.song.memory && <p className="text-sm">{latest.song.memory}</p>}
+          <div><Report key={latest.song.id} song={latest.song} /></div>
         </div>
       </div>}
       {!result && !game.audio && <Button className="min-h-11 w-fit" disabled={busy} onClick={() => void run({ action: "submit" })}>{tx("Eredmény beküldése")}</Button>}
       {result && <>
         <h3 ref={heading} tabIndex={-1} className="text-xl font-black">{tx("Eredmény")}</h3>
         <p className="font-bold">{tx("Te · {0} / {1} pont", { "0": result.score, "1": result.length })}</p>
-        {game.opponentResult ? <p className="font-bold">{tx("{0} · {1} / {2} pont", { "0": challenge.opponent, "1": game.opponentResult.score, "2": result.length })}</p>
-          : <div className="flex flex-wrap items-center gap-3">
+        {game.opponentResult ? <>
+          <p className="font-bold">{tx("{0} · {1} / {2} pont", { "0": challenge.opponent, "1": game.opponentResult.score, "2": result.length })}</p>
+          <Button className="w-fit" disabled={busy} onClick={() => void rematch()}><RotateCcw aria-hidden />{tx("Visszavágó ugyanazokkal a dalokkal")}</Button>
+        </> : <div className="flex flex-wrap items-center gap-3">
             <p>{tx("A másik játékos még nem küldte be az eredményét.")}</p>
+            <p className="text-sm text-muted-foreground">{tx("Visszavágót akkor kérhettek, ha mindketten befejeztétek a párbajt.")}</p>
             <Button disabled={busy} variant="outline" onClick={() => void run()}>{tx("Eredmény frissítése")}</Button>
           </div>}
       </>}
@@ -170,6 +201,7 @@ export default function DuelGame({ id }: { id: string }) {
             <Tip player="Te" tip={mine} />
             {theirs && challenge && <Tip player={challenge.opponent} tip={theirs} />}
             {song.memory && <p className="text-sm">{song.memory}</p>}
+            <div><Report song={song} /></div>
           </li>)}
         </ol>
       </Card>

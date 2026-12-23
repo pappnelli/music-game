@@ -29,7 +29,7 @@ export default function ThemeToggle({ className }: { className?: string }) {
         type="button"
         onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         aria-label={tx("Világos és sötét téma váltása")}
-        className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-primary/30 bg-card text-foreground shadow-press-xs outline-none transition-all hover:border-primary hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-0.5 active:shadow-none", className)}
+        className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-primary/30 bg-card text-foreground shadow-press-xs outline-none transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] hover:border-primary hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50 active:translate-y-0.5 active:shadow-none", className)}
       >
         {theme === "dark" ? <Sun className="size-5 text-accent" /> : <Moon className="size-5 text-secondary" />}
       </button>

@@ -2,7 +2,9 @@ import { and, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Transaction } from "@/db";
 import { decks, duelRuns, duels, friendPairs, players, versions } from "@/db/schema";
+import { withPopularity } from "@/lib/popularity";
 import { duelScoring, type DuelRound, type DuelSnapshot, type DuelSummary, type DuelView } from "@/lib/duelTypes";
+import { freshRecordings } from "@/lib/gameResults";
 import { advanceSolo, guessSolo, startSolo } from "@/lib/soloGame";
 import { shuffleSongs, type Song } from "@/lib/store/gameSlice";
 import { describePosition } from "@/lib/timelinePosition";
@@ -18,6 +20,7 @@ export const duelAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), deck: duelId, opponent: duelId, version: z.number().int().positive(), length: z.number().int().min(1).max(500) }),
   z.object({ action: z.literal("guess"), id: duelId, round: z.number().int().min(0).max(499), position: z.number().int().min(0).max(502) }),
   z.object({ action: z.literal("submit"), id: duelId }),
+  z.object({ action: z.literal("rematch"), id: duelId }),
 ]);
 
 function unavailable(): never {
@@ -37,32 +40,65 @@ async function challengeDeck(tx: Transaction, id: string, player: string, oppone
   return deck;
 }
 
+/** The duel can play it: an own clip, or Spotify where that is switched on. */
+function playable(song: Pick<Song, "audioSrc" | "spotifyId">) {
+  return !!(song.audioSrc || (process.env.ENABLE_SOLO_SPOTIFY_CATALOG === "true" && playback(song)));
+}
+
+/** The starting years of the timeline: the whole decades around everything the list can play. */
+function anchorsFor(songs: { year: number }[]) {
+  const years = songs.map(song => song.year);
+  return [Math.floor((Math.min(...years) - 1) / 10) * 10, Math.ceil((Math.max(...years) + 1) / 10) * 10];
+}
+
+async function openDuel(tx: Transaction, player: string, opponent: string, values: { deck: string; version: number; snapshot: DuelSnapshot }) {
+  const [duel] = await tx.insert(duels).values({ sender: player, recipient: opponent, ...values }).returning({ id: duels.id });
+  await tx.insert(duelRuns).values([{ duel: duel.id, player }, { duel: duel.id, player: opponent }]);
+  const [recipient] = await tx.select({ email: players.email, wanted: players.mailDuels, locale: players.locale }).from(players)
+    .where(eq(players.id, opponent));
+  const [sender] = await tx.select({ name: players.name }).from(players).where(eq(players.id, player));
+  const delivery = recipient.wanted ? { to: recipient.email, sender: sender.name, id: duel.id, locale: recipient.locale } : undefined;
+  return { duel, delivery, recipient: opponent };
+}
+
 export async function prepareDuel(tx: Transaction, player: string,
   input: Extract<z.infer<typeof duelAction>, { action: "create" | "options" }>) {
   const deck = await challengeDeck(tx, input.deck, player, input.opponent);
   const [revision] = await tx.select().from(versions).where(and(eq(versions.deck, deck.id), eq(versions.version, deck.version)));
-  const songs = (await recordings(tx, revision.content.entries)).filter(song =>
-    song.audioSrc || (process.env.ENABLE_SOLO_SPOTIFY_CATALOG === "true" && playback(song)));
+  const songs = (await recordings(tx, revision.content.entries)).filter(playable);
   if (input.action === "options") return { version: deck.version, available: songs.length };
   if (input.version !== deck.version) throw new PlayerError(409, msg("A lista frissült. Válaszd ki újra a hosszt."));
   if (input.length > songs.length) throw new PlayerError(400, msg("Ennyi lejátszható dal nincs a listában."));
 
-  const years = songs.map(song => song.year);
-  const anchors = [Math.floor((Math.min(...years) - 1) / 10) * 10, Math.ceil((Math.max(...years) + 1) / 10) * 10];
+  const anchors = anchorsFor(songs);
   const memories = new Map(revision.content.entries.map(entry => [entry.id, entry.memory]));
   const snapshot: DuelSnapshot = {
     name: revision.content.name, anchors, scoring: duelScoring,
     songs: shuffleSongs(songs).slice(0, input.length).map(({ id, title, artist, year, audioSrc, spotifyId, yearNote }) =>
       ({ id, title, artist, year, audioSrc, spotifyId, yearNote, memory: memories.get(id) })),
   };
-  const [duel] = await tx.insert(duels).values({ sender: player, recipient: input.opponent, deck: deck.id, version: deck.version, snapshot })
-    .returning({ id: duels.id });
-  await tx.insert(duelRuns).values([{ duel: duel.id, player }, { duel: duel.id, player: input.opponent }]);
-  const [recipient] = await tx.select({ email: players.email, wanted: players.mailDuels, locale: players.locale }).from(players)
-    .where(eq(players.id, input.opponent));
-  const [sender] = await tx.select({ name: players.name }).from(players).where(eq(players.id, player));
-  const delivery = recipient.wanted ? { to: recipient.email, sender: sender.name, id: duel.id, locale: recipient.locale } : undefined;
-  return { duel, delivery, recipient: input.opponent };
+  return openDuel(tx, player, input.opponent, { deck: deck.id, version: deck.version, snapshot });
+}
+
+/** The same songs again, shuffled, against the same friend. Whoever asks second gets the duel the first one opened. */
+export async function rematchDuel(tx: Transaction, player: string, id: string) {
+  const { duel, opponent, available } = await participant(tx, id, player);
+  if (!available) unavailable();
+  await tx.select({ id: duels.id }).from(duels).where(eq(duels.id, id)).for("update");
+  // While one side is still guessing, a rematch would give the answers away.
+  const runs = await tx.select({ result: duelRuns.result }).from(duelRuns).where(eq(duelRuns.duel, id));
+  if (runs.length !== 2 || !runs.every(run => run.result)) throw new PlayerError(409, msg("Visszavágót akkor kérhettek, ha mindketten befejeztétek a párbajt."));
+  const [existing] = await tx.select({ id: duels.id }).from(duels).where(sql`${duels.snapshot} ->> 'rematchOf' = ${id}`);
+  if (existing) return { duel: existing, delivery: undefined, recipient: undefined };
+  // The same songs, but as the catalog has them now: a correction approved since then counts.
+  const [revision] = await tx.select().from(versions).where(and(eq(versions.deck, duel.deck), eq(versions.version, duel.version)));
+  const catalog = await recordings(tx, revision.content.entries);
+  const songs = freshRecordings(duel.snapshot.songs.map(song => ({ ...song, genres: [] as string[] })), catalog)
+    .map(({ id, title, artist, year, audioSrc, spotifyId, yearNote, memory }) =>
+      ({ id, title, artist, year, audioSrc, spotifyId, yearNote, memory }));
+  return openDuel(tx, player, opponent, { deck: duel.deck, version: duel.version,
+    snapshot: { ...duel.snapshot, rematchOf: id, anchors: anchorsFor([...catalog.filter(playable), ...songs]),
+      songs: shuffleSongs(songs.map(song => ({ ...song, genres: [] }))) } });
 }
 
 export async function notifyDuel({ to, sender, id, locale }: { to: string; sender: string; id: string; locale: Locale }) {
@@ -127,8 +163,9 @@ export async function viewDuel(tx: Transaction, player: string, id: string, say:
     : [];
   const theirTips = theirRun ? replay(snapshot, theirRun.positions, say).tips : [];
   const rounds: DuelRound[] = tips.map((tip, index) => {
-    const { title, artist, year, yearNote, memory } = snapshot.songs[index];
-    return { song: { title, artist, year, yearNote, memory }, mine: tip, theirs: theirTips[index] };
+    const { id: song, title, artist, year, yearNote, memory, spotifyId, audioSrc } = snapshot.songs[index];
+    return { song: withPopularity({ id: song, title, artist, year, yearNote, memory, spotifyId, clip: !!audioSrc }),
+      mine: tip, theirs: theirTips[index] };
   });
   return {
     id, result: mine.result,

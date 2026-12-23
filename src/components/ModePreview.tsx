@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export type ModeKind = "solo" | "demo" | "room" | "duel";
 
-const card = "h-8 w-6 roomy:h-10 roomy:w-8 rounded-sm border-2 transition-all duration-300 ease-pop";
+const card = "h-8 w-6 roomy:h-10 roomy:w-8 rounded-sm border-2 transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] duration-300 ease-pop";
 const phone = "h-8 w-5 roomy:h-9 rounded-sm border-2 border-border bg-card transition-transform duration-300 ease-pop";
 
 /** A small picture of a game mode for the large tiles; it moves while the tile is hovered or focused. */

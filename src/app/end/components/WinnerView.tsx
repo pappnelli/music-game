@@ -4,12 +4,12 @@ import Confetti from "@/components/game-fx/Confetti";
 import WinFlash from "@/components/game-fx/WinFlash";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { TeamDisc } from "@/components/Disc";
+import Disc from "@/components/Disc";
 import { useAppDispatch } from "@/lib/store/hooks";
 import { useAppNavigate } from "@/lib/useAppNavigate";
 import { resetGame, type Team } from "@/lib/store/gameSlice";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
-import { Home, PartyPopper, Sparkles, Trophy } from "lucide-react";
+import { Home, PartyPopper, Sparkles } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 import Podium from "./Podium";
 
@@ -40,16 +40,21 @@ export default function WinnerView({ winners, teams, places }: WinnerViewProps) 
       <Sparkles aria-hidden className="absolute top-6 left-6 size-4 text-accent/70 animate-twinkle" />
       <PartyPopper aria-hidden className="absolute top-8 right-8 size-5 text-primary/50 animate-float" />
 
-      <span className="fx-drop flex size-16 items-center justify-center rounded-full border-2 border-primary bg-primary/10 shadow-press-md shadow-primary-deep tv:size-24">
-        <Trophy className="size-8 text-primary tv:size-12" />
-      </span>
+      <div className="relative flex w-full items-center justify-center py-2">
+        <span aria-hidden className="pointer-events-none absolute size-72 rounded-full bg-[repeating-conic-gradient(rgba(255,205,240,.14)_0_12deg,transparent_12deg_30deg)] [mask-image:radial-gradient(circle,#000_30%,transparent_70%)]" />
+        <span className="fx-drop relative flex -space-x-6">
+          {winners.map(team => (
+            <Disc key={team.id} size={isTie ? 104 : 148} spin icon={team.icon}
+              colorA={team.color} colorB={team.color && `color-mix(in oklch, ${team.color}, black 25%)`} />
+          ))}
+        </span>
+      </div>
 
       <h1 className="flex flex-col items-center gap-2">
         <span className="t-section text-muted-foreground">{isTie ? tx("Holtversenyben nyert") : tx("Győzött")}</span>
         <span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           {winners.map(team => (
             <span key={team.id} className="inline-flex min-w-0 items-center gap-2">
-              <TeamDisc team={team} size={40} />
               <span className={`t-h1 wrap-anywhere ${TEAM_NAME_CLASS}`} style={teamNameGlowStyle(team.color)}>{team.name}</span>
             </span>
           ))}

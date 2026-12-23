@@ -44,10 +44,10 @@ export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100
           key={index}
           aria-label={labels[index]}
           aria-valuetext={format(current)}
-          className="group/thumb relative block size-7 cursor-grab rounded-full border-4 border-primary bg-primary-foreground shadow-press-xs shadow-primary-deep outline-none transition-[scale] duration-200 ease-pop hover:scale-110 focus-visible:ring-4 focus-visible:ring-ring/40 active:scale-125 active:cursor-grabbing"
+          className="group/thumb relative block size-7 cursor-grab rounded-full border-4 border-primary bg-primary-foreground shadow-press-xs shadow-primary-deep outline-none transition-[scale] duration-200 ease-out hover:scale-110 focus-visible:ring-4 focus-visible:ring-ring/40 active:scale-125 active:cursor-grabbing"
         >
           <span aria-hidden className="absolute inset-[7px] rounded-full bg-primary" />
-          <span aria-hidden className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 scale-0 rounded-full bg-foreground px-2.5 py-1 text-xs font-black whitespace-nowrap text-background tabular-nums transition-[scale] duration-200 ease-pop group-focus-visible/thumb:scale-100 group-active/thumb:scale-100">
+          <span aria-hidden className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 scale-0 rounded-full bg-foreground px-2.5 py-1 text-xs font-black whitespace-nowrap text-background tabular-nums transition-[scale] duration-200 ease-out group-focus-visible/thumb:scale-100 group-active/thumb:scale-100">
             {format(current)}
           </span>
         </SliderPrimitive.Thumb>

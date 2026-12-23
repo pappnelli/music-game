@@ -8,6 +8,7 @@ import { Eye, Flag, Radio, Shuffle, SkipForward, Sparkles, Trophy, type LucideIc
 import ShareResultButton from "@/components/ShareResultButton";
 import ClipPlayer from "@/components/ClipPlayer";
 import SoloSpotify, { PauseAfter } from "./SoloSpotify";
+import SoloAdminFix from "./SoloAdminFix";
 import SongReportForm from "@/components/SongReportForm";
 import RevealMemory from "@/components/RevealMemory";
 import WarmupIntro from "@/components/onboarding/WarmupIntro";
@@ -32,7 +33,7 @@ import gameReducer, { shuffleSongs, type GameState, type Team } from "@/lib/stor
 import type { RoomView } from "@/lib/roomTypes";
 import { TEAM_NAME_CLASS, teamNameGlowStyle } from "@/lib/teamColors";
 import { warmupDeck } from "@/lib/warmupDeck";
-import { advanceSolo, guessSolo, skipSoloSong, startSolo, type SoloGame } from "@/lib/soloGame";
+import { advanceSolo, correctSolo, guessSolo, skipSoloSong, startSolo, type SoloGame } from "@/lib/soloGame";
 import { describePosition } from "@/lib/timelinePosition";
 import { spotifyTrackId } from "@/lib/spotifyLinks";
 import { haptic, useWakeLock } from "@/lib/device";
@@ -45,7 +46,7 @@ import { useT } from "@/lib/i18n/client";
 function ActionTile({ icon: Icon, label, onClick }: { icon: LucideIcon; label: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}
-      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md border-2 border-border bg-card px-1 py-1.5 text-center text-[0.7rem] leading-tight font-black text-muted-foreground uppercase outline-none shadow-press-sm transition-all hover:border-primary/50 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/60 active:translate-y-[3px] active:shadow-none fit:min-h-14 fit:text-xs">
+      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md border-2 border-border bg-card px-1 py-1.5 text-center text-[0.7rem] leading-tight font-black text-muted-foreground uppercase outline-none shadow-press-sm transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] hover:border-primary/50 hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/60 active:translate-y-[3px] active:shadow-none fit:min-h-14 fit:text-xs">
       <Icon className="size-4 shrink-0" />
       <span className="max-w-full wrap-anywhere">{label}</span>
     </button>
@@ -235,6 +236,8 @@ export default function TimelineGame({
               {lastGuess.song.audioSrc
                 ? <ClipPlayer key={`after-${lastGuess.song.id}`} src={lastGuess.song.audioSrc} canSwap={false} />
                 : !demo && roundTrack && <SoloSpotify key={roundTrack} trackId={roundTrack} startedRef={startedTrack} />}
+              {!demo && !lastGuess.song.audioSrc && !lastGuess.song.id.startsWith("spotify:") &&
+                <SoloAdminFix key={`fix-${lastGuess.song.id}`} song={lastGuess.song} onFixed={fixed => update(correctSolo(game, fixed))} />}
               {!lastGuess.song.audioSrc && <SongReportForm key={`report-${lastGuess.song.id}`} song={lastGuess.song} />}
             </>
           ) : (

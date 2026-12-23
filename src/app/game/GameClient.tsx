@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import GameplayTimeline from "./components/GameplayTimeline";
 import { TimelineFrame } from "@/components/timeline/Board";
+import { CarriedPiece, placeAt } from "@/components/timeline/Place";
 
 import { describePosition } from "@/lib/timelinePosition";
 import { cn } from "@/lib/utils";
@@ -43,28 +44,12 @@ import { useGameShortcuts } from "./components/useGameShortcuts";
 import { TokenGhost } from "./components/Token";
 import { useT } from "@/lib/i18n/client";
 
-/** The place nearest to a point. The places sit between the cards, so the answer changes exactly
- * at the middle of each card; they need no visible or wide target of their own. */
-function nearestSlot(x: number, y: number): number | null {
-  let best: number | null = null;
-  let bestDistance = Infinity;
-  for (const slot of document.querySelectorAll<HTMLElement>("[data-board-timeline] [data-slot-index]")) {
-    const box = slot.getBoundingClientRect();
-    const distance = Math.hypot(x - (box.left + box.width / 2), y - (box.top + box.height / 2));
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = Number(slot.dataset.slotIndex);
-    }
-  }
-  return best;
-}
-
 const slotUnderPointer: CollisionDetection = (args) => {
   const pointer = args.pointerCoordinates;
   if (!pointer) return closestCenter(args); // keyboard dragging
   const box = document.querySelector("[data-board-timeline]")?.getBoundingClientRect();
   if (!box || pointer.x < box.left - 16 || pointer.x > box.right + 16 || pointer.y < box.top - 16 || pointer.y > box.bottom + 16) return [];
-  const index = nearestSlot(pointer.x, pointer.y);
+  const index = placeAt(document.querySelector("[data-board-timeline]"), pointer.x);
   return index === null ? [] : [{ id: `slot-${index}` }];
 };
 
@@ -149,25 +134,9 @@ export default function GameClient() {
   // selectedToken -- arming one disarms the other.
   const [selectedCard, setSelectedCard] = useState<SelectedCard | null>(null);
 
-  // While something is armed, a floating copy follows the cursor (see the effect below) and only
-  // the slot the cursor is actually over lights up -- the second click mimics a real drop instead
-  // of every legal slot lighting up at once.
-  const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
+  // While something is armed, a copy follows the cursor (CarriedPiece) and the place the cursor
+  // means opens, as it does under a real drag.
   const [hoveredSlotIndex, setHoveredSlotIndex] = useState<number | null>(null);
-
-  // Tracked continuously (not just while armed) purely so the arming click itself -- which
-  // doesn't generate its own pointermove -- has a known position to seed the ghost with
-  // immediately, instead of it only appearing once the cursor first moves afterward.
-  const lastPointerPosition = useRef<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    function trackPointer(event: PointerEvent) {
-      lastPointerPosition.current = { x: event.clientX, y: event.clientY };
-    }
-
-    document.addEventListener("pointermove", trackPointer);
-    return () => document.removeEventListener("pointermove", trackPointer);
-  }, []);
 
   const currentIndex = teams.findIndex((t) => t.id === currentTeamId);
   const reorderedTeams = [...teams.slice(currentIndex), ...teams.slice(0, currentIndex)];
@@ -189,24 +158,16 @@ export default function GameClient() {
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [selectedToken, selectedCard]);
 
-  // Floating ghost tracks the cursor for as long as something is armed -- purely visual, the
-  // ghost itself has no drop logic (see TokenGhost).
+  // Escape puts the piece back.
   useEffect(() => {
-    if (!selectedToken && !selectedCard) {
-      setPointerPosition(null);
-      return;
+    if (!selectedToken && !selectedCard) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setSelectedToken(null);
+      setSelectedCard(null);
     }
-
-    // Seed it right away from the last tracked position -- the click that armed this didn't fire
-    // its own pointermove, so without this the ghost would stay invisible until the cursor moves.
-    setPointerPosition(lastPointerPosition.current);
-
-    function handlePointerMove(event: PointerEvent) {
-      setPointerPosition({ x: event.clientX, y: event.clientY });
-    }
-
-    document.addEventListener("pointermove", handlePointerMove);
-    return () => document.removeEventListener("pointermove", handlePointerMove);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [selectedToken, selectedCard]);
 
   function handleTokenArm(teamId: string, fromPosition?: number) {
@@ -341,7 +302,7 @@ export default function GameClient() {
           homeLink={false}
           fill="board"
           width="full"
-          title="Music Game"
+          title={teams[currentIndex]?.name ?? "Music Game"}
           help="party"
           // Outside the tools, so a phone shows it in the header instead of folding it into the menu.
           actions={
@@ -362,14 +323,14 @@ export default function GameClient() {
                 data-board-timeline=""
                 data-token-ui={selectedToken || selectedCard ? "" : undefined}
                 onPointerMove={(event) => {
-                  if ((selectedToken || selectedCard) && event.pointerType === "mouse") setHoveredSlotIndex(nearestSlot(event.clientX, event.clientY));
+                  if ((selectedToken || selectedCard) && event.pointerType === "mouse") setHoveredSlotIndex(placeAt(event.currentTarget, event.clientX));
                 }}
                 onPointerLeave={() => setHoveredSlotIndex(null)}
                 onClickCapture={(event) => {
                   if (!selectedToken && !selectedCard) return;
                   const target = event.target as HTMLElement;
                   if (event.detail === 0 || target.closest("[aria-pressed], [data-timeline-page]")) return;
-                  const index = nearestSlot(event.clientX, event.clientY);
+                  const index = placeAt(event.currentTarget, event.clientX);
                   if (index === null) return;
                   event.preventDefault();
                   event.stopPropagation();
@@ -458,17 +419,11 @@ export default function GameClient() {
         </DragOverlay>
       </DndContext>
 
-      {/* Click-to-place ghost -- follows the cursor while a token/card is armed, centered directly
-          on it like it's being held right at the cursor rather than trailing below it. */}
-      {(selectedToken || selectedCard) && pointerPosition && (
-        <div
-          aria-hidden
-          className="pointer-events-none fixed z-50 scale-110 rotate-3 opacity-90 [transition:transform_0.05s_linear]"
-          style={{ left: pointerPosition.x, top: pointerPosition.y, transform: "translate(-50%, -50%)" }}
-        >
+      {(selectedToken || selectedCard) && (
+        <CarriedPiece>
           {selectedToken && <TokenGhost team={teams.find((t) => t.id === selectedToken.teamId)} type="token" />}
           {selectedCard && <TokenGhost team={teams.find((t) => t.id === currentTeamId)} type="guessing-card" />}
-        </div>
+        </CarriedPiece>
       )}
 
       <GameSettingsDialog open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />

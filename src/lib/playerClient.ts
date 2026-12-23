@@ -4,8 +4,8 @@ import { msg, pageLocale, translate } from "@/lib/i18n/core";
 export class RequestError extends Error {
   constructor(public status: number, message: string, public fields: Record<string, string> = {}) { super(message); }
 }
-export async function playerApi<T>(route: "player" | "player/spotify" | "decks/spotify" | "player/export" | "player/handle" | "player/history" | "player/mail" | "player/settings" | "push" | "decks" | "friends" | "duels" | "backstage/admins", body?: object, query?: URLSearchParams): Promise<T> {
-  const response = await fetch("/api/" + route + (query ? "?" + query : ""), { method: body ? "POST" : "GET", cache: "no-store",
+export async function playerApi<T>(route: "player" | "player/spotify" | "decks/spotify" | "player/export" | "player/handle" | "player/history" | "player/mail" | "player/settings" | "push" | "decks" | "friends" | "duels" | "backstage/admins", body?: object, query?: URLSearchParams, keepalive?: boolean): Promise<T> {
+  const response = await fetch("/api/" + route + (query ? "?" + query : ""), { method: body ? "POST" : "GET", cache: "no-store", keepalive,
     headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
   const value = await response.json();
   if (!response.ok) throw new RequestError(response.status, value.error ?? msg("Sikertelen kérés."), value.fields);

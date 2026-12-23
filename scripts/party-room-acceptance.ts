@@ -11,6 +11,8 @@ export async function testPartyRoom(browser: Browser, base: string) {
     let host = await contexts[0].newPage();
     const [a,b] = await Promise.all(contexts.slice(1).map(ctx => ctx.newPage()));
     await host.goto(base + "/buliszoba?pakli=warmup");
+    await host.getByRole("radio", { name: "Közös képernyő", checked: true }).waitFor();
+    await host.getByRole("button", { name: "Tovább" }).click();
     await host.getByRole("button", { name: "Szoba megnyitása" }).click();
     await host.waitForURL(/\/buliszoba\/[0-9a-f-]+$/);
     const url = host.url(), endpoint = url.replace("/buliszoba/", "/api/rooms/");
@@ -26,25 +28,41 @@ export async function testPartyRoom(browser: Browser, base: string) {
     const invite = host.getByRole("dialog");
     await invite.getByRole("heading", { name: "Olvasd be a csatlakozáshoz" }).waitFor();
     await invite.locator("svg").first().waitFor();
-    assert.equal(await invite.getByRole("link").getAttribute("href"), url);
+    assert.equal(await invite.getByRole("link", { name: url, exact: true }).getAttribute("href"), url);
+    // Signed out, the only other link leads to the profile (the friends list needs one).
+    assert.equal(await invite.getByRole("link", { name: "Jelentkezz be" }).getAttribute("href"), "/profil");
     await invite.getByRole("button", { name: "Bezárás" }).click();
     for (const [i, page] of [a, b].entries()) {
       await page.goto(url);
       await page.getByLabel("Csapatnév").fill(["Piros", "Kék"][i]);
-      await choose(page.getByLabel("Csapatszín"), ["var(--team-red)", "var(--team-blue)"][i]);
+      const colors = page.getByRole("group", { name: "Csapatszín" });
+      // What the first team took is shown to the second one, but cannot be chosen.
+      if (i === 1) assert.equal(await colors.getByRole("button", { name: "Piros (foglalt)" }).isDisabled(), true);
+      const color = colors.getByRole("button", { name: ["Piros", "Kék"][i], exact: true });
+      await color.click();
+      assert.equal(await color.getAttribute("aria-pressed"), "true");
       await page.getByRole("button", { name: "Csatlakozás", exact: true }).click();
       await page.getByText("Várakozás a csapatokra").waitFor();
     }
     await host.getByRole("button", { name: "Játék indítása" }).click();
     await Promise.all([host,a,b].map(p => p.getByRole("heading", { name: "1. kör · Piros" }).waitFor()));
     const initial = await read(a);
-    const { round, revision } = initial;
-    const auth = await write(b, { action: "place", round, revision, position: 0 });
-    assert.equal(auth.status(), 403);
-    assert.equal((await write(a, { action: "reveal", round, revision })).status(), 403);
-    assert.equal((await read(host)).revision, revision);
+    assert.deepEqual(initial.teams.map(t => t.color), ["var(--team-red)", "var(--team-blue)"]);
+    const { round } = initial;
+    assert.equal((await write(b, { action: "place", round, revision: initial.revision, position: 0 })).status(), 403);
+    assert.equal((await write(a, { action: "reveal", round, revision: initial.revision })).status(), 403);
+    // No steal before the team on turn has guessed.
+    assert.equal((await write(b, { action: "steal", round, revision: initial.revision, position: 0 })).status(), 409);
+    assert.equal((await read(host)).revision, initial.revision);
+    const plus = (page: Page, position: number) => page.locator('[data-slot-index="' + position + '"] [data-slot-plus]');
+    await plus(a, 0).click();
+    await Promise.all([a,b].map(p => waitRevision(p, initial.revision + 1)));
+    const revision = initial.revision + 1;
+    // The active team picks its card up again (it floats, so it never counts as "stable").
+    await a.locator('[data-slot-index="0"] [role="button"]').click({ force: true });
 
-    // Hold both UI requests until both devices have picked the same slot on the same revision.
+    // Hold both UI requests until both devices have picked the same slot on the same revision:
+    // one moves the card there, the other puts a steal token there.
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
     let waiting = 0;
@@ -58,7 +76,7 @@ export async function testPartyRoom(browser: Browser, base: string) {
     });
     const statuses = await Promise.all([a,b].map(async p => {
       const response = p.waitForResponse(r => r.url() === endpoint && r.request().method() === "POST");
-      await p.locator('[data-slot-index="0"]').click();
+      await plus(p, 1).click();
       return (await response).status();
     }));
     assert.deepEqual(statuses.slice().sort(), [200,409]);
@@ -66,14 +84,18 @@ export async function testPartyRoom(browser: Browser, base: string) {
     const after = await read(host);
     assert.equal(after.revision, revision + 1);
     const cardWon = statuses[0] === 200;
-    assert.equal(after.cardPosition, cardWon ? 0 : null);
-    assert.equal(after.tokens.length, cardWon ? 0 : 1);
-    assert.equal((await write(cardWon ? a : b, { action: cardWon ? "place" : "steal", round, revision, position: 0 })).status(), 409);
+    assert.equal(after.cardPosition, cardWon ? 1 : 0);
+    assert.deepEqual(after.tokens.map(t => t.position), cardWon ? [] : [1]);
+    assert.equal((await write(cardWon ? a : b, { action: cardWon ? "place" : "steal", round, revision, position: 1 })).status(), 409);
     async function agree(expected: RoomView) {
       await Promise.all([host,a,b].map(p => waitRevision(p, expected.revision)));
-      const labels = await Promise.all([host,a,b].map(p => p.locator("[data-slot-index]").allTextContents()));
+      // What stands on the timeline. A free place a device could use holds its own hidden preview.
+      const labels = await Promise.all([host,a,b].map(p => p.locator("[data-slot-index]").evaluateAll(
+        slots => slots.map(slot => slot.hasAttribute("data-slot-target") ? "" : slot.textContent))));
       assert.deepEqual(labels[0], labels[1]);
       assert.deepEqual(labels[0], labels[2]);
+      assert.deepEqual(labels[0].flatMap((label, index) => label ? [index] : []),
+        [expected.cardPosition, ...expected.tokens.map(t => t.position)].filter(position => position !== null).sort());
       const state = (v: RoomView) => [v.revision, v.round, v.currentTeamId, v.teams, v.cardPosition, v.tokens, v.solution];
       for (const page of [host,a,b]) assert.deepEqual(state(await read(page)), state(expected));
     }
@@ -87,10 +109,12 @@ export async function testPartyRoom(browser: Browser, base: string) {
     assert.equal((await read(host)).host, true);
     console.log("PASS shared display + two mobile browsers: simultaneous slot, HTTP 200/409, replay, roles, reload and host return");
 
-    const offline = cardWon ? a : b, online = cardWon ? b : a;
+    // The second phone steals the free place, or takes back the token that just won the race.
+    const offline = a, online = b;
     await offline.context().setOffline(true);
     await offline.getByRole("status").filter({ hasText: "Kapcsolódás" }).waitFor();
-    await online.locator('[data-slot-index="1"]').click();
+    if (cardWon) await plus(online, 0).click();
+    else await online.getByRole("button", { name: "Visszavétel" }).click();
     await waitRevision(online, after.revision + 1);
     assert.equal(await offline.getByTestId("room-state").getAttribute("data-revision"), String(after.revision));
     await offline.context().setOffline(false);

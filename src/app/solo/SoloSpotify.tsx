@@ -20,7 +20,13 @@ export function PauseAfter({ trackId }: { trackId: string | null }) {
  * The round's Spotify song, played in this browser the same way as in the party game. `startedRef` outlives the
  * question card, so the reveal does not start the song over.
  */
-export default function SoloSpotify({ trackId, startedRef }: { trackId: string; startedRef: RefObject<string | null> }) {
+export default function SoloSpotify({ trackId, startedRef, returnTo = "/solo", canSwap = true }: {
+  trackId: string;
+  startedRef: RefObject<string | null>;
+  /** Where connecting a Spotify account comes back to. */
+  returnTo?: string;
+  canSwap?: boolean;
+}) {
   const tx = useT();
   const { connected, loading } = useSpotifyConnection();
   const { deviceId, play, togglePlayback, unlock } = useSpotify();
@@ -48,7 +54,7 @@ export default function SoloSpotify({ trackId, startedRef }: { trackId: string; 
     if (!(await togglePlayback(trackId).catch(() => false))) await start();
   }
 
-  const connect = () => void signIn("spotify", { callbackUrl: "/solo" });
+  const connect = () => void signIn("spotify", { callbackUrl: returnTo });
 
   if (!connected) return loading ? <p role="status" className="text-sm font-semibold">{tx("Betöltés…")}</p> : (
     <>
@@ -65,7 +71,7 @@ export default function SoloSpotify({ trackId, startedRef }: { trackId: string; 
         {starting ? tx("A zene indul…") : playing ? tx("Zene megállítása") : tx("Zene lejátszása")}
       </Button>
       <SeekBar position={position} duration={duration} onSeek={ms => void seek(ms)} />
-      {failure === "failed" && <p role="alert" className="text-sm font-bold">{tx("A hang nem indult el. Próbáld újra, vagy válaszd a dalcserét.")}</p>}
+      {failure === "failed" && <p role="alert" className="text-sm font-bold">{canSwap ? tx("A hang nem indult el. Próbáld újra, vagy válaszd a dalcserét.") : tx("A hang nem indult el. Próbáld újra.")}</p>}
       {failure === "login" && (
         <div className="flex flex-col items-start gap-2">
           <p role="alert" className="text-sm font-bold">{tx("A Spotify-bejelentkezés lejárt. Csatlakoztasd újra.")}</p>

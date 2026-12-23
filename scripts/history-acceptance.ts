@@ -19,11 +19,11 @@ export async function testHostedHistory(browser: Browser, owner: BrowserContext,
     await party.getByRole("textbox", { name: "Új csapat neve" }).fill(team);
     await party.getByRole("button", { name: "Csapat hozzáadása" }).click();
   }
-  await party.getByRole("button", { name: "Játék indítása" }).click();
+  await party.getByRole("button", { name: "Kezdődjön a buli!" }).click();
   await party.waitForURL(/\/game(?:\?|$)/);
   // Five songs: two starting cards and three rounds, then the deck runs out.
   for (let round = 0; round < 3; round++) {
-    await party.getByRole("button", { name: /Place card|Place here|helyez/i }).first().click();
+    await party.locator("[data-slot-plus]").first().click();
     await party.getByRole("button", { name: "Megfejtés felfedése" }).click();
     // Only the last round ends the party and sends the result.
     const saved = round === 2 ? party.waitForResponse(r => r.url().endsWith("/api/player/history")) : undefined;

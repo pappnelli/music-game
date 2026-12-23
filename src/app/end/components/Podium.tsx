@@ -20,11 +20,11 @@ export default function Podium({ teams, places }: { teams: readonly Team[]; plac
           <li key={team.id} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
             <TeamDisc team={team} size={place === 1 ? 52 : 40} />
             <span className={cn("w-full truncate text-center text-sm", TEAM_NAME_CLASS)} style={teamNameGlowStyle(team.color)}>{team.name}</span>
-            <span className={cn("fx-rise flex w-full items-start justify-center rounded-t-md pt-1 text-3xl font-black text-white [text-shadow:0_2px_0_rgba(0,0,0,0.35)]", heights[step])}
+            <span className={cn("fx-rise flex w-full items-start justify-center rounded-t-xl border-2 border-b-0 border-rim pt-1 text-3xl font-black text-candy-ink", heights[step])}
               style={{
                 animationDelay: `${(3 - step) * 180}ms`,
-                background: `color-mix(in oklch, ${team.color ?? "var(--primary)"}, black 10%)`,
-                boxShadow: `0 5px 0 0 color-mix(in oklch, ${team.color ?? "var(--primary)"}, black 40%)`,
+                background: `linear-gradient(170deg, color-mix(in oklch, ${team.color ?? "var(--primary)"}, #fde6f6 45%), ${team.color ?? "var(--primary)"})`,
+                boxShadow: "0 5px 0 0 var(--shadow-deep)",
               }}>
               {place}
             </span>
@@ -34,7 +34,7 @@ export default function Podium({ teams, places }: { teams: readonly Team[]; plac
       {/* Two teams still get a whole podium: the third step stands empty. */}
       {teams.length === 2 && second && places[second.id] > 1 && (
         <li aria-hidden className="flex min-w-0 flex-1 flex-col items-center">
-          <span className={cn("fx-rise w-full rounded-t-md border-2 border-b-0 border-dashed border-border bg-muted/40", heights[2])} />
+          <span className={cn("fx-rise w-full rounded-t-xl border-2 border-b-0 border-dashed border-border bg-muted/40", heights[2])} />
         </li>
       )}
     </ol>

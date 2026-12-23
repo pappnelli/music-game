@@ -6,16 +6,16 @@ import { cn } from "@/lib/utils"
 
 // Every pill presses: it lifts a little on hover and sinks into its shadow when pushed.
 const buttonVariants = cva(
-  "group/button inline-flex max-w-full shrink-0 items-center justify-center rounded-full border-2 border-transparent bg-clip-padding text-sm font-bold whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate,filter,opacity] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex max-w-full shrink-0 items-center justify-center rounded-full border-2 border-transparent bg-origin-border text-sm font-bold whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate,filter,opacity] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-press-md shadow-primary-deep hover:-translate-y-0.5 hover:shadow-press-lg hover:brightness-110 active:translate-y-1 active:shadow-none",
+          "border-rim bg-candy text-candy-ink shadow-press-md hover:-translate-y-0.5 hover:shadow-press-lg hover:brightness-105 active:translate-y-1 active:shadow-none",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-press-md shadow-secondary-deep hover:-translate-y-0.5 hover:shadow-press-lg hover:brightness-110 active:translate-y-1 active:shadow-none",
+          "border-rim bg-candy-cool text-candy-ink shadow-press-md hover:-translate-y-0.5 hover:shadow-press-lg hover:brightness-105 active:translate-y-1 active:shadow-none",
         outline:
-          "border-primary/40 bg-background text-foreground shadow-press-sm hover:-translate-y-px hover:border-primary hover:bg-primary/10 active:translate-y-0.5 active:shadow-none aria-expanded:border-primary aria-expanded:bg-primary/10",
+          "border-rim bg-input text-foreground shadow-press-sm hover:-translate-y-px hover:border-primary hover:bg-primary/10 active:translate-y-0.5 active:shadow-none aria-expanded:border-primary aria-expanded:bg-primary/10",
         ghost:
           "hover:bg-muted hover:text-foreground active:scale-95 aria-expanded:bg-muted dark:hover:bg-muted/50",
         destructive:

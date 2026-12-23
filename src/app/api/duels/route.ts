@@ -1,7 +1,7 @@
 import { after, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { duelsEnabled } from "@/lib/server/friends";
-import { duelAction, duelId, listDuels, notifyDuel, playDuel, prepareDuel, viewDuel } from "@/lib/server/musicDuel";
+import { duelAction, duelId, listDuels, notifyDuel, playDuel, prepareDuel, rematchDuel, viewDuel } from "@/lib/server/musicDuel";
 import { limit } from "@/lib/server/playerAuth";
 import { identity, playerRequest, PlayerError, reply, requirePlayer } from "@/lib/server/playerRequest";
 import { msg } from "@/lib/i18n/core";
@@ -27,7 +27,7 @@ export function POST(request: NextRequest) {
   return playerRequest(request, async () => {
     requireDuels(request);
     const action = duelAction.parse(await request.json());
-    if (action.action !== "create") {
+    if (action.action !== "create" && action.action !== "rematch") {
       return db.transaction(async tx => {
         const player = requirePlayer(await identity(tx, request));
         return reply(action.action === "options"
@@ -37,7 +37,7 @@ export function POST(request: NextRequest) {
     }
     const { player, result } = await db.transaction(async tx => {
       const player = requirePlayer(await identity(tx, request));
-      return { player, result: await prepareDuel(tx, player, action) };
+      return { player, result: action.action === "rematch" ? await rematchDuel(tx, player, action.id) : await prepareDuel(tx, player, action) };
     });
     // Notifications run after the duel is committed. Past five per opponent in 15 minutes they are skipped.
     if ("recipient" in result && result.recipient) {

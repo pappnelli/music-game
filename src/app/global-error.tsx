@@ -40,7 +40,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
-          <Button type="button" size="lg" variant="outline" onClick={() => reset()} className="transition-transform hover:scale-[1.02]">
+          <Button type="button" size="lg" variant="outline" onClick={() => reset()}>
             <RotateCw className="size-4" />
             {tx(msg("Újrapróbálás"))}
           </Button>
@@ -49,7 +49,6 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             type="button"
             size="lg"
             onClick={() => (window.location.href = "/")}
-            className="transition-transform hover:scale-[1.02]"
           >
             <Home className="size-4" />
             {tx(msg("Vissza a főoldalra"))}

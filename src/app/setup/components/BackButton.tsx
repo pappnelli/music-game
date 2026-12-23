@@ -11,9 +11,9 @@ interface BackButtonProps {
 export default function BackButton({ onClick }: BackButtonProps) {
   const tx = useT();
   return (
-    <Button type="button" variant="outline" size="lg" onClick={onClick}>
+    <Button type="button" variant="outline" size="lg" onClick={onClick} aria-label={tx("Vissza")} className="max-sm:px-4">
       <ArrowLeft className="size-4" />
-      {tx("Vissza")}
+      <span className="max-sm:sr-only">{tx("Vissza")}</span>
     </Button>
   );
 }

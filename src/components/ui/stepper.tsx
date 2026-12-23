@@ -39,7 +39,7 @@ export function Stepper({ value, onChange, min = 0, max, nullable, decreaseLabel
     if (motionAllowed()) {
       box.current?.animate(
         [{ transform: `translateY(${by > 0 ? 25 : -25}%)`, opacity: 0.2 }, { transform: "none", opacity: 1 }],
-        { duration: 220, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+        { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       );
     }
   }

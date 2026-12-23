@@ -40,6 +40,19 @@ export function guessSolo(game: SoloGame, position: number): SoloGame {
   return { ...game, remaining, timeline, guesses: [...game.guesses, { song, correct, position }], revealed: true };
 }
 
+/** The revealed song with corrected details: the guess is judged again and the timeline follows. */
+export function correctSolo(game: SoloGame, fixed: Pick<SoloSong, "id" | "title" | "artist" | "year">): SoloGame {
+  const last = game.guesses.at(-1);
+  if (game.finished || !game.revealed || last?.song.id !== fixed.id) return game;
+  const song = { ...last.song, title: fixed.title, artist: fixed.artist, year: fixed.year };
+  const before = game.timeline.filter(entry => entry.id !== song.id);
+  const correct = isCorrectPosition(last.position, before, song);
+  const timeline = correct
+    ? [...before.slice(0, last.position), { year: song.year, id: song.id }, ...before.slice(last.position)]
+    : before;
+  return { ...game, timeline, guesses: [...game.guesses.slice(0, -1), { ...last, song, correct }] };
+}
+
 export function advanceSolo(game: SoloGame, finish = false): SoloGame {
   return { ...game, revealed: false, finished: finish || game.remaining.length === 0 };
 }

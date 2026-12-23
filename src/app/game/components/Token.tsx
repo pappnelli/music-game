@@ -5,7 +5,7 @@ import { iconId } from "@/lib/playerIcons";
 import { getTeamInitials } from "@/lib/teamColors";
 import { cn } from "@/lib/utils";
 import { useDraggable } from "@dnd-kit/core";
-import { CircleHelp, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import { useRef } from "react";
 
 /** Below this many px of pointer movement between down and up, a gesture counts as a click
@@ -44,6 +44,8 @@ function tokenSplit(color: string | undefined) {
   return `conic-gradient(from 135deg, color-mix(in oklch, ${color}, white 35%) 0deg 180deg, color-mix(in oklch, ${color}, black 25%) 180deg 360deg)`;
 }
 
+const MYSTERY = "rounded-lg border-2 border-rim bg-candy text-candy-ink shadow-press-md";
+
 export default function Token({ team, className, type, size = "default", compact = true, onClick, isSelected = false }: TokenProps) {
   const { color, id: teamId, name: teamName } = team ?? {};
   const icon = iconId(team && "icon" in team ? team.icon : undefined);
@@ -74,7 +76,14 @@ export default function Token({ team, className, type, size = "default", compact
     if (!clickHandler || !start) return;
 
     const distance = Math.hypot(event.clientX - start.x, event.clientY - start.y);
-    if (distance < CLICK_DISTANCE_THRESHOLD) clickHandler();
+    if (distance >= CLICK_DISTANCE_THRESHOLD) return;
+    // Picking up re-renders before the browser sends this gesture's click, which would otherwise
+    // reach the timeline as a tap on a place and put the piece straight back down.
+    const swallow = (click: Event) => { click.stopPropagation(); };
+    document.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => document.removeEventListener("click", swallow, true), 400);
+    document.addEventListener("pointerdown", () => document.removeEventListener("click", swallow, true), { capture: true, once: true });
+    clickHandler();
   }
 
   const style: React.CSSProperties | undefined = transform
@@ -91,7 +100,7 @@ export default function Token({ team, className, type, size = "default", compact
     return (
       <div
         className={cn(
-          "group/badge relative flex shrink-0 items-center justify-center rounded-full text-white transition-transform duration-300 ease-out hover:scale-110",
+          "group/badge relative flex shrink-0 items-center justify-center rounded-full text-white",
           BADGE_SIZES[size],
           className,
         )}
@@ -113,13 +122,11 @@ export default function Token({ team, className, type, size = "default", compact
   // (shape, size, diagonal split, float) so the pair reads as a matched set. The only
   // difference is the corner badge: a question mark for the mystery card, a bolt for the steal token.
   if (isGuessingCard || isStealToken) {
-    const AccentIcon = isGuessingCard ? CircleHelp : Zap;
     // Click-to-place is an alternative to dragging for both the mystery card and steal tokens.
     const isClickable = (isStealToken || isGuessingCard) && !!onClick;
 
-    // "Picked up" -- either an actual drag in progress, or armed for click-to-place (the floating
-    // ghost/cursor copy is the "real" one right now). The spot it came from reads as emptied out
-    // rather than staying fully solid in two places at once.
+    // "Picked up" -- an actual drag in progress, or picked up with a click. The copy under the
+    // pointer is the piece then, and the spot it came from is empty.
     const isHollow = isDragging || isSelected;
 
     return (
@@ -152,45 +159,37 @@ export default function Token({ team, className, type, size = "default", compact
         style={
           {
             ...style,
-            background: isHollow ? "transparent" : tokenSplit(color),
-            borderColor: isHollow ? color : undefined,
-            boxShadow: isHollow ? "none" : "0 0 0 2px var(--card), 0 5px 0 0 rgba(20,10,43,0.35)",
+            ...(!isGuessingCard && { background: tokenSplit(color), boxShadow: "0 0 0 2px var(--card), 0 5px 0 0 rgba(20,10,43,0.35)" }),
           } as React.CSSProperties
         }
         className={cn(
-          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center border-2 border-white/40 text-white transition-all active:cursor-grabbing active:shadow-none active:translate-y-1.5",
-          icon ? "rounded-full" : "rounded-lg",
+          "group/token relative flex shrink-0 cursor-grab touch-none flex-col items-center justify-center border-2 border-white/40 text-white transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] active:cursor-grabbing active:shadow-none active:translate-y-1.5",
+          icon && !isGuessingCard ? "rounded-full" : "rounded-lg",
           compact ? "size-12 sm:size-14" : "size-16 sm:size-18",
           !isHollow && "animate-float",
           isDragging && "z-10 scale-105 rotate-3",
           isSelected && "z-20 scale-105",
-          isHollow && "border-dashed opacity-60 animate-pulse",
+          isHollow && "opacity-0",
+          isGuessingCard && cn(MYSTERY, compact ? "h-14 sm:h-16" : "h-20 sm:h-22"),
           className,
         )}
         title={teamName}
       >
-        {icon ? !isHollow && <DiscFace color={color} icon={icon} /> : (
+        {isGuessingCard ? <span aria-hidden className="text-2xl font-black">?</span> : <>
+          {icon ? <DiscFace color={color} icon={icon} /> : (
+            <span className="relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">{initials}</span>
+          )}
           <span
+            aria-hidden
             className={cn(
-              "relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]",
-              isHollow && "opacity-50",
+              "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 bg-secondary text-secondary-foreground shadow-press-xs shadow-black/25",
+              compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
+              !isHollow && "animate-wiggle [--anim-duration:1.4s]",
             )}
           >
-            {initials}
+            <Zap className={cn("fill-current", compact ? "size-2.5" : "size-3")} strokeWidth={2.5} />
           </span>
-        )}
-
-        <span
-          aria-hidden
-          className={cn(
-            "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
-            isGuessingCard ? "bg-accent" : "bg-secondary",
-            compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
-            isHollow ? "opacity-50" : "animate-wiggle [--anim-duration:1.4s]",
-          )}
-        >
-          <AccentIcon className={cn(compact ? "size-2.5" : "size-3", isStealToken && "fill-current")} strokeWidth={2.5} />
-        </span>
+        </>}
       </div>
     );
   }
@@ -211,23 +210,19 @@ interface TokenGhostProps {
 export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
   const { color, name: teamName } = team ?? {};
   const icon = iconId(team?.icon);
-  const isGuessingCard = type === "guessing-card";
-  const AccentIcon = isGuessingCard ? CircleHelp : Zap;
   const initials = getTeamInitials(teamName) || "?";
+  const box = compact ? "size-12 sm:size-14" : "size-16 sm:size-18";
+
+  if (type === "guessing-card") {
+    return (
+      <div className={cn("flex shrink-0 items-center justify-center text-2xl font-black", MYSTERY, box, compact ? "h-14 sm:h-16" : "h-20 sm:h-22")}>?</div>
+    );
+  }
 
   return (
     <div
-      style={
-        {
-          background: tokenSplit(color),
-          boxShadow: "0 0 0 2px var(--card), 0 5px 0 0 rgba(20,10,43,0.35)",
-        } as React.CSSProperties
-      }
-      className={cn(
-        "relative flex shrink-0 flex-col items-center justify-center border-2 border-white/40 text-white",
-        icon ? "rounded-full" : "rounded-lg",
-        compact ? "size-12 sm:size-14" : "size-16 sm:size-18",
-      )}
+      style={{ background: tokenSplit(color), boxShadow: "0 0 0 2px var(--card), 0 5px 0 0 rgba(20,10,43,0.35)" }}
+      className={cn("relative flex shrink-0 flex-col items-center justify-center border-2 border-white/40 text-white", icon ? "rounded-full" : "rounded-lg", box)}
     >
       {icon ? <DiscFace color={color} icon={icon} />
         : <span className="relative text-xs font-black tracking-wide uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]">{initials}</span>}
@@ -235,12 +230,11 @@ export function TokenGhost({ team, type, compact = true }: TokenGhostProps) {
       <span
         aria-hidden
         className={cn(
-          "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 text-white shadow-press-xs shadow-black/25",
-          isGuessingCard ? "bg-accent" : "bg-secondary",
+          "absolute z-2 flex items-center justify-center rounded-full border-2 border-white/70 bg-secondary text-secondary-foreground shadow-press-xs shadow-black/25",
           compact ? "-top-1 -right-1 size-4" : "-top-1.5 -right-1.5 size-5",
         )}
       >
-        <AccentIcon className={cn(compact ? "size-2.5" : "size-3", !isGuessingCard && "fill-current")} strokeWidth={2.5} />
+        <Zap className={cn("fill-current", compact ? "size-2.5" : "size-3")} strokeWidth={2.5} />
       </span>
     </div>
   );

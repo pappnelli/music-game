@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import type { Song } from "@/lib/store/gameSlice";
 import { useAppSelector } from "@/lib/store/hooks";
 import { useEdgeFadeStyle } from "@/lib/useEdgeFade";
+import { cn } from "@/lib/utils";
 import { QrCode, Sparkles, Volume2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { setDisplayPrefs, useDisplayPrefs } from "../displayPrefs";
@@ -18,6 +19,8 @@ import RoundFixes from "./RoundFixes";
 import QRCodeDisplay from "./QRCodeDisplay";
 import SeekControls from "./SeekControls";
 import { useT } from "@/lib/i18n/client";
+
+const EQUALIZER = Array.from({ length: 14 }, (_, index) => ["bg-[#ffb38a]", "bg-[#ff7ac6]", "bg-[#c98bff]", "bg-[#8fa2ff]", "bg-[#7ae0e0]"][index % 5]);
 
 interface RoundSolutionMediaProps {
   showSolution: boolean;
@@ -78,10 +81,15 @@ export default function RoundSolutionMedia({ showSolution, currentSong, teamColo
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-3 sm:flex-col">
-                <Disc size={64} spin={musicMode === "spotify"} spinDuration="4s" colorA={teamColor} shadow="0 4px 0 0 var(--border)" />
-                <span className="text-xs font-black tracking-wide text-primary uppercase">
-                  {musicMode === "spotify" ? tx("Hallgassátok, és tippeljetek") : tx("A QR-kód el van rejtve")}
+              <div className="flex shrink-0 flex-col items-center gap-3">
+                <Disc size={132} spin={musicMode === "spotify"} spinDuration="5s" colorA={teamColor} />
+                {musicMode === "spotify" && <span aria-hidden className="flex h-8 items-end gap-1">
+                  {EQUALIZER.map((color, index) => (
+                    <span key={index} className={cn("h-full w-1.5 origin-bottom rounded-full animate-equalize", color)} style={{ animationDelay: `${index * 90}ms`, animationDuration: `${600 + (index % 4) * 150}ms` }} />
+                  ))}
+                </span>}
+                <span className="font-black">
+                  {musicMode === "spotify" ? tx("Szól a dal…") : tx("A QR-kód el van rejtve")}
                 </span>
               </div>
             )}

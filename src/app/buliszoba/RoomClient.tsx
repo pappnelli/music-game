@@ -67,6 +67,10 @@ export default function RoomClient({ id }: { id: string }) {
   }, []);
   // While a song can be stopped, the music has to fall silent quickly on every phone.
   const [quick, setQuick] = useState(false);
+  // A screen nobody looks at stops asking, so the database can rest. One that plays the song keeps
+  // on, because a stop has to silence it even from the background.
+  const sounds = useRef(false);
+  useEffect(() => { sounds.current = !!room?.playback || !!room?.battle?.playback; });
   useEffect(() => {
     let live = true, loading = false;
     async function refresh() {
@@ -86,14 +90,17 @@ export default function RoomClient({ id }: { id: string }) {
       } finally { loading = false; }
     }
     const offline = () => setConnected(false);
+    const poll = () => { if (document.visibilityState === "visible" || sounds.current) void refresh(); };
     void refresh();
-    const timer = setInterval(refresh, quick ? 600 : 1200);
+    const timer = setInterval(poll, quick ? 600 : 1200);
+    document.addEventListener("visibilitychange", poll);
     window.addEventListener("offline", offline);
     window.addEventListener("online", refresh);
     window.addEventListener("focus", refresh);
     return () => {
       live = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", refresh);
       window.removeEventListener("focus", refresh);

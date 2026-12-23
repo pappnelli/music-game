@@ -37,12 +37,12 @@ export default function ErrorBoundary({ error, reset }: ErrorBoundaryProps) {
       </div>
 
       <div className="relative z-10 flex flex-wrap items-center justify-center gap-3">
-        <Button type="button" size="lg" variant="outline" onClick={() => reset()} className="transition-transform hover:scale-[1.02]">
+        <Button type="button" size="lg" variant="outline" onClick={() => reset()}>
           <RotateCw className="size-4" />
           {tx("Újrapróbálás")}
         </Button>
 
-        <Button type="button" size="lg" onClick={() => navigate("/")} className="transition-transform hover:scale-[1.02]">
+        <Button type="button" size="lg" onClick={() => navigate("/")}>
           <Home className="size-4" />
           {tx("Vissza a főoldalra")}
         </Button>

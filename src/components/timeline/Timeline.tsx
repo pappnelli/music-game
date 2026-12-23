@@ -101,15 +101,21 @@ export default function Timeline({ cards, size = "board", color = "var(--primary
     <div ref={ref} data-timeline-scroll="" style={fadeStyle} className={cn("w-full min-w-0 touch-pan-x touch-pan-y overflow-x-auto overflow-y-hidden overscroll-x-contain", !board && className)}>
       <div role={label ? "group" : undefined} aria-label={label}
         className={cn("relative flex w-full min-w-min items-stretch justify-center",
-          // Without places between them the cards need their own gap.
-          board && !slot && "gap-2",
+          // Only a thin gap between the cards. With places it is split in two, since a closed place
+          // is a flex item of no width between them.
+          board && (slot ? "gap-[0.1875rem]" : "gap-1.5"),
+          // A place takes room only while it is open. The row holds that room back as padding and
+          // gives it up as the place opens, so its width stays the same and a full row does not
+          // become scrollable under the pointer. The 0.75rem that always stays is for the plus on
+          // the two ends.
+          board && slot && "px-3 transition-[padding] duration-200 ease-out [&:has([data-slot-target]):not(:has([data-slot-open]))]:px-[2.75rem]",
           board ? "h-36 py-2.5 short:h-30 sm:h-40" : "h-20 gap-1.5 px-1 py-1.5")}>
         <span aria-hidden className={cn("pointer-events-none absolute top-1/2 h-1 -translate-y-1/2", board ? "inset-x-0" : "inset-x-2 rounded-full")}
           style={{ background: `color-mix(in oklch, ${color}, transparent 25%)`, boxShadow: `0 2px 0 0 color-mix(in oklch, ${color}, black 30%)` }} />
         {slot?.(0)}
         {cards.map((card, index) => (
           <Fragment key={card.id}>
-            <TimelineCard card={card} size={size} enlarge={enlarge} delay={fan ? 600 + index * 90 : undefined} />
+            <TimelineCard card={card} size={size} tone={index} enlarge={enlarge} delay={fan ? 600 + index * 90 : undefined} />
             {slot?.(index + 1)}
           </Fragment>
         ))}

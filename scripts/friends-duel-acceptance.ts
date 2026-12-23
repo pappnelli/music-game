@@ -1,11 +1,56 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import type { Sql } from "postgres";
 import type { Page } from "playwright-core";
 import type { DuelResult, DuelSummary, DuelView } from "../src/lib/duelTypes";
 import type { FriendsView } from "../src/lib/friendTypes";
 import type { PlayerHome } from "../src/lib/playerTypes";
 import { warmupDeck } from "../src/lib/warmupDeck";
 import { choose, openNotifications } from "./ui-helpers";
+
+/**
+ * Only catalogue songs can be corrected, and the app under test plays those in a duel only with
+ * Spotify switched on, so the server's own functions are called here, against the test database.
+ */
+export async function testDuelRematch(sql: Sql) {
+  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+  const spotify = process.env.ENABLE_SOLO_SPOTIFY_CATALOG;
+  process.env.ENABLE_SOLO_SPOTIFY_CATALOG = "true";
+  try {
+    const { db } = await import("../src/db");
+    const { prepareDuel, rematchDuel } = await import("../src/lib/server/musicDuel");
+    const { createDeck } = await import("../src/lib/server/deckAccess");
+    const suffix = randomUUID().slice(0, 8);
+    const ids = ["a", "b"].map(name => "duel-" + suffix + "-" + name);
+    await sql`insert into songs ${sql(ids.map((id, i) => ({
+      id, artist: "Párbaj " + suffix, title: id, year: 1981 + i, spotify_id: "A".repeat(22),
+    })))}`;
+    const [first, second] = (await sql`insert into players (name, email, email_verified)
+      values (${"Egy " + suffix}, ${"one-" + suffix + "@example.test"}, true),
+        (${"Kettő " + suffix}, ${"two-" + suffix + "@example.test"}, true) returning id`).map(row => row.id as string).sort();
+    await sql`insert into friend_pairs (first, second, requester, accepted) values (${first}, ${second}, ${first}, true)`;
+    const { id: deck } = await db.transaction(tx => createDeck(tx, first, { name: "Javítás", label: "secondary", description: "",
+      entries: ids.map(id => ({ id, memory: "Emlék " + id })) }));
+    await sql`update player_decks set friends_shared = true where id = ${deck}`;
+    const opened = await db.transaction(tx => prepareDuel(tx, first, { action: "create", deck, opponent: second, version: 1, length: 2 }));
+    assert("duel" in opened && opened.duel);
+    const old = opened.duel.id;
+    await sql`update music_duel_runs set result = ${JSON.stringify({ score: 0, length: 2, finishedAt: new Date().toISOString() })}::jsonb where duel = ${old}`;
+    await sql`update songs set year = 2003, spotify_id = ${"B".repeat(22)} where id = ${ids[0]}`;
+    const again = await db.transaction(tx => rematchDuel(tx, second, old));
+    const [{ snapshot }] = await sql`select snapshot from music_duels where id = ${again.duel.id}`;
+    const song = snapshot.songs.find((s: { id: string }) => s.id === ids[0]);
+    assert.deepEqual([song.year, song.spotifyId, song.memory], [2003, "B".repeat(22), "Emlék " + ids[0]]);
+    assert.deepEqual(snapshot.anchors, [1980, 2010]);
+    const [{ snapshot: before }] = await sql`select snapshot from music_duels where id = ${old}`;
+    assert.deepEqual(before.anchors, [1980, 1990]);
+    console.log("PASS duel rematch deals the corrected year and recording, with new anchors; the finished duel keeps its own");
+  } finally {
+    if (spotify === undefined) delete process.env.ENABLE_SOLO_SPOTIFY_CATALOG;
+    else process.env.ENABLE_SOLO_SPOTIFY_CATALOG = spotify;
+  }
+}
 
 export async function testFriendsAndDuel(a: Page, b: Page, outsider: Page, base: string,
   sender: string, recipient: string, senderEmail: string, recipientEmail: string, rejectedMail: () => number) {
@@ -116,7 +161,8 @@ export async function testFriendsAndDuel(a: Page, b: Page, outsider: Page, base:
       order.push(song.id);
       const position = perfect ? game.timeline.filter(year => year < song.year).length : 0;
       if (round === 0) {
-        await page.getByRole("group", { name: "Idővonal" }).getByRole("button").nth(position).click();
+        await page.getByRole("group", { name: "Idővonal" }).locator('[data-slot-index="' + position + '"] [data-slot-plus]').click();
+        await page.getByRole("button", { name: "Megfejtés felfedése" }).click();
         await page.getByRole("heading", { name: "2. dal / 5" }).waitFor();
         await api(page, "duels", { action: "guess", id, round, position });
         await api(page, "duels", { action: "guess", id, round, position: position + 1 }, 409);
@@ -161,8 +207,12 @@ export async function testFriendsAndDuel(a: Page, b: Page, outsider: Page, base:
   const nextOptions = await api<{ version: number }>(a, "duels", { action: "options", deck, opponent: recipientId });
   const pending = await api<{ id: string }>(a, "duels", { ...create, version: nextOptions.version, length: 1 });
   await b.goto(base + "/baratok");
+  // The removal leaves at once on screen, but reaches the server only when the undo time is over.
+  const removed = b.waitForResponse(r => r.url().endsWith("/api/friends") && r.request().method() === "POST");
   await b.getByRole("button", { name: "Barátság törlése" }).click();
   await b.getByText("Még nincs elfogadott barátod.").waitFor();
+  assert.equal((await api<FriendsView>(b, "friends")).friends.length, 1);
+  assert.equal((await removed).status(), 200);
   await api(b, "decks", { action: "view", id: deck }, 404);
   await api(b, "decks", { action: "start", id: deck, version: 2, mode: "party" }, 404);
   assert((await api<PlayerHome>(b, "player")).decks.every(d => d.id !== deck));

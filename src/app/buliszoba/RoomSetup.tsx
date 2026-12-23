@@ -83,7 +83,7 @@ export default function RoomSetup() {
       <div role="radiogroup" aria-label={tx("Hogyan játszotok?")} className="grid gap-3 sm:grid-cols-2">
         {modes.map(({ value, icon: Icon, title, text }) => (
           <button key={value} type="button" role="radio" aria-checked={mode === value} onClick={() => setMode(value)}
-            className={cn("flex flex-col items-center gap-3 rounded-xl border-2 bg-card p-5 text-center outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring",
+            className={cn("flex flex-col items-center gap-3 rounded-xl border-2 bg-card p-5 text-center outline-none transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] focus-visible:ring-3 focus-visible:ring-ring",
               mode === value ? "border-primary bg-primary/10 shadow-press-md shadow-primary-deep" : "border-border hover:border-primary/60")}>
             <span aria-hidden className={cn("flex size-16 items-center justify-center rounded-full border-2 transition-colors",
               mode === value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-muted/40 text-muted-foreground")}>

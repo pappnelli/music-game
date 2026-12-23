@@ -33,7 +33,9 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-const POLL_MS = 60_000;
+// Returning to the page refreshes at once. The timer is kept long so that an open tab does not
+// keep the database awake, which pauses itself after five idle minutes.
+const POLL_MS = 10 * 60_000;
 
 /** Shared signed-in profile and badge counts for the shell, the home page and the menus. */
 export function useNotifications(enabled = true) {

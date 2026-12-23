@@ -28,7 +28,7 @@ export default function NoSongsView() {
         <p className="mt-1 text-sm font-semibold text-muted-foreground">{tx("Elfogytak a dalok, mielőtt egy csapat elérte volna a győzelemhez szükséges kártyaszámot.")}</p>
       </div>
 
-      <Button type="button" size="lg" onClick={handleBackToHome} className="transition-transform hover:scale-[1.02]">
+      <Button type="button" size="lg" onClick={handleBackToHome}>
         <Home className="size-4" />
         {tx("Vissza a főoldalra")}
       </Button>

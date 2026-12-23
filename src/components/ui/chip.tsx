@@ -12,7 +12,7 @@ export function Chip({ selected, tone = "primary", className, children, ...props
       type="button"
       aria-pressed={selected}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1 rounded-full border-2 px-3.5 text-xs font-bold whitespace-nowrap outline-none transition-[background-color,border-color,color,scale] duration-200 ease-pop focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90",
+        "inline-flex min-h-9 items-center gap-1 rounded-full border-2 px-3.5 text-xs font-bold whitespace-nowrap outline-none transition-[background-color,border-color,color,scale] duration-200 ease-out focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-90",
         selected
           ? tone === "primary" ? "border-primary bg-primary/15 text-primary" : "border-accent bg-accent/15 text-foreground"
           : "border-border bg-muted/40 text-muted-foreground hover:border-primary/40 hover:text-foreground",

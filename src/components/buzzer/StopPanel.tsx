@@ -101,7 +101,7 @@ export default function StopPanel({ players, buttons, current, queue, waitFor, o
                 onClick={() => onStop(player.id)}
                 aria-label={state ? `${player.name} · ${state}` : tx("Stop, tudom! · {0}", { "0": player.name })}
                 className={cn(
-                  "flex min-w-0 items-center gap-2 rounded-full border-2 bg-card text-left font-black outline-none transition-all select-none touch-manipulation focus-visible:ring-3 focus-visible:ring-ring/60 active:translate-y-[3px] active:!shadow-none disabled:pointer-events-none disabled:translate-y-[3px] disabled:opacity-60 disabled:!shadow-none",
+                  "flex min-w-0 items-center gap-2 rounded-full border-2 bg-card text-left font-black outline-none transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] select-none touch-manipulation focus-visible:ring-3 focus-visible:ring-ring/60 active:translate-y-[3px] active:!shadow-none disabled:pointer-events-none disabled:translate-y-[3px] disabled:opacity-60 disabled:!shadow-none",
                   big ? "min-h-16 w-full justify-center px-5 py-2 text-lg" : "min-h-11 max-w-full px-3 py-1 text-sm",
                 )}
                 style={{

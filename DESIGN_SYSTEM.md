@@ -8,33 +8,29 @@ Bubblegum pink, electric violet, and neon cyan on a warm near-white (light) or d
 
 ## Color tokens
 
-All colors are CSS custom properties, redefined per theme under `:root` (light) and `.dark`. Nothing is hardcoded to a raw hex outside of these variables, except the two fixed "always white/cream" values noted below.
+All colors are CSS custom properties, redefined per theme under `:root` (light) and `.dark`. Raw hex stays in these variables; the record (Disc) keeps its own vinyl and label colours in both themes.
 
 **Light**
 ```
---background:#fdf0fb;      --foreground:#2a1240;
---card: rgba(255,248,253,0.9);      --card-foreground:#2a1240;
---popover: rgba(255,248,253,0.98);  --popover-foreground:#2a1240;
---primary:#ff2ec4;         --primary-foreground:#fff5fc;
---secondary:#9b30ff;       --secondary-foreground:#fff5fc;
---accent:#00d9f2;          --accent-foreground:#00272e;
---muted:#f8e0f4;           --muted-foreground:#8a5f8f;
---destructive:#e11d48;     --destructive-foreground:#fff3f5;
---border: rgba(255,46,196,0.25); --input: rgba(255,46,196,0.13); --ring:#ff2ec4;
+--background:#fbe4f4;  --foreground:#3d1a5c;  --card:#fcd9f1;  --popover:#fce6f7;
+--primary:#b3208a;     --primary-foreground:#fde6f6;
+--secondary:#7b2fc4;   --accent:#0f7c86;      --muted:#f3cfec; --muted-foreground:#6b3f7e;
+--destructive:#b81646; --border: rgba(146,58,156,.34); --rim:#b26cc0; --ring:#b3208a;
+--shadow-deep:#b27abf; --field:#fdeef9;       --blob-1:#ffd0e8; --blob-2:#d9dcff; --blob-3:#ffe0d0;
 ```
 
 **Dark**
 ```
---background:#1e0a2e;      --foreground:#fdeefc;
---card: rgba(48,20,58,0.72);        --card-foreground:#fdeefc;
---popover: rgba(38,14,48,0.97);     --popover-foreground:#fdeefc;
---primary:#ff4dd8;         --primary-foreground:#330029;
---secondary:#b366ff;       --secondary-foreground:#24063a;
---accent:#00f5ff;          --accent-foreground:#00272b;
---muted:#341a3f;           --muted-foreground:#d0a8d6;
---destructive:#ff4d6d;     --destructive-foreground:#2c0509;
---border: rgba(255,255,255,0.16); --input: rgba(255,255,255,0.08); --ring:#ff4dd8;
+--background:#361957;  --foreground:#fde6f6;  --card:#6f3e91;  --popover:#66398c;
+--primary:#ff7ac6;     --primary-foreground:#3d1a5c;
+--secondary:#c98bff;   --accent:#7ae0e0;      --muted:#4f2a76; --muted-foreground:#ecccf0;
+--destructive:#ffb38a; --border: rgba(253,230,246,.34); --rim: rgba(253,230,246,.75); --ring:#7ae0e0;
+--shadow-deep:#1f0d38; --field:#fde6f6;       --blob-1:#5c2a74; --blob-2:#353b7a; --blob-3:#6e2f62;
 ```
+
+**Candy gradients** (both themes): `bg-candy` (peach, pink, orchid) and `bg-candy-cool` (orchid, periwinkle, mint). Text on them is always `candy-ink` (#3d1a5c). Nothing is pure black or pure white.
+
+**Rim and fields:** `border-rim` is the light edge that lifts a control or a record off the background. Text fields are light in both themes (`bg-field text-field-foreground`).
 
 **Removed:** `--shadow-glow` and every `--glow-*` token from the current `globals.css`. No blurred/halo shadow exists in the new system — see Shadow system below.
 
@@ -87,6 +83,11 @@ No other radius values; do not write `rounded-[…]`.
 
 - **Press shadows:** `shadow-press-xs|sm|md|lg|xl` (2/3/4/6/8px). Neutral by default; tint with `shadow-primary-deep`, `shadow-secondary-deep`, `shadow-accent-deep` or `shadow-destructive-deep`. Team-colored shadows stay inline.
 - **Motion:** `animate-pop-in-fast|pop-in|pop-in-slow` for entrances; `animate-float`, `animate-wiggle`, `animate-twinkle` for loops, speed via `[--anim-duration:4s]`. Easings `ease-pop|out|in-out`, durations `--dur-1…4`. No inline `[animation:…]`.
+- **Motion never leaves its box.** A transformed element counts as scrollable overflow, so anything that
+  grows past its place while animating makes its container scrollable for a moment (scrollbar, edge fade,
+  paging arrows). Entrances scale up *to* 1, never past it; springs that move rows are critically damped;
+  `ease-pop` (which overshoots) is only for small controls with room around them (switch, tick, chevron).
+  Name the properties that transition, never `transition-all`.
 - **Page changes:** `app/template.tsx` wraps each page in React's `<ViewTransition>`.
 - **Type roles:** `t-display`, `t-h1`, `t-section`, `t-caption`.
 - **Stacking:** `--z-header`, `--z-tabbar`, `--z-overlay`, `--z-popover`, `--z-toast`, `--z-drag`.
@@ -97,7 +98,7 @@ No other radius values; do not write `rounded-[…]`.
 
 One rule, no exceptions: every surface that needs to read as "raised" gets a flat, colored, hard 3D press shadow — `box-shadow: 0 Npx 0 0 <color>` — never blur, never a soft halo. `N` scales with element size (2–7px across the system). There is no glow/blur shadow anywhere in the app; "selected" or "current" states are communicated with a colored border plus a *stronger, more-saturated* version of the same hard shadow, never a soft glow ring.
 
-- **Resting:** `box-shadow: 0 6px 0 0 var(--border)` (neutral).
+- **Resting:** `box-shadow: 0 6px 0 0 var(--shadow-deep)` (the `shadow-press-*` tokens).
 - **Selected / active:** border switches to `var(--primary)` (or the relevant team/context color), shadow switches to `0 6px 0 0 color-mix(in oklch, <color>, black 25%)`.
 - **Pressed:** shadow collapses to `0 0 0 0 transparent` and the element translates down by the shadow's own offset, simulating the shadow being "pushed in."
 
@@ -109,53 +110,17 @@ The 6px strip on top of a timeline card says quietly how the card was got: the b
 
 ## Screen background
 
-One smooth diagonal gradient through the brand palette (violet → cyan → hero pink) laid over the theme's base background, plus a handful of big, low-opacity, gently animated line-icons (record, headphones/music-note, radio waves, sparkle) — nothing else. This is the same recipe the real `HomeClient.tsx` already uses; the mockup's `.app-bg` + `.app-bg-icons` extends it to every screen (Setup, Game, End), not just Home, so the app feels consistent from the first screen to the last.
-
-```css
-.app-bg{background:linear-gradient(150deg,
-    color-mix(in oklch, var(--secondary), var(--background) 78%) 0%,
-    color-mix(in oklch, var(--accent), var(--background) 82%) 45%,
-    color-mix(in oklch, var(--primary), var(--background) 76%) 100%);}
-```
-
-Icons sit in an absolutely-positioned `.app-bg-icons` layer at `opacity` ~0.1 (via `color-mix(..., transparent 90%)` etc.), each with its own slow `spin` or `token-float` animation and a slight rotation offset so they don't feel mechanically identical.
+Three soft washes (`--blob-1`, `--blob-2`, `--blob-3`) over the theme's background, plus a handful of big, low-opacity, gently animated line-icons. `AppBackground` and `body` use the same recipe.
 
 ## The disc
 
-The single identity motif used for the app logo, every header brand mark, every song-card badge, and every team badge. It reads as an actual vinyl record: fine concentric grooves, a diagonal light/dark split painted across the surface (this is what makes the spin visible — plain concentric rings look identical at every rotation angle), and a record label with a punched spindle hole dead center.
+The single identity motif: logo, header mark, song cards, teams and players. A plum vinyl with **three wide grooves** (fine rings blur into mud from a distance), light sliding over it, a `border-rim` edge and a big label in the owner's colours with a spindle hole.
 
-**Structure — shadow must never rotate.** The outer element carries the border and the box-shadow and is *never itself animated*. A `.disc-face` child, absolutely positioned at `inset:0`, carries the groove texture and is the only thing that spins. This keeps the "this object is lit from above" cue fixed while the vinyl turns underneath it — exactly like a real record on a turntable. Elements that never spin (`.song-disc`, `.team-disc`) skip the child and paint the face directly on the outer element.
-
-```css
-.song-disc, .icon-disc, .home-disc .ring, .team-disc {
-  border-radius:999px; position:relative; border:2px solid var(--card); overflow:hidden;
-}
-
-/* face texture — identical recipe for the static .song-disc and the spinning .disc-face,
-   just swap the two base colors for team-tinted variants (see Team disc below) */
-background-image:
-  conic-gradient(from 135deg, rgba(255,255,255,.4) 0deg 177deg, rgba(255,255,255,.95) 177deg 183deg, rgba(0,0,0,.22) 183deg 360deg),
-  repeating-radial-gradient(circle at center, var(--primary) 0px, var(--secondary) 2px, var(--primary) 3.5px);
-background-blend-mode: overlay, normal;
-```
-
-The first layer is the diagonal split: one half tinted lighter, one half tinted darker, with a thin, bright white seam (177–183deg) right on the boundary — the same 135deg angle and light/dark-half language as `.token` (see below), so the disc and the token read as one family. `background-blend-mode:overlay` lets this tint sit over the groove color instead of replacing it. The second layer is the groove itself: a tight repeating radial gradient alternating the element's two base colors every ~1.75px.
-
-**Record label** — a solid off-white circle inset 30–32%, always `#fdf6ff` regardless of theme (a physical label doesn't change color with dark mode), with a very subtle darker center dot standing in for the spindle hole and a small inset shadow for depth:
-
-```css
-.song-disc::after, .icon-disc::after, .home-disc .ring::after, .team-disc::after {
-  content:""; position:absolute; inset:32%; /* team-disc uses 30% */ border-radius:999px;
-  background: radial-gradient(circle at center, color-mix(in oklch,#fdf6ff,black 8%) 0 8%, #fdf6ff 9% 100%);
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.15);
-}
-```
-
-**Where it spins:** `.icon-disc` (header brand mark, 22px) spins 6s/rotation; `.home-disc .ring` (Home screen logo, 48px inside an 88px floating badge) spins 5s/rotation. `.song-disc` (song-card badge, straddling the top edge of small/medium/large song cards) and `.team-disc` (team list row, 40px) never spin — they're read as static identity badges, not as "currently playing" indicators.
+**Shadow must never rotate.** The outer element carries the vinyl, the rim and the shadow (`--shadow-deep`); only the `.disc-face` light layer spins. Reduced motion stops it.
 
 **Player avatar** — `PlayerAvatar`: the disc in the player's colour (one of the ten team colours) with one chosen icon (`lib/playerIcons.ts`) on a wider cream label (`#fdf6ff`, inset 17%). A team or token carrying an `icon` is drawn the same way (`TeamDisc`, `DiscFace`), and its token turns round. Colour and icon are picked with `LookPicker` everywhere.
 
-**Team disc** — same groove + diagonal-split + white-ring-and-label treatment as `.song-disc`, but the two groove colors are the team's own color and a 25%-darkened version of it (`var(--td-color)` / `color-mix(in oklch, var(--td-color), black 25%)`) instead of primary/secondary, and the resting shadow is tinted to the team color too (`0 2px 0 0 color-mix(in oklch, var(--td-color), black 35%)`).
+**Team disc** — the same record with its label in the team's colour.
 
 ## Token (the diagonally-split action piece)
 
@@ -195,7 +160,7 @@ All controls live in `src/components/ui/`. Use them; never a native `<select>`, 
 
 | Need | Component | Notes |
 |---|---|---|
-| Button | `button`, `icon-button` | pill with press shadow; sizes `sm` 36, default 44, `lg` 52, `xl` 60px; `IconButton` needs a `label` and shows it as a tooltip |
+| Button | `button`, `icon-button` | pill with rim and press shadow; default is `bg-candy`, secondary `bg-candy-cool`; sizes `sm` 36, default 44, `lg` 52, `xl` 60px; `IconButton` needs a `label` and shows it as a tooltip |
 | Label, hint, error | `field` | wraps `Input`, `Textarea`, `Select`, `Slider` and connects the accessible names |
 | Drop-down | `select` | data driven (`options`, groups, colour dots); searchable above 8 items; bottom sheet on phones |
 | Numbers | `stepper`, `slider` | the slider takes one or two handles |
@@ -215,7 +180,13 @@ Moving indicators use `motion` (`m.*` with the shared `spring`), simple entrance
   the text drops to the year), then the row scrolls with an edge fade. `slot(index)` draws the places,
   `focus` brings one to the middle. `enlarge` makes cards buttons; leave it off where the row is a
   guessing group, so the places are its only buttons.
-- `GuessSlot` is the place in solo, warm-up and duel; the party keeps its droppable `TimelineSlot`.
+- On a big timeline the cards stand close, with only a thin (6px) gap between them. Every place is a `TimelinePlace` (`timeline/Place`):
+  no width at rest, a small plus while a piece can be put there, and it opens to the piece's size when
+  a drag or the pointer is over it. `placeAt` decides which place a point means: the right half of a
+  card is the place behind it, the left half the place before it, for drags, clicks and taps alike.
+- A piece picked up with a click or a tap leaves its spot empty and follows the pointer
+  (`CarriedPiece`); Escape or a tap elsewhere puts it back.
+- `TimelineSlot` (local party) and `RoomSlot` (room, solo, warm-up, duel) add the drop target and the rules.
 - `TimelineFrame` and `MysteryCard` (`timeline/Board`) are shared by every game board.
 - Game effects live in `components/game-fx` (`Confetti`, `FlipReveal`, `Streak`, `flyToken`) and the
   `fx-*` classes. All are decoration and are off or at their end state with reduced motion.

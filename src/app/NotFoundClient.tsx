@@ -26,7 +26,7 @@ export default function NotFoundClient() {
         </p>
       </div>
 
-      <Button type="button" size="lg" onClick={() => navigate("/")} className="relative z-10 transition-transform hover:scale-[1.02]">
+      <Button type="button" size="lg" onClick={() => navigate("/")} className="relative z-10">
         <Home className="size-4" />
         {tx("Vissza a főoldalra")}
       </Button>

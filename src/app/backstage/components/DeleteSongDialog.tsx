@@ -3,41 +3,38 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { SongRow } from "@/db/schema";
-import { Loader2, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
+import { toast } from "@/components/ui/use-toast";
+import { undoable } from "@/lib/undoable";
 
 interface DeleteSongDialogProps {
   song: SongRow | null;
   onClose: () => void;
   onDeleted: (id: string) => void;
+  /** The deletion was taken back or failed: the song belongs in the list again. */
+  onRestore: (song: SongRow) => void;
 }
 
-export default function DeleteSongDialog({ song, onClose, onDeleted }: DeleteSongDialogProps) {
+export default function DeleteSongDialog({ song, onClose, onDeleted, onRestore }: DeleteSongDialogProps) {
   const tx = useT();
-  const [error, setError] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
   if (!song) return null;
 
-  async function handleDelete() {
-    if (!song || isDeleting) return;
-    setIsDeleting(true);
-    setError(null);
-
-    try {
-      const response = await fetch(`/api/backstage/songs/${song.id}`, { method: "DELETE" });
-      if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        setError(body?.error ?? tx("Valami hiba történt."));
-        return;
-      }
-      onDeleted(song.id);
-    } catch {
-      setError(tx("Nem sikerült elérni a szervert. Próbáld újra."));
-    } finally {
-      setIsDeleting(false);
-    }
+  function handleDelete(target: SongRow) {
+    const fail = (message: string) => { onRestore(target); toast(message); };
+    onDeleted(target.id);
+    undoable({
+      text: tx("{0} törölve.", { "0": target.title }),
+      label: tx("Visszavonás"),
+      undo: () => onRestore(target),
+      commit: () => void fetch(`/api/backstage/songs/${target.id}`, { method: "DELETE", keepalive: true })
+        .then(async response => {
+          if (response.ok) return;
+          const body = await response.json().catch(() => null);
+          fail(body?.error ?? tx("Valami hiba történt."));
+        })
+        .catch(() => fail(tx("Nem sikerült elérni a szervert. Próbáld újra."))),
+    });
   }
 
   return (
@@ -53,17 +50,15 @@ export default function DeleteSongDialog({ song, onClose, onDeleted }: DeleteSon
         </DialogHeader>
 
         <p className="text-sm font-semibold text-muted-foreground">
-          {tx("Biztosan törlöd a katalógusból ezt a dalt? „{0}” – {1}. A törlés nem vonható vissza.", { "0": song.title, "1": song.artist })}
+          {tx("Biztosan törlöd a katalógusból ezt a dalt? „{0}” – {1}.", { "0": song.title, "1": song.artist })}
         </p>
 
-        {error && <p className="text-sm font-semibold text-destructive">{error}</p>}
-
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose} disabled={isDeleting}>
+          <Button type="button" variant="outline" onClick={onClose}>
             {tx("Mégse")}
           </Button>
-          <Button type="button" variant="destructive" onClick={handleDelete} disabled={isDeleting}>
-            {isDeleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+          <Button type="button" variant="destructive" onClick={() => handleDelete(song)}>
+            <Trash2 className="size-4" />
             {tx("Törlés")}
           </Button>
         </DialogFooter>

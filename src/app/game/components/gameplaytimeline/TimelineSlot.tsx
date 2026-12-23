@@ -1,6 +1,6 @@
 import { Team, TokenPlacement } from "@/lib/store/gameSlice";
 import { describePosition } from "@/lib/timelinePosition";
-import { cn } from "@/lib/utils";
+import { TimelinePlace } from "@/components/timeline/Place";
 import { useSelector } from "react-redux";
 import { SelectedCard, SelectedToken } from "../../GameClient";
 import Token from "../Token";
@@ -93,68 +93,41 @@ export default function TimelineSlot({
   const isTokenPlaced = tokenAtPosition && !isTokenPickedUpHere;
 
   const isHighlighted = isCardOver || isTokenOver || isSelectedAndHovered;
-  const isFilled = isCardPlaced || isTokenPlaced;
+  const isFilled = isCardPlaced || !!isTokenPlaced;
 
-  // A free place is invisible until the dragged piece is over it. Picked up with a tap, a touch
-  // screen has no hover, so there the places show faintly until one is tapped.
-  const isArmedTarget = isSelectable && !isFilled && !isHighlighted;
+  // Where a piece can go now: under a drag, after a piece was picked up with a tap, and for the
+  // round's card while it has no place yet (a tap on a place is enough for that one).
+  const isTarget = !isFilled && (
+    isDraggingCard ? !tokenAtPosition
+      : isDraggingToken ? cardPosition !== index && (!tokenAtPosition || active?.data?.current?.teamId === tokenAtPosition.teamId)
+      : selectedToken || selectedCard ? isSelectable
+      : !showSolution && cardPosition === null && !tokenAtPosition
+  );
+
+  const piece = isCardPlaced ? (
+    <Token
+      team={teams.find((t) => t.id === currentTeamId)}
+      type="timeline-guessing-card"
+      onClick={() => onCardClick(index)}
+    />
+  ) : isTokenPlaced && tokenAtPosition ? (
+    <Token
+      team={teams.find((t) => t.id === tokenAtPosition.teamId)}
+      type="timeline-token"
+      onClick={() => onTokenClick(tokenAtPosition.teamId, index)}
+    />
+  ) : null;
 
   return (
-    <div
+    <TimelinePlace
       ref={setNodeRef}
-      data-token-ui=""
-      data-timeline-key={`slot-${index}`}
-      data-slot-index={index}
-      role={!showSolution && !isFilled ? "button" : undefined}
-      tabIndex={!showSolution && !isFilled ? 0 : undefined}
-      aria-label={!showSolution && !isFilled ? tx("Helyezd ide: {0}", { "0": describePosition(index, cards, tx) }) : undefined}
-      onKeyDown={e => {
-        if (!showSolution && !isFilled && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onSlotClick(index);
-        }
-      }}
-      onClick={() => onSlotClick(index)}
-      className={cn(
-        "group/slot relative flex shrink-0 items-center justify-center self-stretch rounded-lg outline-none transition-[width,height] duration-200 ease-out",
-        isHighlighted ? "z-10" : "z-1",
-        // A free place keeps its width while the piece is over it: the row must not move under it.
-        isFilled ? "w-16" : "w-3",
-        isSelectable && "cursor-pointer",
-      )}
-    >
-      <div
-        className={cn(
-          "flex shrink-0 items-center justify-center rounded-md",
-          isFilled ? "relative h-4/5 w-14 animate-pop-in"
-            : "pointer-events-none absolute h-4/5 w-14 border-2 border-dashed border-primary bg-primary/15 transition-opacity duration-150",
-          !isFilled && (isHighlighted ? "animate-pulse opacity-100"
-            : isArmedTarget ? "opacity-0 [@media(hover:none)]:w-2.5 [@media(hover:none)]:opacity-60"
-            : "opacity-0 group-focus-visible/slot:opacity-100"),
-          !isFilled && showSolution && !active && !selectedToken && !selectedCard && "hidden",
-        )}
-      >
-        {isCardPlaced && (
-          <div>
-            <Token
-              team={teams.find((t) => t.id === currentTeamId)}
-              type="timeline-guessing-card"
-              onClick={() => onCardClick(index)}
-              isSelected={!!selectedCard && selectedCard.fromPosition === index}
-            />
-          </div>
-        )}
-        {isTokenPlaced && tokenAtPosition && (
-          <div>
-            <Token
-              team={teams.find((t) => t.id === tokenAtPosition?.teamId)}
-              type="timeline-token"
-              onClick={() => onTokenClick(tokenAtPosition.teamId, index)}
-              isSelected={selectedToken?.teamId === tokenAtPosition?.teamId && selectedToken?.fromPosition === index}
-            />
-          </div>
-        )}
-      </div>
-    </div>
+      index={index}
+      label={tx("Helyezd ide: {0}", { "0": describePosition(index, cards, tx) })}
+      target={isTarget}
+      open={isHighlighted}
+      piece={piece}
+      quiet
+      onActivate={() => onSlotClick(index)}
+    />
   );
 }

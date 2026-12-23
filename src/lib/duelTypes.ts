@@ -7,6 +7,8 @@ export interface DuelSnapshot {
   anchors: number[];
   scoring: typeof duelScoring;
   songs: (Pick<SoloSong, "id" | "title" | "artist" | "year" | "yearNote" | "audioSrc" | "spotifyId"> & { memory?: string })[];
+  /** The finished duel these songs are played again from. */
+  rematchOf?: string;
 }
 
 export interface DuelResult {
@@ -22,7 +24,11 @@ export interface DuelTip {
 }
 
 export interface DuelRound {
-  song: Pick<DuelSnapshot["songs"][number], "title" | "artist" | "year" | "yearNote" | "memory">;
+  song: Pick<DuelSnapshot["songs"][number], "id" | "title" | "artist" | "year" | "yearNote" | "memory" | "spotifyId"> & {
+    popularity?: number;
+    /** The song plays from a clip of the app, not a catalogue recording that could be reported. */
+    clip: boolean;
+  };
   mine: DuelTip;
   theirs?: DuelTip;
 }

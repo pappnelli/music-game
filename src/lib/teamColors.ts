@@ -35,7 +35,7 @@ export function teamNameGlowStyle(color: string | undefined): CSSProperties {
   if (!color) return {};
 
   return {
-    color,
+    color: `color-mix(in oklab, ${color}, #000 var(--team-name-shade, 0%))`,
     WebkitTextStroke: "1.2px var(--app-black)",
     paintOrder: "stroke fill",
     filter: `drop-shadow(0 1px 0 rgb(from ${color} r g b / 0.5))`,

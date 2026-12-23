@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { teamResults } from "@/lib/gameResults";
 import { battleTeams } from "@/lib/standings";
 import { inviteToRoom, joinRoom, roomCommand } from "@/lib/roomTypes";
-import { applyCommand, inviteFriend, quietCommand, readRoom, registerTeam, saveRoom, sendRoomInvitation, viewRoom } from "@/lib/server/partyRoom";
+import { applyCommand, inviteFriend, quietCommand, readRoom, refreshRoomSongs, registerTeam, saveRoom, sendRoomInvitation, viewRoom } from "@/lib/server/partyRoom";
 import { isAdmin } from "@/lib/server/admin";
 import { saveResult } from "@/lib/server/playerHistory";
 import { identity, reply, secret } from "@/lib/server/playerRequest";
@@ -37,6 +37,7 @@ export function POST(request: NextRequest, context: Context) {
         return reply(viewRoom(seat));
       }
       const command = roomCommand.parse(body);
+      if (command.action === "rematch" && seat.host) await refreshRoomSongs(tx, seat.room.state);
       applyCommand(seat, command, Date.now(), admin);
       await saveRoom(tx, seat.room, quietCommand(command.action));
       // A finished room goes into the history of the profile signed in on the host's device.

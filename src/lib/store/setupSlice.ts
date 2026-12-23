@@ -140,6 +140,11 @@ export const setupSlice = createSlice({
     removeTeam(state, action: PayloadAction<string>) {
       state.teams = state.teams.filter((t) => t.id !== action.payload);
     },
+    /** Takes a removal back: the team returns to the place it had. */
+    restoreTeam(state, action: PayloadAction<{ team: Team; index: number }>) {
+      const { team, index } = action.payload;
+      if (!state.teams.some((t) => t.id === team.id)) state.teams.splice(index, 0, team);
+    },
     reorderTeams(state, action: PayloadAction<Team[]>) {
       state.teams = action.payload;
     },
@@ -193,6 +198,7 @@ export const {
   addTeam,
   editTeam,
   removeTeam,
+  restoreTeam,
   reorderTeams,
   setMusicMode,
   setFinalRoundRule,

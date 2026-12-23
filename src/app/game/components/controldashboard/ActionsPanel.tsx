@@ -45,7 +45,7 @@ function ActionTile({ icon: Icon, label, onClick, disabled, name, shortcut }: Ac
       aria-label={name}
       title={name}
       data-shortcut={shortcut}
-      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md border-2 border-border bg-card px-1 py-1.5 text-center text-[0.7rem] leading-tight font-black text-muted-foreground uppercase outline-none focus-visible:ring-3 focus-visible:ring-ring/60 fit:min-h-14 fit:text-xs shadow-press-sm transition-all hover:border-primary/50 hover:text-primary active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 disabled:shadow-none"
+      className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md border-2 border-border bg-card px-1 py-1.5 text-center text-[0.7rem] leading-tight font-black text-muted-foreground uppercase outline-none focus-visible:ring-3 focus-visible:ring-ring/60 fit:min-h-14 fit:text-xs shadow-press-sm transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] hover:border-primary/50 hover:text-primary active:translate-y-[3px] active:shadow-none disabled:pointer-events-none disabled:opacity-40 disabled:shadow-none"
     >
       <Icon className="size-4 shrink-0" />
       <span className="max-w-full wrap-anywhere">{label}</span>
@@ -193,7 +193,7 @@ export default function ActionsPanel({ showSolution, currentSong, cardPosition, 
                       : undefined
                   }
                   className={cn(
-                    "relative mb-1 flex min-h-11 w-40 shrink-0 items-center gap-2 rounded-md border-2 px-2.5 py-2 max-sm:mb-0 max-sm:w-auto max-sm:min-w-0 text-left text-xs font-bold outline-none transition-all focus-visible:ring-3 focus-visible:ring-ring/60 tablet-land:mb-0 tablet-land:w-full fit:mb-0 fit:w-full",
+                    "relative mb-1 flex min-h-11 w-40 shrink-0 items-center gap-2 rounded-md border-2 px-2.5 py-2 max-sm:mb-0 max-sm:w-auto max-sm:min-w-0 text-left text-xs font-bold outline-none transition-[color,background-color,border-color,box-shadow,opacity,translate,scale,rotate] focus-visible:ring-3 focus-visible:ring-ring/60 tablet-land:mb-0 tablet-land:w-full fit:mb-0 fit:w-full",
                     !isSelected && "border-border bg-muted/30 opacity-70 hover:opacity-100",
                   )}
                 >

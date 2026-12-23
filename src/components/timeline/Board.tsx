@@ -16,15 +16,22 @@ export function useFullBleed<T extends HTMLElement>() {
     const main = element?.closest("main");
     const page = main?.parentElement;
     if (!element || !main || !page) return;
+    // A column that scrolls on its own is the edge: reaching past it would make it scroll sideways.
+    const scroller = () => {
+      for (let node = element.parentElement; node && node !== main; node = node.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(node).overflowY)) return node;
+      }
+    };
     const update = () => {
       element.style.marginLeft = element.style.marginRight = element.style.width = "";
       const box = element.getBoundingClientRect();
-      const edges = page.getBoundingClientRect();
+      const column = scroller();
+      const edges = (column ?? page).getBoundingClientRect();
       const style = getComputedStyle(main);
       const mainBox = main.getBoundingClientRect();
       const content = mainBox.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       if (!box.width || box.width < content - 48) return;
-      const width = Math.min(edges.width, main.clientWidth < mainBox.width ? main.clientWidth : edges.width);
+      const width = column ? column.clientWidth : Math.min(edges.width, main.clientWidth < mainBox.width ? main.clientWidth : edges.width);
       element.style.width = `${width}px`;
       element.style.marginLeft = `${edges.left - box.left}px`;
       element.style.marginRight = "0px";
